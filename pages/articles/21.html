@@ -4,10 +4,10 @@
     <script src="../../resources/analytics.js"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Deptrac Says 0 Violations, but It Never Checked the File - Dykyi Roman</title>
+    <title>LayerFence: Deptrac Says 0 Violations, but It Never Checked the File - Dykyi Roman</title>
     <meta name="description" content="Five Deptrac traps, and a free PhpStorm plugin that handles them: a green build while a file was never checked, an exit code with two meanings, a --config-file that is silently ignored.">
     <meta name="author" content="Dykyi Roman">
-    <meta property="og:title" content="Deptrac Says 0 Violations, but It Never Checked the File">
+    <meta property="og:title" content="LayerFence: Deptrac Says 0 Violations, but It Never Checked the File">
     <meta property="og:description" content="Five Deptrac traps, and a free PhpStorm plugin that handles them: a green build while a file was never checked, an exit code with two meanings, a --config-file that is silently ignored.">
     <meta property="og:type" content="article">
     <meta property="og:url" content="https://dykyi-roman.github.io/pages/articles/21.html">
@@ -28,13 +28,13 @@
         <span class="breadcrumb-separator">›</span>
         <a href="/pages/articles.html">Articles</a>
         <span class="breadcrumb-separator">›</span>
-        <span class="breadcrumb-current">Deptrac Says 0 Violations, but It Never Checked the File</span>
+        <span class="breadcrumb-current">LayerFence: Deptrac Says 0 Violations, but It Never Checked the File</span>
     </nav>
 
     <!-- Article Content -->
     <div class="article-container">
         <div class="article-header">
-            <h1 class="article-title">Deptrac Says 0 Violations, but It Never Checked the File</h1>
+            <h1 class="article-title">LayerFence: Deptrac Says 0 Violations, but It Never Checked the File</h1>
             <div class="article-meta">8 min read | Jan 04, 2027</div>
             <img src="img/21.png" alt="The class name CardTerminal is underlined, and the tooltip says: Domain must not depend on Infrastructure"
                  class="article-featured-img">
@@ -206,8 +206,7 @@ php vendor/bin/deptrac analyse --no-progress \
             <p>You need PhpStorm 2026.1 or newer and Deptrac installed in your project. The plugin is tested with Deptrac 2.0 and 4.7 on macOS, Linux and Windows. Projects inside WSL were tested with 4.7 only.</p>
 
             <ol>
-                <li>Download <code>LayerFence-&lt;version&gt;.zip</code> from the <a href="https://github.com/dykyi-roman/layerfence/releases/latest" target="_blank">latest release</a>.</li>
-                <li>Open <strong>Settings | Plugins</strong>, click the gear icon and choose <strong>Install Plugin from Disk…</strong></li>
+                <li>Open <strong>Settings | Plugins | Marketplace</strong>, find <a href="https://plugins.jetbrains.com/plugin/37745-layerfence" target="_blank"><strong>LayerFence</strong></a> and click <strong>Install</strong>.</li>
                 <li>Open <strong>Settings | PHP | Quality Tools | LayerFence</strong>, enter the command and click <strong>Test</strong>.</li>
             </ol>
 
@@ -225,7 +224,7 @@ php vendor/bin/deptrac analyse --no-progress \
 
             <h1>Where to get it</h1>
 
-            <p>The code, the manual and the ZIP are on GitHub: <a href="https://github.com/dykyi-roman/layerfence" target="_blank">dykyi-roman/layerfence</a>. The license is MIT, and the plugin collects no data. It is an independent project and is not affiliated with Deptrac or JetBrains. Bug reports and ideas are welcome in the <a href="https://github.com/dykyi-roman/layerfence/issues" target="_blank">issues</a>.</p>
+            <p>Install the plugin from <a href="https://plugins.jetbrains.com/plugin/37745-layerfence" target="_blank">JetBrains Marketplace</a>. The code and the manual are on GitHub: <a href="https://github.com/dykyi-roman/layerfence" target="_blank">dykyi-roman/layerfence</a>. The license is MIT, and the plugin collects no data. It is an independent project and is not affiliated with Deptrac or JetBrains. Bug reports and ideas are welcome in the <a href="https://github.com/dykyi-roman/layerfence/issues" target="_blank">issues</a>.</p>
 
             <p>If you don't need the plugin, check two things in your own project: where <code>--config-file</code> stands in the command, and whether your CI logs contain <code>Syntax Error on File</code>.</p>
 

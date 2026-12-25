@@ -1,206 +1,109 @@
 /* ===== Chain of Responsibility Pattern ===== */
 
-PV['chain-of-responsibility'] = {};
+PV.patterns['chain-of-responsibility'] = {};
 
-PV['chain-of-responsibility'].modes = [
-    { id: 'middleware', label: 'Middleware', desc: 'HTTP middleware pipeline: each handler (Auth, Validation, Throttle) processes the request and passes it to the next handler in the chain. If all handlers pass, the response is returned to the client.' }
+PV.patterns['chain-of-responsibility'].modes = [
+    { id: 'middleware', label: 'Middleware', desc: 'An HTTP request passes through a chain of handlers: AuthHandler validates the token, ValidationHandler checks the request body, and ThrottleHandler enforces rate limits. Each handler either processes the request or passes it to the next handler in the chain.' }
 ];
 
-PV['chain-of-responsibility'].depRules = [
-    { name: 'Handler', role: 'Declares handle(request) and setNext(handler) — the common interface for all chain links' },
-    { name: 'AuthHandler', role: 'Validates authentication tokens (JWT) before passing the request forward' },
-    { name: 'ValidationHandler', role: 'Validates request data (body, params) before passing the request forward' },
-    { name: 'ThrottleHandler', role: 'Checks rate limiting — rejects requests that exceed the allowed rate' },
-    { name: 'Client', role: 'Sends HTTP request through the chain and receives the final response' }
+PV.patterns['chain-of-responsibility'].depRules = [
+    { name: 'Handler (interface)', role: 'Declares handle(request) and setNext(handler) methods' },
+    { name: 'AuthHandler', role: 'Validates authentication tokens' },
+    { name: 'ValidationHandler', role: 'Validates request data against rules' },
+    { name: 'ThrottleHandler', role: 'Refuses requests above the limit' },
+    { name: 'Client', role: 'Sends request through the handler chain' }
 ];
 
-/* ---------- Render: Middleware ---------- */
-
-function renderChainMiddleware() {
-    var canvas = document.getElementById('pv-canvas');
-    canvas.innerHTML =
-        '<div class="layout-pattern-hierarchy" style="gap: 50px; padding: 30px 20px;">' +
-            /* Row 1: Client */
-            '<div class="pv-hierarchy-row">' +
-                PV.renderClass('cls-cr-client', 'Client', {
-                    methods: ['send(request)'],
-                    tooltip: I18N.t('chain-of-responsibility.tooltip.client', null, 'Sends HTTP request into the middleware chain and receives the final response')
-                }) +
-            '</div>' +
-            PV.renderArrowConnector(I18N.t('ui.legend.sends_to', null, 'sends to')) +
-            /* Row 2: Handler interface */
-            '<div class="pv-hierarchy-row">' +
-                PV.renderClass('cls-cr-handler', 'Handler', {
-                    stereotype: 'interface',
-                    methods: ['handle(request): Response', 'setNext(handler): Handler'],
-                    tooltip: I18N.t('chain-of-responsibility.tooltip.handler', null, 'Common interface for all handlers — declares handle() and setNext() to build the chain')
-                }) +
-            '</div>' +
-            /* Row 3: Concrete handlers */
-            '<div class="pv-hierarchy-row" style="gap: 60px; margin-top: 40px;">' +
-                PV.renderClass('cls-cr-auth', 'AuthHandler', {
-                    fields: ['next: Handler'],
-                    methods: ['handle(request): Response'],
-                    tooltip: I18N.t('chain-of-responsibility.tooltip.auth', null, 'Validates JWT authentication token — passes to next handler if valid, rejects with 401 otherwise')
-                }) +
-                PV.renderClass('cls-cr-valid', 'ValidationHandler', {
-                    fields: ['next: Handler'],
-                    methods: ['handle(request): Response'],
-                    tooltip: I18N.t('chain-of-responsibility.tooltip.valid', null, 'Validates request body and parameters — passes to next handler if valid, rejects with 422 otherwise')
-                }) +
-                PV.renderClass('cls-cr-throttle', 'ThrottleHandler', {
-                    fields: ['next: Handler'],
-                    methods: ['handle(request): Response'],
-                    tooltip: I18N.t('chain-of-responsibility.tooltip.throttle', null, 'Checks rate limit — passes to next handler if within limit, rejects with 429 otherwise')
-                }) +
-            '</div>' +
-            /* Row 4: Object instances */
-            '<div class="pv-hierarchy-row" style="gap: 60px; margin-top: 20px;">' +
-                PV.renderObject('obj-auth', ':AuthHandler', { tooltip: I18N.t('chain-of-responsibility.tooltip.obj-auth', null, 'Runtime AuthHandler instance — token validated successfully') }) +
-                PV.renderObject('obj-valid', ':ValidationHandler', { tooltip: I18N.t('chain-of-responsibility.tooltip.obj-valid', null, 'Runtime ValidationHandler instance — request data validated successfully') }) +
-                PV.renderObject('obj-throttle', ':ThrottleHandler', { tooltip: I18N.t('chain-of-responsibility.tooltip.obj-throttle', null, 'Runtime ThrottleHandler instance — rate limit check passed') }) +
-                PV.renderObject('obj-response', ':Response', { tooltip: I18N.t('chain-of-responsibility.tooltip.obj-response', null, 'Final HTTP 200 OK response — all middleware handlers passed') }) +
-            '</div>' +
-            /* Legend */
-            '<div class="pv-flow-legend">' +
-                '<div class="legend-item"><span class="legend-line-sync"></span> ' + I18N.t('ui.legend.flow', null, 'Flow') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-create"></span> ' + I18N.t('ui.legend.create', null, 'Create') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-response"></span> ' + I18N.t('ui.legend.return', null, 'Return') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-inherit"></span> ' + I18N.t('ui.legend.inherit', null, 'Inherit') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-depend"></span> ' + I18N.t('ui.legend.uses', null, 'Uses') + '</div>' +
-                '<div class="legend-item"><span style="display:inline-block;width:20px;height:14px;border:2px dashed var(--pv-accent);border-radius:2px;background:var(--pv-accent-bg);"></span> ' + I18N.t('ui.legend.object', null, 'Object') + '</div>' +
-            '</div>' +
-        '</div>';
-
-    setTimeout(function() {
-        PV.renderRelation('cls-cr-auth', 'cls-cr-handler', 'inherit');
-        PV.renderRelation('cls-cr-valid', 'cls-cr-handler', 'inherit', -6);
-        PV.renderRelation('cls-cr-throttle', 'cls-cr-handler', 'inherit');
-        PV.renderRelation('cls-cr-auth', 'cls-cr-valid', 'depend', 8);
-        PV.renderRelation('cls-cr-valid', 'cls-cr-throttle', 'depend', 8);
-        PV.renderRelation('cls-cr-client', 'cls-cr-handler', 'depend');
-    }, 100);
-}
-
-/* ---------- Details ---------- */
-
-PV['chain-of-responsibility'].details = {
+PV.patterns['chain-of-responsibility'].details = {
     middleware: {
         principles: [
-            'Each handler decides whether to process the request or pass it to the next handler in the chain',
-            'The client is decoupled from the concrete handlers — it sends the request to the chain, not to a specific handler',
-            'Open/Closed Principle: new middleware handlers can be added without modifying existing handlers or client code',
-            'Single Responsibility: each handler focuses on one concern (auth, validation, throttling)',
-            'The order of handlers in the chain matters — authentication should precede validation, which precedes rate limiting'
+            'Decouple sender from receiver: the client doesn\'t know which handler will process the request',
+            'Chain of handlers: each handler decides to process the request or pass it along',
+            'Single Responsibility: each handler focuses on one specific concern',
+            'Open/Closed Principle: new handlers can be added to the chain without modifying existing ones',
+            'Flexible ordering: handlers can be rearranged, added, or removed at runtime'
         ],
         concepts: [
-            { term: 'Handler Interface', definition: 'Declares handle(request) and setNext(handler). Every concrete handler implements this interface and holds a reference to the next handler in the chain.' },
-            { term: 'Middleware Pipeline', definition: 'A chain of handlers where each handler processes the request and either passes it to the next handler or short-circuits with an error response.' },
-            { term: 'Chain Link', definition: 'Each handler is a link in the chain. It processes the request and delegates to the next link via this.next.handle(request). The last link returns the final response.' },
-            { term: 'Short-Circuit', definition: 'A handler can reject the request early (e.g., 401 Unauthorized, 422 Unprocessable, 429 Too Many Requests) without passing it further down the chain.' }
+            { term: 'Handler', definition: 'An interface declaring handle(request) and setNext(handler). Each handler either processes the request or delegates to the next.' },
+            { term: 'Concrete Handler', definition: 'A specific handler (AuthHandler, ValidationHandler, ThrottleHandler) that implements its own check logic.' },
+            { term: 'Chain', definition: 'A linked list of handlers where each handler holds a reference to the next. The request flows through until handled.' },
+            { term: 'Client', definition: 'Assembles the chain and sends requests to the first handler. Doesn\'t know which handler will ultimately process the request.' }
         ],
         tradeoffs: {
             pros: [
-                'Decouples sender from receivers — the client does not know which handler will process the request',
-                'Flexible chain composition — handlers can be added, removed, or reordered at runtime',
-                'Single Responsibility — each handler encapsulates one processing concern',
-                'Open/Closed — new handlers extend behavior without modifying existing code'
+                'Decouples request senders from receivers — promotes loose coupling',
+                'Handlers can be dynamically added, removed, or reordered',
+                'Each handler has a single responsibility — easy to test and maintain',
+                'Follows Open/Closed Principle — new handlers don\'t affect existing ones'
             ],
             cons: [
-                'Request can go unhandled if no handler in the chain processes it',
-                'Debugging is harder — the request passes through multiple handlers making the flow less obvious',
-                'Performance overhead — each request traverses the entire chain even when early handlers could finalize',
-                'Order dependency — incorrect handler ordering can lead to subtle bugs (e.g., validating before authenticating)'
+                'No guarantee that the request will be handled — it can fall through the chain',
+                'Debugging can be difficult when tracking which handler processed a request',
+                'Performance overhead if the chain is long and most handlers just pass through',
+                'Circular references in the chain can cause infinite loops'
             ],
-            whenToUse: 'Use when multiple objects may handle a request and the handler is not known in advance, when you want to issue a request to one of several handlers without specifying the receiver explicitly, or when the set of handlers should be assembled dynamically (e.g., HTTP middleware pipelines, event processing, logging chains).'
+            whenToUse: 'Use when multiple objects can handle a request and the handler isn\'t known in advance, when you want to issue a request to one of several objects without specifying the receiver explicitly, or in middleware pipelines, event processing, and logging frameworks.'
         }
     }
 };
 
-/* =================================================================
-   MODE: middleware
-   ================================================================= */
+/* ===== Diagram & Flow ===== */
 
-PV['chain-of-responsibility'].middleware = {
-    init: function() {
-        renderChainMiddleware();
+PV.registerMode('chain-of-responsibility', 'middleware', {
+    request: 'Process request via Chain of Responsibility',
+
+    view: function(v) {
+        var handle = ['handle(request): Response'];
+        return v.row([
+            v.cls('ch-client', 'Client', { methods: ['sendRequest()'], tip: ['client', 'Client sends HTTP request to the handler chain'] }),
+            v.cls('ch-handler', 'Handler', { stereotype: 'interface', methods: [{ text: 'setNext(handler): Handler', abstract: true }, { text: handle[0], abstract: true }], tip: ['handler', 'Handler interface — declares handle() and setNext() methods'] }),
+            v.cls('ch-abstract', 'AbstractHandler', { stereotype: 'abstract', fields: ['next: Handler'], methods: ['setNext(handler): Handler', handle[0]], tip: ['abstract', 'AbstractHandler keeps the reference to the next handler and passes the request to it by default'] })
+        ], { gap: 90, style: 'align-items:center' }) +
+        v.row([
+            v.cls('ch-auth', 'AuthHandler', { methods: handle, tip: ['auth', 'AuthHandler answers 401 if the request has no Bearer token'] }),
+            v.cls('ch-valid', 'ValidationHandler', { methods: handle, tip: ['valid', 'ValidationHandler answers 422 if the body has no name'] }),
+            v.cls('ch-throttle', 'ThrottleHandler', { fields: ['requests: int', 'limit: int'], methods: handle, tip: ['throttle', 'ThrottleHandler counts requests and answers 429 above the limit'] })
+        ], { gap: 50, style: 'margin-top:20px' }) +
+        v.row([
+            v.obj('ch-obj-auth', ':AuthHandler', { tip: ['obj-auth', 'AuthHandler passed — token is valid'] }),
+            v.obj('ch-obj-valid', ':ValidationHandler', { tip: ['obj-valid', 'ValidationHandler passed — request body is valid'] }),
+            v.obj('ch-obj-throttle', ':ThrottleHandler', { tip: ['obj-throttle', 'ThrottleHandler passed — rate limit not exceeded'] }),
+            v.obj('ch-obj-response', '200 OK', { tip: ['obj-response', 'All handlers passed — 200 OK response returned'] })
+        ], { gap: 90, style: 'margin:70px 0 24px 60px' });
     },
-    stepOptions: function() { return { requestLabel: I18N.t('chain-of-responsibility.stepLabel.middleware', null, 'HTTP request through auth → validation → throttle middleware') }; },
-    steps: function() {
-        return [
-            {
-                elementId: 'cls-cr-client',
-                label: 'Client',
-                description: 'Client sends HTTP request to the middleware chain',
-                descriptionKey: 'chain-of-responsibility.step.middleware.0',
-                logType: 'REQUEST',
-                noArrowFromPrev: true,
-                badgePosition: 'top'
-            },
-            {
-                elementId: 'cls-cr-handler',
-                label: 'Handler',
-                description: 'Request enters the middleware chain via the Handler interface',
-                descriptionKey: 'chain-of-responsibility.step.middleware.1',
-                logType: 'FLOW'
-            },
-            {
-                elementId: 'cls-cr-auth',
-                label: 'AuthHandler',
-                description: 'AuthHandler checks JWT token validity',
-                descriptionKey: 'chain-of-responsibility.step.middleware.2',
-                logType: 'FLOW'
-            },
-            {
-                elementId: 'obj-auth',
-                label: ':AuthHandler',
-                description: 'Token valid — pass request to next handler in the chain',
-                descriptionKey: 'chain-of-responsibility.step.middleware.3',
-                logType: 'CREATE',
-                spawnId: 'obj-auth'
-            },
-            {
-                elementId: 'cls-cr-valid',
-                label: 'ValidationHandler',
-                description: 'ValidationHandler validates request body and parameters',
-                descriptionKey: 'chain-of-responsibility.step.middleware.4',
-                logType: 'FLOW',
-                arrowFromId: 'cls-cr-auth'
-            },
-            {
-                elementId: 'obj-valid',
-                label: ':ValidationHandler',
-                description: 'Validation passed — pass request to next handler in the chain',
-                descriptionKey: 'chain-of-responsibility.step.middleware.5',
-                logType: 'CREATE',
-                spawnId: 'obj-valid'
-            },
-            {
-                elementId: 'cls-cr-throttle',
-                label: 'ThrottleHandler',
-                description: 'ThrottleHandler checks rate limit for the client',
-                descriptionKey: 'chain-of-responsibility.step.middleware.6',
-                logType: 'FLOW',
-                arrowFromId: 'cls-cr-valid'
-            },
-            {
-                elementId: 'obj-response',
-                label: ':Response',
-                description: 'All handlers passed — return 200 OK response to the client',
-                descriptionKey: 'chain-of-responsibility.step.middleware.7',
-                logType: 'RESPONSE',
-                spawnId: 'obj-response'
-            }
-        ];
-    },
-    run: function() {
-        PV.animateFlow(PV['chain-of-responsibility'].middleware.steps(), PV['chain-of-responsibility'].middleware.stepOptions());
-    }
-};
+    relations: [
+        ['ch-client', 'ch-handler', 'depend'],
+        ['ch-abstract', 'ch-handler', 'implement', { shift: 12 }],
+        ['ch-abstract', 'ch-handler', 'aggregate', { shift: -12 }],
+        ['ch-auth', 'ch-abstract', 'inherit'],
+        ['ch-valid', 'ch-abstract', 'inherit'],
+        ['ch-throttle', 'ch-abstract', 'inherit'],
+        ['ch-obj-auth', 'ch-obj-valid', 'link'],
+        ['ch-obj-valid', 'ch-obj-throttle', 'link']
+    ],
+    steps: [
+        { elementId: 'ch-obj-auth', label: 'auth.setNext(validation).setNext(throttle)',
+              description: 'Three handlers are created and linked: each knows only the next one', logType: 'CREATE', arrowFromId: 'ch-client', spawnId: ['ch-obj-auth', 'ch-obj-valid', 'ch-obj-throttle'] },
+        { elementId: 'ch-obj-auth', label: 'auth.handle(request)',
+              description: 'The client gives the request to the first link', logType: 'REQUEST', arrowFromId: 'ch-client' },
+        { elementId: 'ch-obj-valid', label: 'next.handle(request)',
+              description: 'The token is there, so AuthHandler passes the request on', logType: 'FLOW' },
+        { elementId: 'ch-obj-throttle', label: 'next.handle(request)',
+              description: 'The body has a name, so ValidationHandler passes it on too', logType: 'FLOW' },
+        { elementId: 'ch-obj-response', label: 'new Response(200, "OK")',
+              description: 'The limit is not exceeded and there is no next handler: the answer is 200', logType: 'CREATE', spawnId: 'ch-obj-response' },
+        { elementId: 'ch-client', label: 'return 200 OK',
+              description: 'The response returns to the client', logType: 'RESPONSE' },
+        { elementId: 'ch-obj-auth', label: 'auth.handle(requestWithoutToken)',
+              description: 'Another request, this time without a token', logType: 'REQUEST', arrowFromId: 'ch-client' },
+        { elementId: 'ch-client', label: 'return 401 Unauthorized',
+              description: 'AuthHandler answers itself: the rest of the chain never sees the request', logType: 'RESPONSE' }
+    ]
+});
 
-/* ---------- Code Examples ---------- */
+/* ===== Code Examples ===== */
 
-PV['chain-of-responsibility'].codeExamples = {
+PV.patterns['chain-of-responsibility'].codeExamples = {
     middleware: {
         php: `<?php
 declare(strict_types=1);
@@ -285,7 +188,10 @@ $request = [
     'body'    => ['name' => 'John'],
 ];
 $response = $auth->handle($request);
-// ['status' => 200, 'body' => 'OK']`,
+echo $response['status'], ' ', $response['body'], PHP_EOL; // 200 OK
+
+$response = $auth->handle(['headers' => [], 'body' => ['name' => 'John']]);
+echo $response['status'], ' ', $response['body'], PHP_EOL; // 401 Unauthorized`,
 
         go: `package main
 

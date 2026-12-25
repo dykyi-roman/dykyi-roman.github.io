@@ -1,232 +1,209 @@
-/* ===== Main App: Strategy Switching, Mode Tabs, Controls ===== */
+/* ===== Main App: navigation, controls, text panels ===== */
 
 (function() {
     'use strict';
 
-    var STRATEGIES = ['big-bang', 'rolling', 'blue-green', 'canary', 'feature-toggle', 'shadow'];
+    var DEFAULT_STRATEGY = 'big-bang';
+    var MIN_SPEED = 100, MAX_SPEED = 1200;
 
-    function strategyObj(id) { return DV[id]; }
-    function currentStrategy() { return DV[DV.state.strategy]; }
-    function currentMode() {
-        var s = currentStrategy();
-        return s ? s[DV.state.mode] : null;
-    }
+    function byId(id) { return document.getElementById(id); }
+    function t(key) { return I18N.t(key); }
+    function each(selector, fn) { document.querySelectorAll(selector).forEach(fn); }
 
-    /* ===== Hash navigation ===== */
-    function updateHash(strategyId, modeId) {
-        history.replaceState(null, '', '#' + strategyId + '/' + modeId);
-    }
+    /* ===== Hash navigation: #strategy/mode, or #strategy for its first scenario ===== */
+    function has(obj, key) { return Object.prototype.hasOwnProperty.call(obj, key); }
+
+    function firstMode(strategyId) { return Object.keys(DV.strategies[strategyId].modes)[0]; }
 
     function readHash() {
-        var hash = location.hash.replace('#', '');
-        if (!hash) return null;
-        var parts = hash.split('/');
-        if (parts.length === 2 && DV[parts[0]] && DV[parts[0]][parts[1]]) {
-            return { strategy: parts[0], mode: parts[1] };
-        }
-        return null;
+        var parts = location.hash.replace('#', '').split('/');
+        if (!has(DV.strategies, parts[0])) return null;
+        var known = has(DV.strategies[parts[0]].modes, parts[1]);
+        return { strategy: parts[0], mode: known ? parts[1] : firstMode(parts[0]) };
     }
 
-    /* ===== Strategy switching ===== */
-    function switchStrategy(strategyId, modeId) {
-        if (!DV[strategyId]) strategyId = 'big-bang';
+    /* ===== Strategy & scenario switching ===== */
+    function switchTo(strategyId, modeId) {
+        var changed = strategyId !== DV.state.strategy;
         DV.state.strategy = strategyId;
-        DV.setAccentColors(strategyId);
-
-        document.querySelectorAll('.dv-strategy-tab').forEach(function(tab) {
-            var on = tab.dataset.strategy === strategyId;
-            tab.classList.toggle('active', on);
-            tab.setAttribute('aria-selected', on);
-        });
-
-        if (DV.stepMode.active) DV.exitStepMode();
-        DV.clearLog();
-        DV.resetStats();
-
-        var strategy = DV[strategyId];
-        renderModeTabs(strategyId);
-        switchMode(strategyId, modeId || strategy.modes[0].id);
-
-        DV.showProperties(strategy.properties);
-        DV.showDetails(strategyId);
-        DV.showTradeoffs(strategyId);
-    }
-
-    function renderModeTabs(strategyId) {
-        var strategy = DV[strategyId];
-        var tabsEl = document.getElementById('mode-tabs');
-        tabsEl.innerHTML = strategy.modes.map(function(m) {
-            var label = I18N.t('dv.' + strategyId + '.mode.' + m.id + '.name', null, m.id);
-            return '<button class="mode-tab" data-mode="' + m.id + '" role="tab">' + label + '</button>';
-        }).join('');
-        tabsEl.querySelectorAll('.mode-tab').forEach(function(tab) {
-            tab.onclick = function() { switchMode(strategyId, tab.dataset.mode); };
-        });
-    }
-
-    function switchMode(strategyId, modeId) {
         DV.state.mode = modeId;
-        updateHash(strategyId, modeId);
+        history.replaceState(null, '', '#' + strategyId + '/' + modeId);
+        if (changed) each('.dv-collapse-toggle', function(toggle) { expand(toggle, false); });
+        renderTexts();
+        DV.resetMode();
+    }
 
-        document.querySelectorAll('.mode-tab').forEach(function(tab) {
-            tab.classList.toggle('active', tab.dataset.mode === modeId);
+    /* Everything but the board that depends on the strategy, the scenario or the language */
+    function renderTexts() {
+        var strategy = DV.strategies[DV.state.strategy];
+        var key = 'dv.' + strategy.id;
+
+        document.querySelector('.dv-page').dataset.strategy = strategy.id;
+        each('.dv-strategy-tab', function(tab) { selectTab(tab, tab.dataset.strategy === strategy.id); });
+
+        byId('mode-tabs').innerHTML = Object.keys(strategy.modes).map(function(id) {
+            return '<button class="mode-tab" data-mode="' + id + '" role="tab">' + t(key + '.mode.' + id + '.name') + '</button>';
+        }).join('');
+        each('.mode-tab', function(tab) {
+            selectTab(tab, tab.dataset.mode === DV.state.mode);
+            tab.onclick = function() { switchTo(strategy.id, tab.dataset.mode); };
         });
 
-        var descText = I18N.t('dv.' + strategyId + '.mode.' + modeId + '.desc', null, '');
-        document.getElementById('pattern-desc').textContent = descText;
+        byId('pattern-desc').textContent = t(key + '.mode.' + DV.state.mode + '.desc');
+        byId('dep-rules-body').innerHTML = propertiesHtml(strategy);
+        byId('pattern-details-body').innerHTML = detailsHtml(key);
+        byId('tradeoffs-body').innerHTML = tradeoffsHtml(key);
+    }
 
-        if (DV.stepMode.active) DV.exitStepMode();
-        DV.state.running = false;
-        DV.state.paused = false;
-        DV.resetStats();
-        DV.clearLog();
+    function selectTab(tab, on) {
+        tab.classList.toggle('active', on);
+        tab.setAttribute('aria-selected', on);
+    }
 
-        var mode = DV[strategyId][modeId];
-        if (mode && mode.init) mode.init();
-        DV._updateStepButtons();
+    /* ===== Text panels ===== */
+    var PROP_ICONS = { good: '&#x2705;', bad: '&#x26A0;', info: '&#x2139;' };
+
+    function propertiesHtml(strategy) {
+        return Object.keys(strategy.properties).map(function(name) {
+            var type = strategy.properties[name];
+            return '<div class="dv-prop dv-prop--' + type + '">' +
+                '<span class="dv-prop-icon">' + PROP_ICONS[type] + '</span>' +
+                '<span class="dv-prop-name">' + t('dv.prop.' + name) + '</span>' +
+                '<span class="dv-prop-value">' + t('dv.' + strategy.id + '.prop.' + name) + '</span></div>';
+        }).join('');
+    }
+
+    function detailsHtml(key) {
+        return '<div class="pattern-details-section">' +
+            '<div class="pattern-details-section-title">' + t('ui.details.principles') + '</div>' +
+            '<ul class="pattern-details-list">' + I18N.ta(key + '.principles').map(function(text) {
+                return '<li>' + text + '</li>';
+            }).join('') + '</ul></div>' +
+            '<div class="pattern-details-section">' +
+            '<div class="pattern-details-section-title">' + t('ui.details.concepts') + '</div>' +
+            '<div class="pattern-concepts-grid">' + I18N.to(key + '.concepts').map(function(c) {
+                return '<div class="pattern-concept"><span class="pattern-concept-term">' + c.term + '</span>' +
+                    '<span class="pattern-concept-def">' + c.definition + '</span></div>';
+            }).join('') + '</div></div>';
+    }
+
+    function tradeoffsHtml(key) {
+        var column = function(kind, icon, itemCls) {
+            return '<div class="tradeoffs-col"><div class="tradeoffs-col-title ' + kind + '">' + icon + ' ' +
+                t('ui.tradeoffs.' + kind) + '</div>' + I18N.ta(key + '.' + kind).map(function(text) {
+                    return '<div class="tradeoffs-item ' + itemCls + '">' + text + '</div>';
+                }).join('') + '</div>';
+        };
+        return '<div class="tradeoffs-grid">' + column('pros', '&#x2705;', 'pro') + column('cons', '&#x274C;', 'con') + '</div>' +
+            '<div class="tradeoffs-when"><div class="tradeoffs-when-title">' + t('ui.tradeoffs.when') + '</div>' +
+            t(key + '.whenToUse') + '</div>';
+    }
+
+    function expand(toggle, on) {
+        toggle.setAttribute('aria-expanded', on);
+        byId(toggle.getAttribute('aria-controls')).classList.toggle('expanded', on);
     }
 
     /* ===== Controls ===== */
+    function setLabel(btn, icon, key) {
+        btn.innerHTML = icon + ' <span data-i18n="' + key + '">' + t(key) + '</span>';
+    }
+
+    /* The buttons are drawn from the state alone, whatever has changed it */
+    function syncControls() {
+        var s = DV.state, sm = DV.stepMode;
+        byId('btn-run').disabled = s.running;
+        byId('btn-pause').disabled = !s.running;
+        if (s.paused) setLabel(byId('btn-pause'), '&#x25B6;', 'ui.btn.resume');
+        else setLabel(byId('btn-pause'), '&#x23F8;', 'ui.btn.pause');
+
+        var step = byId('btn-step-mode'), back = byId('btn-step-back'), fwd = byId('btn-step-fwd');
+        step.disabled = s.running;
+        step.classList.toggle('active', sm.active);
+        if (sm.active) setLabel(step, '&#x23F9;', 'ui.btn.exit_steps');
+        else setLabel(step, '&#x23ED;', 'ui.btn.step_mode');
+        back.style.display = fwd.style.display = sm.active ? '' : 'none';
+        back.disabled = sm.index === 0;
+        fwd.disabled = sm.index === sm.steps.length;
+    }
+
+    function syncSpeed() {
+        var v = parseInt(byId('speed-range').value, 10);
+        DV.state.stepDelay = MIN_SPEED + MAX_SPEED - v;
+        var name = v <= 300 ? 'slow' : v <= 700 ? 'normal' : v <= 1000 ? 'fast' : 'ultra';
+        byId('speed-value').textContent = t('ui.speed.' + name);
+    }
+
     function setupControls() {
-        var pauseBtn = document.getElementById('btn-pause');
-
-        document.getElementById('btn-run').onclick = function() {
-            var mode = currentMode();
-            if (mode && mode.run) {
-                DV.state.paused = false;
-                pauseBtn.disabled = false;
-                pauseBtn.innerHTML = '&#x23F8; ' + I18N.t('ui.btn.pause', null, 'Pause');
-                mode.run();
-            }
+        byId('btn-run').onclick = DV.run;
+        byId('btn-pause').onclick = function() { DV.state.paused ? DV.resume() : DV.pause(); };
+        byId('btn-reset').onclick = function() {
+            DV.resetMode();
+            DV.log('INFO', t('ui.log.reset'));
         };
+        byId('btn-step-mode').onclick = function() { DV.stepMode.active ? DV.resetMode() : DV.startStepMode(); };
+        byId('btn-step-fwd').onclick = function() { DV.stepTo(DV.stepMode.index + 1); };
+        byId('btn-step-back').onclick = function() { DV.stepTo(DV.stepMode.index - 1); };
+        byId('btn-copy-log').onclick = DV.copyLog;
+        byId('btn-clear-log').onclick = DV.clearLog;
 
-        pauseBtn.onclick = function() {
-            if (!DV.state.running) return;
-            if (DV.state.paused) {
-                DV.resume();
-                pauseBtn.innerHTML = '&#x23F8; ' + I18N.t('ui.btn.pause', null, 'Pause');
-            } else {
-                DV.pause();
-                pauseBtn.innerHTML = '&#x25B6; ' + I18N.t('ui.btn.resume', null, 'Resume');
-            }
-        };
+        var speed = byId('speed-range');
+        speed.value = I18N.loadSpeed() || speed.value;
+        speed.oninput = function() { syncSpeed(); I18N.saveSpeed(speed.value); };
+        syncSpeed();
 
-        document.getElementById('btn-reset').onclick = function() {
-            DV.state.paused = false;
-            DV.state.running = false;
-            pauseBtn.disabled = true;
-            pauseBtn.innerHTML = '&#x23F8; ' + I18N.t('ui.btn.pause', null, 'Pause');
-            switchStrategy(DV.state.strategy, DV.state.mode);
-            DV.log('INFO', I18N.t('ui.log.reset', null, 'State reset'));
-        };
-
-        document.getElementById('btn-copy-log').onclick = function() { DV.copyLog(); };
-        document.getElementById('btn-clear-log').onclick = function() { DV.clearLog(); };
-
-        var speedRange = document.getElementById('speed-range');
-        var speedValue = document.getElementById('speed-value');
-        function updateSpeedLabel(val) {
-            var v = parseInt(val, 10);
-            DV.state.stepDelay = 1300 - v;
-            var label;
-            if (v <= 300) label = I18N.t('ui.speed.slow', null, 'Slow');
-            else if (v <= 700) label = I18N.t('ui.speed.normal', null, 'Normal');
-            else if (v <= 1000) label = I18N.t('ui.speed.fast', null, 'Fast');
-            else label = I18N.t('ui.speed.ultra', null, 'Ultra');
-            speedValue.textContent = label;
-        }
-        speedRange.oninput = function() { updateSpeedLabel(this.value); I18N.saveSpeed(this.value); };
-        var savedSpeed = I18N.loadSpeed();
-        if (savedSpeed) speedRange.value = savedSpeed;
-        updateSpeedLabel(speedRange.value);
-
-        document.getElementById('pattern-details-toggle').onclick = function() {
-            var body = document.getElementById('pattern-details-body');
-            var expanded = this.getAttribute('aria-expanded') === 'true';
-            this.setAttribute('aria-expanded', !expanded);
-            body.classList.toggle('expanded');
-        };
-
-        document.getElementById('tradeoffs-toggle').onclick = function() {
-            var body = document.getElementById('tradeoffs-body');
-            var expanded = this.getAttribute('aria-expanded') === 'true';
-            this.setAttribute('aria-expanded', !expanded);
-            body.classList.toggle('expanded');
-        };
-
-        document.getElementById('btn-step-mode').onclick = function() {
-            if (DV.stepMode.active) {
-                DV.exitStepMode();
-                var m0 = currentMode();
-                if (m0 && m0.init) m0.init();
-                return;
-            }
-            if (DV.state.running) return;
-            var mode = currentMode();
-            if (!mode || !mode.steps) return;
-            DV.startStepMode(mode.steps(), mode.stepOptions ? mode.stepOptions() : {}, mode.init);
-        };
-
-        document.getElementById('btn-step-fwd').onclick = function() { DV.stepForward(); };
-        document.getElementById('btn-step-back').onclick = function() { DV.stepBack(); };
-
-        document.querySelectorAll('.dv-strategy-tab').forEach(function(tab) {
-            tab.onclick = function() { switchStrategy(tab.dataset.strategy); };
+        each('.dv-collapse-toggle', function(toggle) {
+            toggle.onclick = function() { expand(toggle, toggle.getAttribute('aria-expanded') !== 'true'); };
         });
+        each('.dv-strategy-tab', function(tab) {
+            tab.onclick = function() { switchTo(tab.dataset.strategy, firstMode(tab.dataset.strategy)); };
+        });
+        DV.onStateChange = syncControls;
+    }
+
+    /* ===== Sticky controls on scroll ===== */
+    function setupStickyControls() {
+        var controls = byId('global-controls');
+        var placeholder = byId('controls-placeholder');
+
+        window.addEventListener('scroll', function() {
+            var fixed = controls.classList.contains('is-fixed');
+            if (fixed && placeholder.getBoundingClientRect().top >= 0) {
+                controls.classList.remove('is-fixed');
+                placeholder.style.height = '';
+            } else if (!fixed && controls.getBoundingClientRect().top < 0) {
+                placeholder.style.height = controls.offsetHeight + parseFloat(getComputedStyle(controls).marginBottom) + 'px';
+                controls.classList.add('is-fixed');
+            }
+        }, { passive: true });
     }
 
     /* ===== Bootstrap ===== */
     document.addEventListener('DOMContentLoaded', function() {
+        setupStickyControls();
         I18N.onReady(function() {
             setupControls();
-            DV.ensureTooltips();
-            DV._updateStepButtons();
-            I18N.applyToDOM();
-            var saved = readHash();
-            if (saved) {
-                switchStrategy(saved.strategy, saved.mode);
-            } else {
-                switchStrategy('big-bang');
-            }
+            var saved = readHash() || { strategy: DEFAULT_STRATEGY, mode: firstMode(DEFAULT_STRATEGY) };
+            switchTo(saved.strategy, saved.mode);
         });
     });
 
     window.addEventListener('hashchange', function() {
         var saved = readHash();
         if (saved && (saved.strategy !== DV.state.strategy || saved.mode !== DV.state.mode)) {
-            switchStrategy(saved.strategy, saved.mode);
+            switchTo(saved.strategy, saved.mode);
         }
     });
 
-    /* ===== i18n refresh ===== */
+    /* ===== i18n refresh: a run starts over, step mode keeps its place ===== */
     window.DV_refresh = function() {
-        switchStrategy(DV.state.strategy, DV.state.mode);
-    };
-
-    /* ===== Sticky global controls on scroll ===== */
-    document.addEventListener('DOMContentLoaded', function() {
-        var controls = document.getElementById('global-controls');
-        var placeholder = document.getElementById('controls-placeholder');
-        if (!controls || !placeholder) return;
-        var marginBottom = 10;
-
-        function onScroll() {
-            if (controls.classList.contains('is-fixed')) {
-                var phRect = placeholder.getBoundingClientRect();
-                if (phRect.top >= 0) {
-                    controls.classList.remove('is-fixed');
-                    placeholder.classList.remove('is-active');
-                    placeholder.style.height = '0';
-                }
-            } else {
-                var rect = controls.getBoundingClientRect();
-                if (rect.top <= 0) {
-                    placeholder.style.height = (controls.offsetHeight + marginBottom) + 'px';
-                    placeholder.classList.add('is-active');
-                    controls.classList.add('is-fixed');
-                }
-            }
+        var index = DV.stepMode.active ? DV.stepMode.index : -1;
+        syncSpeed();
+        renderTexts();
+        DV.resetMode();
+        if (index >= 0) {
+            DV.startStepMode();
+            DV.stepTo(index);
         }
-        window.addEventListener('scroll', onScroll, { passive: true });
-    });
+    };
 })();

@@ -1,149 +1,107 @@
 /* ===== Decorator Pattern ===== */
 
-PV['decorator'] = {};
+PV.patterns['decorator'] = {};
 
-PV['decorator'].modes = [
+PV.patterns['decorator'].modes = [
     { id: 'coffee', label: 'Coffee Shop', desc: 'MilkDecorator and SugarDecorator wrap a SimpleCoffee to add behavior dynamically. Each decorator implements the Beverage interface and delegates to the wrapped object, adding its own cost and description. Decorators can be stacked in any order.' }
 ];
 
-PV['decorator'].depRules = [
+PV.patterns['decorator'].depRules = [
     { name: 'Component (Beverage)', role: 'Interface for objects that can have responsibilities added dynamically' },
     { name: 'ConcreteComponent (SimpleCoffee)', role: 'The base object that can be decorated' },
     { name: 'Decorator (BeverageDecorator)', role: 'Abstract class wrapping a Component, forwarding requests' },
-    { name: 'ConcreteDecorators (MilkDecorator, SugarDecorator)', role: 'Add specific responsibilities to the component' }
+    { name: 'ConcreteDecorators (Milk, Sugar)', role: 'Add specific responsibilities to the component' }
 ];
 
-/* ---------- Shared render functions ---------- */
-
-function renderDecoratorCoffee() {
-    var canvas = document.getElementById('pv-canvas');
-    canvas.innerHTML =
-        '<div class="layout-pattern-hierarchy">' +
-            /* Row 1: Beverage interface */
-            '<div class="pv-hierarchy-row">' +
-                PV.renderClass('cls-dc-component', 'Beverage', {
-                    stereotype: 'interface',
-                    methods: ['cost(): float', 'description(): string'],
-                    tooltip: I18N.t('decorator.tooltip.component', null, 'Component interface — declares operations that can be dynamically extended by decorators')
-                }) +
-            '</div>' +
-            PV.renderArrowConnector(I18N.t('ui.legend.inherit', null, 'implements')) +
-            /* Row 2: SimpleCoffee + BeverageDecorator */
-            '<div class="pv-hierarchy-row" style="gap: 80px;">' +
-                PV.renderClass('cls-dc-concrete', 'SimpleCoffee', {
-                    methods: ['cost(): float', 'description(): string'],
-                    tooltip: I18N.t('decorator.tooltip.concrete', null, 'ConcreteComponent — base coffee with no extras ($1.00)')
-                }) +
-                PV.renderClass('cls-dc-decorator', 'BeverageDecorator', {
-                    stereotype: 'abstract',
-                    fields: ['wrappee: Beverage'],
-                    methods: ['cost(): float', 'description(): string'],
-                    tooltip: I18N.t('decorator.tooltip.decorator', null, 'Decorator base — holds a reference to a Beverage and delegates calls')
-                }) +
-            '</div>' +
-            PV.renderArrowConnector(I18N.t('ui.legend.inherit', null, 'extends')) +
-            /* Row 3: MilkDecorator + SugarDecorator */
-            '<div class="pv-hierarchy-row" style="gap: 80px;">' +
-                PV.renderClass('cls-dc-milk', 'MilkDecorator', {
-                    methods: ['cost(): float', 'description(): string'],
-                    tooltip: I18N.t('decorator.tooltip.milk', null, 'ConcreteDecorator — adds milk ($0.50) and delegates to wrappee')
-                }) +
-                PV.renderClass('cls-dc-sugar', 'SugarDecorator', {
-                    methods: ['cost(): float', 'description(): string'],
-                    tooltip: I18N.t('decorator.tooltip.sugar', null, 'ConcreteDecorator — adds sugar ($0.25) and delegates to wrappee')
-                }) +
-            '</div>' +
-            /* Row 4: Chain label */
-            '<div style="margin-top: 50px; font-size:11px;color:var(--pv-text-light);font-weight:600;text-transform:uppercase;letter-spacing:0.5px;text-align:center;">' + I18N.t('ui.label.chain', null, 'Decorator Chain') + '</div>' +
-            /* Row 5: Runtime objects */
-            '<div class="pv-hierarchy-row" style="gap: 60px; margin-top: 10px;">' +
-                PV.renderObject('obj-coffee', ':SimpleCoffee', { tooltip: I18N.t('decorator.tooltip.obj-coffee', null, 'Runtime base coffee object — $1.00') }) +
-                '<span style="font-size:18px;color:var(--pv-text-light);align-self:center;">&rarr;</span>' +
-                PV.renderObject('obj-sugar', ':SugarDecorator', { tooltip: I18N.t('decorator.tooltip.obj-sugar', null, 'Wraps SimpleCoffee — adds $0.25') }) +
-                '<span style="font-size:18px;color:var(--pv-text-light);align-self:center;">&rarr;</span>' +
-                PV.renderObject('obj-milk', ':MilkDecorator', { tooltip: I18N.t('decorator.tooltip.obj-milk', null, 'Wraps SugarDecorator — adds $0.50, total $1.75') }) +
-            '</div>' +
-            '<div class="pv-flow-legend" style="margin-top: 10px;">' +
-                '<div class="legend-item"><span class="legend-line-sync"></span> ' + I18N.t('ui.legend.flow', null, 'Flow') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-create"></span> ' + I18N.t('ui.legend.create', null, 'Create') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-response"></span> ' + I18N.t('ui.legend.response', null, 'Response') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-inherit"></span> ' + I18N.t('ui.legend.inherit', null, 'Inherit') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-depend"></span> ' + I18N.t('ui.legend.compose', null, 'Compose') + '</div>' +
-                '<div class="legend-item"><span style="display:inline-block;width:20px;height:14px;border:2px dashed var(--pv-accent);border-radius:2px;background:var(--pv-accent-bg);"></span> ' + I18N.t('ui.legend.object', null, 'Object') + '</div>' +
-            '</div>' +
-        '</div>';
-
-    setTimeout(function() {
-        PV.renderRelation('cls-dc-concrete', 'cls-dc-component', 'inherit');
-        PV.renderRelation('cls-dc-decorator', 'cls-dc-component', 'inherit');
-        PV.renderRelation('cls-dc-decorator', 'cls-dc-component', 'compose');
-        PV.renderRelation('cls-dc-milk', 'cls-dc-decorator', 'inherit');
-        PV.renderRelation('cls-dc-sugar', 'cls-dc-decorator', 'inherit');
-    }, 50);
-}
-
-/* ---------- Details ---------- */
-
-PV['decorator'].details = {
+PV.patterns['decorator'].details = {
     coffee: {
         principles: [
-            'Attach new behavior to objects at runtime without altering their structure',
-            'Favor composition over inheritance — decorators wrap objects instead of extending classes',
-            'Open/Closed Principle: add new decorators without modifying existing component or decorator code',
-            'Single Responsibility: each decorator handles exactly one added behavior (milk, sugar, etc.)',
-            'Transparent to the client: decorated objects share the same interface as the original component'
+            'Attach additional responsibilities to an object dynamically — a flexible alternative to subclassing',
+            'Decorators implement the same interface as the component they wrap',
+            'Each decorator adds one responsibility and delegates the rest to the wrapped object',
+            'Open/Closed Principle: new behaviors added by creating new decorators, not modifying existing classes',
+            'Composition over inheritance: behavior is composed at runtime by stacking decorators'
         ],
         concepts: [
-            { term: 'Component', definition: 'The Beverage interface that both concrete components and decorators implement. The client interacts only with this interface, unaware of decoration.' },
-            { term: 'Decorator', definition: 'BeverageDecorator is an abstract wrapper that holds a reference to a Beverage and forwards calls, allowing subclasses to add behavior before or after delegation.' },
-            { term: 'Wrapping', definition: 'Each decorator wraps another Beverage object. MilkDecorator wraps a SugarDecorator, which wraps a SimpleCoffee — forming a chain of responsibility.' },
-            { term: 'Recursive Composition', definition: 'Decorators can be stacked in any order and quantity: new MilkDecorator(new SugarDecorator(new SimpleCoffee())). Each layer adds its own behavior and delegates to the next.' }
+            { term: 'Component', definition: 'Interface (Beverage) defining operations that can be dynamically extended. Both concrete components and decorators implement this.' },
+            { term: 'Decorator', definition: 'Abstract class wrapping a Component reference. Forwards requests to the wrapped object and may add behavior before or after.' },
+            { term: 'Wrapping', definition: 'Each decorator holds a reference to the next component in the chain. Calling cost() propagates through the chain, accumulating results.' },
+            { term: 'Recursive Composition', definition: 'Decorators can wrap other decorators, forming a chain. The client interacts with the outermost decorator, unaware of the chain inside.' }
         ],
         tradeoffs: {
             pros: [
-                'Add responsibilities dynamically at runtime without subclassing',
-                'Multiple decorators can be combined in any order for flexible behavior composition',
-                'Each decorator class is small and focused — easy to test and maintain',
-                'Avoids feature-laden base classes: use decorators instead of a monolithic class with all features'
+                'Add responsibilities dynamically without modifying existing code',
+                'Multiple decorators can be combined in any order for flexible behavior',
+                'Single Responsibility — each decorator handles one concern',
+                'Better alternative to a class explosion from subclassing every combination'
             ],
             cons: [
-                'Many small decorator classes can be hard to manage and understand in aggregate',
-                'Removing a specific decorator from the middle of a chain is difficult',
-                'Debugging can be challenging — stack traces traverse multiple wrapper layers',
-                'Order of decoration can matter, leading to subtle bugs if decorators are stacked incorrectly'
+                'Many small objects can make debugging harder',
+                'Order of wrapping matters — can lead to subtle bugs',
+                'Removing a specific decorator from the middle of a chain is complex',
+                'Initial design requires careful interface planning'
             ],
-            whenToUse: 'Use when you need to add behavior to individual objects without affecting others of the same class, when extension by subclassing would lead to a combinatorial explosion of classes, or when responsibilities should be added and removed dynamically at runtime.'
+            whenToUse: 'Use when you need to add responsibilities to objects dynamically and transparently, when extension by subclassing is impractical due to a large number of combinations, or when you want to add and remove behaviors at runtime.'
         }
     }
 };
 
-/* ---------- Mode: coffee ---------- */
+/* ===== Diagram & Flow ===== */
 
-PV['decorator'].coffee = {
-    init: function() {
-        renderDecoratorCoffee();
-    },
-    steps: function() {
-        return [
-            { elementId: 'cls-dc-concrete', label: 'SimpleCoffee', description: 'Create SimpleCoffee ($1.00)', descriptionKey: 'decorator.step.coffee.0', logType: 'REQUEST' },
-            { elementId: 'obj-coffee', label: ':SimpleCoffee', description: ':SimpleCoffee spawned', descriptionKey: 'decorator.step.coffee.1', logType: 'CREATE', spawnId: 'obj-coffee' },
-            { elementId: 'cls-dc-sugar', label: 'SugarDecorator', description: 'Wrap with SugarDecorator', descriptionKey: 'decorator.step.coffee.2', logType: 'FLOW', arrowFromId: 'obj-coffee' },
-            { elementId: 'obj-sugar', label: ':SugarDecorator', description: ':SugarDecorator wrapping :SimpleCoffee', descriptionKey: 'decorator.step.coffee.3', logType: 'CREATE', spawnId: 'obj-sugar' },
-            { elementId: 'cls-dc-milk', label: 'MilkDecorator', description: 'Wrap with MilkDecorator', descriptionKey: 'decorator.step.coffee.4', logType: 'FLOW', arrowFromId: 'obj-sugar' },
-            { elementId: 'obj-milk', label: ':MilkDecorator', description: ':MilkDecorator wrapping :SugarDecorator', descriptionKey: 'decorator.step.coffee.5', logType: 'CREATE', spawnId: 'obj-milk' },
-            { elementId: 'obj-milk', label: ':MilkDecorator', description: 'Client calls decorated.cost()', descriptionKey: 'decorator.step.coffee.6', logType: 'FLOW', noArrowFromPrev: true, badgePosition: 'top' },
-            { elementId: 'obj-milk', label: ':MilkDecorator', description: 'MilkDecorator.cost() = $0.50 + wrappee.cost()', descriptionKey: 'decorator.step.coffee.7', logType: 'FLOW', noArrowFromPrev: true, badgePosition: 'right' },
-            { elementId: 'obj-sugar', label: ':SugarDecorator', description: 'SugarDecorator.cost() = $0.25 + wrappee.cost()', descriptionKey: 'decorator.step.coffee.8', logType: 'FLOW' },
-            { elementId: 'obj-coffee', label: ':SimpleCoffee', description: 'Total = $1.75 ($1.00 + $0.25 + $0.50)', descriptionKey: 'decorator.step.coffee.9', logType: 'RESPONSE' }
-        ];
-    },
-    stepOptions: function() { return { requestLabel: I18N.t('decorator.stepLabel.coffee', null, 'Build decorated coffee with Decorator pattern') }; },
-    run: function() {
-        PV.animateFlow(PV['decorator'].coffee.steps(), PV['decorator'].coffee.stepOptions());
-    }
-};
+PV.registerMode('decorator', 'coffee', {
+    request: 'Build decorated coffee with Decorator pattern',
 
-PV['decorator'].codeExamples = {
+    view: function(v) {
+        var methods = ['cost(): float', 'description(): string'];
+        var declare = methods.map(function(text) { return { text: text, abstract: true }; });
+        return v.cls('dc-component', 'Beverage', { stereotype: 'interface', methods: declare, tip: ['component', 'Beverage interface — defines cost() and description() for all beverages'] }) +
+        v.row([
+            v.cls('dc-concrete', 'SimpleCoffee', { methods: methods, tip: ['concrete', 'SimpleCoffee — base beverage with $1.00 cost'] }),
+            v.cls('dc-sugar', 'SugarDecorator', { methods: methods, tip: ['sugar', 'SugarDecorator — adds $0.25 to the cost'] }),
+            v.cls('dc-decorator', 'BeverageDecorator', { stereotype: 'abstract', fields: ['#wrappee: Beverage'], methods: methods, tip: ['decorator', 'BeverageDecorator — abstract wrapper holding a Beverage reference'] }),
+            v.cls('dc-milk', 'MilkDecorator', { methods: methods, tip: ['milk', 'MilkDecorator — adds $0.50 to the cost'] })
+        ], { gap: 44, style: 'margin-top:20px' }) +
+        v.row([
+            v.cls('dc-client', 'Client', { methods: ['orderCoffee()'], tip: ['client', 'Stacks the decorators and then uses the result as a plain Beverage'] }),
+            v.obj('dc-obj-milk', ':MilkDecorator', { live: 'dc-val-milk', value: '+0.50', tip: ['obj-milk', 'Runtime :MilkDecorator wrapping SugarDecorator'] }),
+            v.obj('dc-obj-sugar', ':SugarDecorator', { live: 'dc-val-sugar', value: '+0.25', tip: ['obj-sugar', 'Runtime :SugarDecorator wrapping SimpleCoffee'] }),
+            v.obj('dc-obj-coffee', ':SimpleCoffee', { live: 'dc-val-coffee', value: '1.00', tip: ['obj-coffee', 'Runtime :SimpleCoffee instance ($1.00)'] })
+        ], { gap: 66, style: 'margin:30px 0 24px;align-items:center' });
+    },
+    relations: [
+        ['dc-concrete', 'dc-component', 'implement'],
+        ['dc-decorator', 'dc-component', 'implement', { shift: 12 }],
+        ['dc-decorator', 'dc-component', 'aggregate', { shift: -12 }],
+        ['dc-sugar', 'dc-decorator', 'inherit'],
+        ['dc-milk', 'dc-decorator', 'inherit'],
+        ['dc-obj-milk', 'dc-obj-sugar', 'link'],
+        ['dc-obj-sugar', 'dc-obj-coffee', 'link']
+    ],
+    steps: [
+        { elementId: 'dc-obj-coffee', label: 'new SimpleCoffee()',
+              description: 'A plain coffee costs $1.00', logType: 'CREATE', arrowFromId: 'dc-client', spawnId: 'dc-obj-coffee' },
+        { elementId: 'dc-obj-sugar', label: 'new SugarDecorator(coffee)',
+              description: 'SugarDecorator wraps the coffee and is a Beverage itself', logType: 'CREATE', arrowFromId: 'dc-client', spawnId: 'dc-obj-sugar' },
+        { elementId: 'dc-obj-milk', label: 'new MilkDecorator(coffee)',
+              description: 'MilkDecorator wraps the sugared coffee: decorators can wrap decorators', logType: 'CREATE', arrowFromId: 'dc-client', spawnId: 'dc-obj-milk' },
+        { elementId: 'dc-obj-milk', label: 'cost()',
+              description: 'The client calls the outermost object', logType: 'REQUEST', arrowFromId: 'dc-client' },
+        { elementId: 'dc-obj-sugar', label: 'wrappee.cost()',
+              description: 'Milk first asks what it has wrapped', logType: 'FLOW' },
+        { elementId: 'dc-obj-coffee', label: 'wrappee.cost()',
+              description: 'Sugar does the same and reaches the coffee', logType: 'FLOW' },
+        { elementId: 'dc-obj-sugar', label: 'return 1.00',
+              description: 'Now the price travels back out', logType: 'RESPONSE' },
+        { elementId: 'dc-obj-milk', label: 'return 1.00 + 0.25',
+              description: 'Sugar adds its $0.25: $1.25', logType: 'RESPONSE', values: { 'dc-val-sugar': '1.25' } },
+        { elementId: 'dc-client', label: 'return 1.25 + 0.50',
+              description: 'Milk adds $0.50: the client pays $1.75 for a Beverage like any other', logType: 'RESPONSE', values: { 'dc-val-milk': '1.75' } }
+    ]
+});
+
+/* ===== Code Examples ===== */
+
+PV.patterns['decorator'].codeExamples = {
     coffee: {
         php: `<?php
 declare(strict_types=1);
@@ -214,7 +172,7 @@ readonly class SugarDecorator extends BeverageDecorator
 $coffee = new SimpleCoffee();
 $coffee = new SugarDecorator($coffee);
 $coffee = new MilkDecorator($coffee);
-echo $coffee->description(); // Simple coffee, sugar, milk
+echo $coffee->description(), PHP_EOL; // Simple coffee, sugar, milk
 echo '$' . number_format($coffee->cost(), 2); // $1.75`,
 
         go: `package main

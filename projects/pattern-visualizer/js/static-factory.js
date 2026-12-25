@@ -1,81 +1,18 @@
 /* ===== Static Factory Pattern ===== */
 
-PV['static-factory'] = {};
+PV.patterns['static-factory'] = {};
 
-PV['static-factory'].modes = [
+PV.patterns['static-factory'].modes = [
     { id: 'number', label: 'Number', desc: 'Number.of(value) inspects the input and returns an Integer, Float, or BigDecimal. Small integers are cached internally, so repeated calls for the same value return the same instance — a flyweight-like optimization that avoids redundant allocations.' }
 ];
 
-PV['static-factory'].depRules = [
+PV.patterns['static-factory'].depRules = [
     { name: 'Static Factory', role: 'Provides named static methods to create instances, improving readability over constructors' },
     { name: 'Product', role: 'Objects created and optionally cached by the static factory methods' },
     { name: 'Cache', role: 'Internal storage enabling instance reuse for equivalent inputs' }
 ];
 
-/* ---------- Shared render functions ---------- */
-
-function renderStaticFactoryNumber() {
-    var canvas = document.getElementById('pv-canvas');
-    canvas.innerHTML =
-        '<div class="layout-pattern-hierarchy">' +
-            '<div class="pv-hierarchy-row" style="gap: 200px;">' +
-                PV.renderClass('cls-sf-factory', 'Number', {
-                    stereotype: 'static factory',
-                    fields: ['-cache: Map<int, Integer>'],
-                    methods: ['+of(value): Number', '+valueOf(int): Integer', '+zero(): Number'],
-                    tooltip: I18N.t('static-factory.tooltip.number', null, 'Static factory class with named creation methods — inspects input type and delegates to the appropriate subclass constructor')
-                }) +
-                PV.renderClass('cls-sf-cache', 'Cache', {
-                    stereotype: 'internal',
-                    fields: ['entries: Map'],
-                    methods: ['+get(key)', '+put(key, val)', '+has(key): boolean'],
-                    tooltip: I18N.t('static-factory.tooltip.cache', null, 'Internal cache storing previously created Integer instances keyed by their int value')
-                }) +
-            '</div>' +
-            '<div class="pv-hierarchy-row" style="margin-top: 60px; gap: 60px;">' +
-                PV.renderClass('cls-sf-integer', 'Integer', {
-                    fields: ['value: int'],
-                    methods: ['+intValue(): int'],
-                    tooltip: I18N.t('static-factory.tooltip.integer', null, 'Concrete product for whole number values — instances may be cached for small values')
-                }) +
-                PV.renderClass('cls-sf-float', 'Float', {
-                    fields: ['value: float'],
-                    methods: ['+floatValue(): float'],
-                    tooltip: I18N.t('static-factory.tooltip.float', null, 'Concrete product for floating-point values — never cached, always a new instance')
-                }) +
-                PV.renderClass('cls-sf-bigdecimal', 'BigDecimal', {
-                    fields: ['value: string', 'scale: int'],
-                    methods: ['+precision(): int'],
-                    tooltip: I18N.t('static-factory.tooltip.bigdecimal', null, 'Concrete product for arbitrary-precision decimal values')
-                }) +
-            '</div>' +
-            '<div class="pv-hierarchy-row" style="margin-top: 30px;">' +
-                PV.renderObject('obj-sf-int1', ':Integer(42)', { tooltip: I18N.t('static-factory.tooltip.obj-int1', null, 'First Integer(42) instance — created and cached') }) +
-                PV.renderObject('obj-sf-int2', ':Integer(42) [cached]', { tooltip: I18N.t('static-factory.tooltip.obj-int2', null, 'Second request for 42 — same cached instance returned') }) +
-                PV.renderObject('obj-sf-float1', ':Float(3.14)', { tooltip: I18N.t('static-factory.tooltip.obj-float1', null, 'Float instance — created fresh, not cached') }) +
-            '</div>' +
-            '<div class="pv-flow-legend">' +
-                '<div class="legend-item"><span class="legend-line-sync"></span> ' + I18N.t('ui.legend.static_call', null, 'Static method call') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-create"></span> ' + I18N.t('ui.legend.creates_new', null, 'Creates new') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-response"></span> ' + I18N.t('ui.legend.returns_cached', null, 'Returns (cached)') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-inherit"></span> ' + I18N.t('ui.legend.inherit', null, 'Inherit') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-compose"></span> ' + I18N.t('ui.legend.compose', null, 'Compose') + '</div>' +
-                '<div class="legend-item"><span style="display:inline-block;width:20px;height:14px;border:2px dashed var(--pv-accent);border-radius:2px;background:var(--pv-accent-bg);"></span> ' + I18N.t('ui.legend.object', null, 'Object') + '</div>' +
-                '<div class="legend-item"><span style="color:#10B981;font-weight:bold;font-size:13px;">✓</span> ' + I18N.t('ui.legend.property', null, 'Property') + '</div>' +
-            '</div>' +
-        '</div>';
-
-    setTimeout(function() {
-        PV.renderRelation('cls-sf-integer', 'cls-sf-factory', 'inherit');
-        PV.renderRelation('cls-sf-float', 'cls-sf-factory', 'inherit');
-        PV.renderRelation('cls-sf-bigdecimal', 'cls-sf-factory', 'inherit');
-        PV.renderRelation('cls-sf-factory', 'cls-sf-cache', 'compose');
-    }, 50);
-}
-
-/* ---------- Details ---------- */
-
-PV['static-factory'].details = {
+PV.patterns['static-factory'].details = {
     number: {
         principles: [
             'Named constructors: Number.of(value) is more expressive than new Number(value) — the method name communicates intent',
@@ -108,36 +45,75 @@ PV['static-factory'].details = {
     }
 };
 
-/* ---------- Mode: number ---------- */
+/* ===== Diagram & Flow ===== */
 
-PV['static-factory'].number = {
-    init: function() {
-        renderStaticFactoryNumber();
-    },
-    steps: function() {
-        return [
-            { elementId: 'cls-sf-factory', label: 'Number.of(42)', description: 'Client calls Number.of(42)', descriptionKey: 'static-factory.step.number.0', logType: 'REQUEST', badgePosition: 'top-left' },
-            { elementId: 'cls-sf-factory', label: 'Type detection', description: 'int detected — delegate to valueOf(42)', descriptionKey: 'static-factory.step.number.1', logType: 'FLOW', noArrowFromPrev: true, badgePosition: 'right' },
-            { elementId: 'cls-sf-cache', label: 'Cache lookup', description: 'Cache miss for key 42', descriptionKey: 'static-factory.step.number.2', logType: 'CACHE', arrowFromOffset: { x: 0, y: 0.5 }, arrowToOffset: { x: 0, y: 0.5 } },
-            { elementId: 'obj-sf-int1', label: 'Create Integer', description: 'new Integer(42) — instantiate concrete product', descriptionKey: 'static-factory.step.number.3', logType: 'CREATE', spawnId: 'obj-sf-int1', spawnLabel: 'Integer(42)', arrowFromId: 'cls-sf-integer' },
-            { elementId: 'cls-sf-cache', label: 'Cache store', description: 'Cached: 42 -> Integer(42)', descriptionKey: 'static-factory.step.number.4', logType: 'CACHE', arrowFromId: 'cls-sf-factory' },
-            { elementId: 'cls-sf-factory', label: 'Return', description: 'Return Integer(42) as Number to client', descriptionKey: 'static-factory.step.number.5', logType: 'RESPONSE', arrowFromId: 'cls-sf-cache', arrowFromOffset: { x: 0, y: -0.55 }, arrowToOffset: { x: 0, y: -0.55 } },
-            { elementId: 'cls-sf-factory', label: 'Number.of(42)', description: 'Client calls Number.of(42) again', descriptionKey: 'static-factory.step.number.6', logType: 'REQUEST', noArrowFromPrev: true, badgePosition: 'left' },
-            { elementId: 'cls-sf-cache', label: 'Cache lookup', description: 'Cache HIT for key 42', descriptionKey: 'static-factory.step.number.7', logType: 'CACHE', arrowFromOffset: { x: 0, y: -0.4 }, arrowToOffset: { x: 0, y: -0.4 } },
-            { elementId: 'cls-sf-factory', label: 'Return cached', description: 'Return cached Integer(42) — same instance, no allocation', descriptionKey: 'static-factory.step.number.8', logType: 'RESPONSE', spawnId: 'obj-sf-int2', spawnLabel: 'Integer(42) [cached]', arrowFromId: 'cls-sf-cache', arrowFromOffset: { x: 0, y: -0.9 }, arrowToOffset: { x: 0, y: -0.9 } },
-            { elementId: 'cls-sf-factory', label: 'Number.of(3.14)', description: 'Client calls Number.of(3.14)', descriptionKey: 'static-factory.step.number.9', logType: 'REQUEST', noArrowFromPrev: true, badgePosition: 'top' },
-            { elementId: 'cls-sf-factory', label: 'Type detection', description: 'float detected — no caching for floats', descriptionKey: 'static-factory.step.number.10', logType: 'FLOW', noArrowFromPrev: true, badgePosition: 'top-right' },
-            { elementId: 'obj-sf-float1', label: 'Create Float', description: 'new Float(3.14) — instantiate concrete product', descriptionKey: 'static-factory.step.number.11', logType: 'CREATE', spawnId: 'obj-sf-float1', spawnLabel: 'Float(3.14)', arrowFromId: 'cls-sf-float' },
-            { elementId: 'cls-sf-factory', label: 'Return', description: 'Return Float(3.14) as Number to client', descriptionKey: 'static-factory.step.number.12', logType: 'RESPONSE', noArrowFromPrev: true, badgePosition: 'bottom' }
-        ];
-    },
-    stepOptions: function() { return { requestLabel: I18N.t('static-factory.stepLabel.number', null, 'Create numbers via static methods with caching') }; },
-    run: function() {
-        PV.animateFlow(PV['static-factory'].number.steps(), PV['static-factory'].number.stepOptions());
-    }
-};
+PV.registerMode('static-factory', 'number', {
+    request: 'Create numbers via static methods with caching',
 
-PV['static-factory'].codeExamples = {
+    view: function(v) {
+        return v.row([
+            v.cls('sfn-client', 'Client', { methods: ['calculate()'], tip: ['client', 'Gets numbers only from the static methods of Number and never calls a constructor'] }),
+            v.cls('sfn-number', 'Number', {
+                stereotype: 'abstract',
+                fields: [{ text: '-cache: Map<int, Integer> =', isStatic: true, live: 'sfn-val-cache', value: '{ }' }],
+                methods: [
+                    { text: '+of(value): Number', isStatic: true },
+                    { text: '+valueOf(int): Integer', isStatic: true },
+                    { text: '+zero(): Number', isStatic: true }
+                ],
+                tip: ['number', 'Static factory class with named creation methods — inspects input type and delegates to the appropriate subclass constructor']
+            })
+        ], { gap: 200, style: 'align-items:center' }) +
+        v.row([
+            v.col([
+                v.cls('sfn-integer', 'Integer', { fields: ['value: int'], methods: ['#Integer(value)', 'intValue(): int'], tip: ['integer', 'Concrete product for whole number values — instances may be cached for small values'] }),
+                v.obj('sfn-obj-int', ':Integer(42)', { tip: ['obj-int1', 'The only Integer(42): the first call creates it, the second one takes it from the cache'] })
+            ]),
+            v.col([
+                v.cls('sfn-float', 'Float', { fields: ['value: float'], methods: ['#Float(value)', 'floatValue(): float'], tip: ['float', 'Concrete product for floating-point values — never cached, always a new instance'] }),
+                v.obj('sfn-obj-float', ':Float(3.14)', { tip: ['obj-float1', 'Float instance — created fresh, not cached'] })
+            ]),
+            v.cls('sfn-bigdecimal', 'BigDecimal', { fields: ['value: string', 'scale: int'], methods: ['#BigDecimal(value)', 'precision(): int'], tip: ['bigdecimal', 'Concrete product for arbitrary-precision decimal values'] })
+        ], { gap: 70 });
+    },
+    legend: { flow: ['ui.legend.static_call', 'Static method call'] },
+    relations: [
+        ['sfn-integer', 'sfn-number', 'inherit'],
+        ['sfn-float', 'sfn-number', 'inherit'],
+        ['sfn-bigdecimal', 'sfn-number', 'inherit'],
+        ['sfn-client', 'sfn-number', 'depend']
+    ],
+    steps: [
+        { elementId: 'sfn-number', label: 'Number.of(42)',
+              description: 'Client calls Number.of(42)', logType: 'REQUEST', arrowFromId: 'sfn-client' },
+        { elementId: 'sfn-number', label: 'valueOf(42)',
+              description: 'int detected — delegate to valueOf(42)', logType: 'FLOW' },
+        { elementId: 'sfn-number', label: 'cache[42]',
+              description: 'Cache miss for key 42', logType: 'CACHE' },
+        { elementId: 'sfn-integer', label: 'new Integer(42)',
+              description: 'new Integer(42) — instantiate concrete product', logType: 'CREATE', spawnId: 'sfn-obj-int' },
+        { elementId: 'sfn-number', label: 'cache[42] = :Integer',
+              description: 'Cached: 42 -> Integer(42)', logType: 'CACHE', noArrowFromPrev: true, values: { 'sfn-val-cache': '{ 42 \u2192 :Integer }' } },
+        { elementId: 'sfn-client', label: 'return :Integer(42)',
+              description: 'Return Integer(42) as Number to client', logType: 'RESPONSE', arrowFromId: 'sfn-number' },
+        { elementId: 'sfn-number', label: 'Number.of(42)',
+              description: 'Client calls Number.of(42) again', logType: 'REQUEST', arrowFromId: 'sfn-client' },
+        { elementId: 'sfn-number', label: 'cache[42]',
+              description: 'Cache HIT for key 42', logType: 'CACHE' },
+        { elementId: 'sfn-client', label: 'return :Integer(42)',
+              description: 'Return cached Integer(42) — same instance, no allocation', logType: 'RESPONSE', arrowFromId: 'sfn-number' },
+        { elementId: 'sfn-number', label: 'Number.of(3.14)',
+              description: 'Client calls Number.of(3.14)', logType: 'REQUEST', arrowFromId: 'sfn-client' },
+        { elementId: 'sfn-float', label: 'new Float(3.14)',
+              description: 'float detected — a new Float every time, floats are not cached', logType: 'CREATE', spawnId: 'sfn-obj-float' },
+        { elementId: 'sfn-client', label: 'return :Float(3.14)',
+              description: 'Return Float(3.14) as Number to client', logType: 'RESPONSE', arrowFromId: 'sfn-number' }
+    ]
+});
+
+/* ===== Code Examples ===== */
+
+PV.patterns['static-factory'].codeExamples = {
     number: {
         php: `<?php
 declare(strict_types=1);
@@ -146,12 +122,12 @@ abstract class Number
 {
     private static array $cache = [];
 
-    public static function of(mixed $value): static
+    public static function of(int|float|string $value): self
     {
         return match (true) {
             is_int($value)   => self::valueOf($value),
-            is_float($value) => new Float($value),
-            default          => new BigDecimal((string) $value),
+            is_float($value) => new FloatNumber($value),
+            default          => new BigDecimal($value),
         };
     }
 
@@ -160,38 +136,40 @@ abstract class Number
         return self::$cache[$value] ??= new Integer($value);
     }
 
-    public static function zero(): static
+    public static function zero(): self
     {
         return self::valueOf(0);
     }
 }
 
-readonly class Integer extends Number
+final class Integer extends Number
 {
-    public function __construct(public int $value) {}
+    // Not public: only Number may create it
+    protected function __construct(public readonly int $value) {}
     public function intValue(): int { return $this->value; }
 }
 
-readonly class Float extends Number
+// "Float" is a reserved class name in PHP
+final class FloatNumber extends Number
 {
-    public function __construct(public float $value) {}
+    protected function __construct(public readonly float $value) {}
     public function floatValue(): float { return $this->value; }
 }
 
-readonly class BigDecimal extends Number
+final class BigDecimal extends Number
 {
-    public function __construct(
-        public string $value,
-        public int $scale = 0,
+    protected function __construct(
+        public readonly string $value,
+        public readonly int $scale = 0,
     ) {}
-    public function precision(): int { return strlen($this->value); }
+    public function precision(): int { return strlen(str_replace(['-', '.'], '', $this->value)); }
 }
 
 // Client
 $a = Number::of(42);        // Integer (created & cached)
 $b = Number::of(42);        // Integer (same cached instance)
-$c = Number::of(3.14);      // Float (new instance)
-var_dump($a === $b);         // true`,
+$c = Number::of(3.14);      // FloatNumber (new instance)
+var_dump($a === $b);        // true`,
 
         go: `package main
 

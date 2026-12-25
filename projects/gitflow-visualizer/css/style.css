@@ -74,11 +74,6 @@
     --gfv-branch-program: #eba0ac;
     --gfv-branch-upstream: #a6e3a1;
     --gfv-branch-origin: #89b4fa;
-
-    --gfv-commit-r: 8;
-    --gfv-branch-spacing: 80;
-    --gfv-commit-spacing: 70;
-    --gfv-label-width: 140;
 }
 
 .gfv-page {
@@ -234,14 +229,14 @@
     cursor: not-allowed;
 }
 
-.run-btn {
+.ctrl-btn.run-btn {
     background: var(--gfv-accent);
     color: #0d1117;
     border-color: var(--gfv-accent);
     font-weight: 600;
 }
 
-.run-btn:hover:not(:disabled) {
+.ctrl-btn.run-btn:hover:not(:disabled) {
     filter: brightness(1.15);
     color: #0d1117;
 }
@@ -369,7 +364,7 @@
 }
 
 .pattern-details-body.expanded {
-    max-height: 600px;
+    max-height: 3000px;
     padding: 0 14px 14px;
 }
 
@@ -453,6 +448,14 @@
 }
 
 /* ===== SVG Git Graph Styles ===== */
+
+/* A faint guide marks the lane; the solid line runs from the creation of a branch to its deletion */
+.gfv-branch-guide {
+    stroke-width: 1;
+    stroke-dasharray: 2 6;
+    opacity: 0.35;
+}
+
 .gfv-branch-line {
     fill: none;
     stroke-width: 4;
@@ -462,13 +465,17 @@
 .gfv-commit {
     stroke-width: 2.5;
     stroke: var(--gfv-bg);
-    cursor: default;
-    transition: r 0.2s ease;
 }
 
-.gfv-commit.active {
-    filter: drop-shadow(0 0 8px currentColor);
+.gfv-base { opacity: 0.6; }
+
+/* A branch that points at an existing commit: fast-forward, push, fork */
+.gfv-pointer {
+    fill: var(--gfv-bg);
+    stroke-width: 3;
 }
+
+.gfv-ghost { opacity: 0.25; }
 
 .gfv-merge-path {
     fill: none;
@@ -477,65 +484,29 @@
     opacity: 0.7;
 }
 
-.gfv-branch-label {
-    font-size: 14px;
-    font-weight: 700;
-    fill: var(--gfv-text);
-    dominant-baseline: middle;
+.gfv-pr-path {
+    fill: none;
+    stroke: var(--gfv-accent);
+    stroke-width: 2;
+    stroke-dasharray: 8 4;
+    opacity: 0.8;
 }
 
-.gfv-commit-label {
-    font-size: 12px;
-    font-weight: 500;
-    fill: var(--gfv-text-light);
-    dominant-baseline: middle;
-}
+.gfv-pr-end { fill: var(--gfv-accent); }
 
-.gfv-tag {
-    font-size: 12px;
-    font-weight: 700;
-    fill: #0d1117;
-    dominant-baseline: middle;
-    text-anchor: middle;
-}
-
-.gfv-tag-bg {
-    rx: 5;
-    ry: 5;
-}
-
-.gfv-pr-badge {
-    font-size: 11px;
-    font-weight: 700;
-    fill: #0d1117;
-    dominant-baseline: middle;
-    text-anchor: middle;
-}
-
-.gfv-pr-badge-bg {
-    rx: 7;
-    ry: 7;
-    fill: var(--gfv-accent);
-}
-
-.gfv-deploy-icon {
-    font-size: 18px;
-    dominant-baseline: middle;
-    text-anchor: middle;
+.gfv-copy-path {
+    fill: none;
+    stroke-width: 2;
+    stroke-dasharray: 6 4;
+    opacity: 0.7;
 }
 
 .gfv-cherry-pick-path {
     fill: none;
-    stroke-width: 3;
+    stroke: var(--gfv-cherrypick-color);
+    stroke-width: 2.5;
     stroke-dasharray: 6 4;
     opacity: 0.8;
-}
-
-.gfv-rebase-path {
-    fill: none;
-    stroke-width: 3;
-    stroke-dasharray: 3 3;
-    opacity: 0.6;
 }
 
 .gfv-delete-line {
@@ -545,22 +516,94 @@
     opacity: 0.5;
 }
 
+.gfv-delete-cross {
+    stroke: #f38ba8;
+    stroke-width: 3;
+    stroke-linecap: round;
+}
+
+.gfv-deploy-tick {
+    stroke: #fab387;
+    stroke-width: 3;
+    stroke-linecap: round;
+}
+
+.gfv-branch-label {
+    font-size: 14px;
+    font-weight: 700;
+    dominant-baseline: middle;
+}
+
+/* The halo keeps a label readable where a curve passes under it */
+.gfv-commit-label {
+    font-size: 12px;
+    font-weight: 500;
+    fill: var(--gfv-text-light);
+    dominant-baseline: middle;
+    stroke: var(--gfv-bg);
+    stroke-width: 4;
+    paint-order: stroke;
+}
+
+.gfv-deploy-label { fill: #fab387; }
+
+.gfv-deploy-icon {
+    font-size: 16px;
+    dominant-baseline: middle;
+    text-anchor: middle;
+}
+
+.gfv-badge {
+    font-size: 11px;
+    font-weight: 700;
+    fill: #0d1117;
+    dominant-baseline: middle;
+    text-anchor: middle;
+}
+
+.gfv-tag-bg { fill: #f9e2af; }
+.gfv-pr-badge-bg { fill: var(--gfv-accent); }
+.gfv-fork-bg { fill: #89dceb; }
+
+.gfv-step-num { cursor: default; }
+.gfv-step-hit { fill: transparent; }
+
+.gfv-step-bg {
+    fill: var(--gfv-card-bg);
+    stroke: var(--gfv-accent);
+    stroke-width: 1.5;
+}
+
+.gfv-step-text {
+    font-size: 11px;
+    font-weight: 700;
+    fill: var(--gfv-accent);
+    dominant-baseline: central;
+    text-anchor: middle;
+}
+
 .gfv-zone-separator {
-    stroke: var(--gfv-border);
+    stroke: var(--gfv-text-light);
     stroke-width: 1;
     stroke-dasharray: 8 4;
+    opacity: 0.6;
 }
 
 .gfv-zone-label {
     font-size: 11px;
     font-weight: 600;
     fill: var(--gfv-text-light);
-    text-anchor: middle;
 }
 
-.gfv-badge {
-    font-size: 10px;
-    font-weight: 700;
+.gfv-zone-badge {
+    fill: var(--gfv-card-bg);
+    stroke: var(--gfv-border);
+}
+
+.gfv-zone-badge-text {
+    font-size: 11px;
+    font-weight: 600;
+    fill: var(--gfv-text-light);
     dominant-baseline: middle;
     text-anchor: middle;
 }
@@ -594,30 +637,33 @@
     content: '';
     position: absolute;
     top: 100%;
-    left: 50%;
+    left: var(--gfv-arrow-x, 50%);
     transform: translateX(-50%);
     border-left: 5px solid transparent;
     border-right: 5px solid transparent;
     border-top: 5px solid var(--gfv-accent, #89b4fa);
 }
 
+.gfv-tooltip.below::after {
+    top: auto;
+    bottom: 100%;
+    border-top: none;
+    border-bottom: 5px solid var(--gfv-accent, #89b4fa);
+}
+
 /* SVG element fade-in animation */
 .gfv-fade-in {
-    animation: gfvFadeIn 0.35s ease forwards;
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: gfvFadeIn 0.35s ease;
 }
 
 @keyframes gfvFadeIn {
     from { opacity: 0; transform: scale(0.7); }
-    to { opacity: 1; transform: scale(1); }
 }
 
-.gfv-slide-in {
-    animation: gfvSlideIn 0.3s ease forwards;
-}
-
-@keyframes gfvSlideIn {
-    from { opacity: 0; transform: translateX(-10px); }
-    to { opacity: 1; transform: translateX(0); }
+@media (prefers-reduced-motion: reduce) {
+    .gfv-fade-in { animation: none; }
 }
 
 /* ===== Flow Legend ===== */
@@ -685,7 +731,7 @@
 }
 
 .pattern-tradeoffs-body.expanded {
-    max-height: 600px;
+    max-height: 3000px;
     padding: 0 14px 14px;
 }
 
@@ -773,6 +819,11 @@
 
 .dep-rule-icon { font-size: 11px; }
 
+.dep-rule-note {
+    color: var(--gfv-text-light);
+    font-size: 11px;
+}
+
 /* ===== Event Log ===== */
 .event-log-container {
     border: 1px solid var(--gfv-border);
@@ -843,10 +894,12 @@
 .log-type.MERGE { color: #89b4fa; }
 .log-type.BRANCH { color: var(--gfv-branch-feature); }
 .log-type.TAG { color: var(--gfv-branch-release); }
-.log-type.PR { color: var(--gfv-accent); }
+.log-type.PR,
+.log-type.MR { color: var(--gfv-accent); }
 .log-type.DEPLOY { color: #fab387; }
-.log-type.CHERRY_PICK,
-.log-type.CHERRY-PICK { color: var(--gfv-cherrypick-color); }
+.log-type.CHERRY_PICK { color: var(--gfv-cherrypick-color); }
+.log-type.FORK,
+.log-type.PUSH { color: #89dceb; }
 .log-type.REBASE { color: #f9e2af; }
 .log-type.DELETE { color: #f38ba8; }
 .log-type.REQUEST { color: var(--gfv-accent); }

@@ -1,236 +1,139 @@
 /* ===== Dijkstra's Shortest Path Algorithm ===== */
 
-AV['dijkstra'] = {};
+AV['dijkstra'] = { name: 'Dijkstra' };
 
 AV['dijkstra'].modes = [
     { id: 'standard', label: 'Standard', desc: 'Dijkstra\'s algorithm finds the shortest path from a source node to all other nodes in a weighted graph. It uses a priority queue to greedily extract the nearest unvisited node and relaxes its neighbors\' distances.' }
 ];
 
 AV['dijkstra'].depRules = [
-    { name: 'Time', role: 'O((V + E) log V) \u2014 with min-heap priority queue', type: 'good' },
-    { name: 'Space', role: 'O(V) \u2014 distances + priority queue', type: 'info' },
-    { name: 'Shortest Path', role: 'Yes \u2014 finds optimal shortest paths from source', type: 'good' },
-    { name: 'Negative Weights', role: 'No \u2014 requires non-negative edge weights', type: 'bad' },
-    { name: 'Complete', role: 'Yes \u2014 finds paths to all reachable nodes', type: 'good' },
+    { name: 'Time', role: 'O((V + E) log V) — with min-heap priority queue', type: 'good' },
+    { name: 'Space', role: 'O(V + E) — distances + priority queue, which can hold outdated entries', type: 'info' },
+    { name: 'Shortest Path', role: 'Yes — finds optimal shortest paths from source', type: 'good' },
+    { name: 'Negative Weights', role: 'No — requires non-negative edge weights', type: 'bad' },
+    { name: 'Complete', role: 'Yes — finds paths to all reachable nodes', type: 'good' },
     { name: 'Data Structure', role: 'Priority Queue (min-heap)', type: 'info' }
 ];
 
 AV['dijkstra'].details = {
     standard: {
         principles: [
-            'Initialize source distance to 0 and all other distances to infinity',
+            'Initialize source distance to 0 and all other distances to ∞',
             'Add source node to the priority queue with distance 0',
-            'Extract the node with minimum distance from the priority queue',
-            'For each neighbor: if current distance + edge weight < known distance, update (relax)',
-            'Mark the extracted node as finalized and repeat until the queue is empty'
+            'Extract the node with minimum distance from the priority queue; skip it if it is already finalized',
+            'For each neighbor: if current dist + edge weight < known dist, update (relax)',
+            'Mark the extracted node as finalized and repeat until queue is empty'
         ],
         concepts: [
-            { term: 'Priority Queue (Min-Heap)', definition: 'A data structure that always returns the element with the smallest key. In Dijkstra\'s, it ensures we process the closest unfinalized node first.' },
-            { term: 'Relaxation', definition: 'The process of updating a neighbor\'s distance when a shorter path is found: if dist[u] + weight(u,v) < dist[v], then update dist[v].' },
-            { term: 'Greedy Choice', definition: 'Dijkstra always processes the nearest unvisited node. With non-negative weights, this greedy strategy guarantees optimality.' },
-            { term: 'Shortest Path Tree', definition: 'The set of edges used in the final shortest paths from the source. Forms a spanning tree of the reachable graph.' }
+            { term: 'Priority Queue (Min-Heap)', definition: 'Always returns the element with the smallest key. Ensures we process the closest unfinalized node first.' },
+            { term: 'Relaxation', definition: 'Updating a neighbor\'s distance when a shorter path is found: if dist[u] + weight(u,v) < dist[v], update dist[v].' },
+            { term: 'Greedy Choice', definition: 'Always processes the nearest unvisited node. With non-negative weights, this guarantees optimality.' },
+            { term: 'Shortest Path Tree', definition: 'The set of edges forming the shortest paths from source to all reachable nodes.' }
         ],
         tradeoffs: {
             pros: [
                 'Finds optimal shortest paths in weighted graphs with non-negative weights',
                 'More efficient than Bellman-Ford for sparse graphs: O((V+E)log V) vs O(VE)',
                 'Greedy approach guarantees correctness without revisiting finalized nodes',
-                'Foundation for many variants including A*, bidirectional Dijkstra',
-                'Natural fit for GPS routing, network routing, and pathfinding'
+                'Foundation for A*, bidirectional Dijkstra, and other pathfinding variants',
+                'Natural fit for GPS routing, network routing, and map navigation'
             ],
             cons: [
-                'Cannot handle negative edge weights \u2014 use Bellman-Ford instead',
-                'Priority queue adds implementation complexity compared to BFS',
-                'O((V+E)log V) slower than BFS O(V+E) for unweighted graphs',
-                'Only computes single-source shortest paths \u2014 use Floyd-Warshall for all-pairs'
+                'Cannot handle negative edge weights — use Bellman-Ford instead',
+                'Priority queue adds complexity compared to simple BFS',
+                'O((V+E)log V) is slower than BFS O(V+E) for unweighted graphs',
+                'Only computes single-source shortest paths — use Floyd-Warshall for all-pairs'
             ],
-            whenToUse: 'Use Dijkstra when you need shortest paths in weighted graphs with non-negative weights. For unweighted graphs, BFS is simpler and faster. For negative weights, use Bellman-Ford. For all-pairs, use Floyd-Warshall.'
+            whenToUse: 'Use Dijkstra when you need shortest paths in weighted graphs with non-negative weights. For unweighted graphs, BFS is simpler. For negative weights, use Bellman-Ford.'
         }
     }
 };
 
-AV['dijkstra'].legendItems = [
-    { swatch: 'av-legend-node-start', i18nKey: 'av.legend.dijkstra_start' },
-    { swatch: 'av-legend-node-unvisited', i18nKey: 'av.legend.unvisited' },
-    { swatch: 'av-legend-node-queued', i18nKey: 'av.legend.in_pq' },
-    { swatch: 'av-legend-node-visiting', i18nKey: 'av.legend.visiting' },
-    { swatch: 'av-legend-node-visited', i18nKey: 'av.legend.dijkstra_finalized' },
-    { swatch: 'av-legend-edge-active', i18nKey: 'av.legend.edge_exploring' },
-    { swatch: 'av-legend-edge-relaxed', i18nKey: 'av.legend.edge_relaxed' },
-    { swatch: 'av-legend-visit-order', i18nKey: 'av.legend.dijkstra_order', swatchContent: '#' }
-];
+/* ===== Steps ===== */
+AV['dijkstra'].standard = AV.traversing({
+    view: [AV.parts.queue('priority'), AV.parts.graph],
 
-/* Same 7-node graph as BFS/DFS but with weighted edges */
-AV['dijkstra']._graph = {
-    nodes: [
-        { id: 'A', x: 450, y: 55 },
-        { id: 'B', x: 250, y: 160 },
-        { id: 'C', x: 650, y: 160 },
-        { id: 'D', x: 100, y: 290 },
-        { id: 'E', x: 350, y: 290 },
-        { id: 'F', x: 550, y: 290 },
-        { id: 'G', x: 450, y: 390 }
+    legend: [
+        { swatch: 'node-start', key: 'source_node', text: 'Source Node' },
+        { swatch: 'node-unvisited', key: 'unvisited', text: 'Unvisited' },
+        { swatch: 'node-queued', key: 'in_pq', text: 'In Priority Queue' },
+        { swatch: 'node-visiting', key: 'visiting', text: 'Visiting' },
+        { swatch: 'node-visited', key: 'finalized', text: 'Finalized' },
+        { swatch: 'edge-active', key: 'edge_exploring', text: 'Edge Exploring' },
+        { swatch: 'edge-relaxed', key: 'edge_relaxed', text: 'Relaxed Edge' },
+        { swatch: 'visit-order', key: 'finalize_order', text: 'Finalize Order' },
+        { swatch: 'edge-weight', key: 'edge_weight', text: 'Edge Weight' },
+        { swatch: 'dist-label', key: 'dist_label', text: 'Distance' }
     ],
-    edges: [
-        ['A', 'B', 4], ['A', 'C', 2],
-        ['B', 'D', 5], ['B', 'E', 1],
-        ['C', 'F', 8],
-        ['D', 'E', 3],
-        ['E', 'G', 6], ['F', 'G', 3]
-    ],
-    adjacency: {
-        A: [{ node: 'B', weight: 4 }, { node: 'C', weight: 2 }],
-        B: [{ node: 'A', weight: 4 }, { node: 'D', weight: 5 }, { node: 'E', weight: 1 }],
-        C: [{ node: 'A', weight: 2 }, { node: 'F', weight: 8 }],
-        D: [{ node: 'B', weight: 5 }, { node: 'E', weight: 3 }],
-        E: [{ node: 'B', weight: 1 }, { node: 'D', weight: 3 }, { node: 'G', weight: 6 }],
-        F: [{ node: 'C', weight: 8 }, { node: 'G', weight: 3 }],
-        G: [{ node: 'E', weight: 6 }, { node: 'F', weight: 3 }]
-    }
-};
 
-/* ---------- Mode: standard ---------- */
-
-AV['dijkstra'].standard = {
-    init: function() {
-        var g = AV['dijkstra']._graph;
-        AV.renderGraph(g.nodes, g.edges);
-        AV['dijkstra']._markStartNode('A');
-        AV.renderPriorityQueue([]);
-        AV._setGraphStatLabels();
-
-        /* Show initial distances */
-        g.nodes.forEach(function(n) {
-            AV._setNodeDistance(n.id, n.id === 'A' ? 0 : Infinity);
-        });
+    say: {
+        ENQUEUE: ['av.log.enqueue_dijkstra', 'Initialize {node} with distance {dist}'],
+        DEQUEUE: ['av.log.dequeue_dijkstra', 'Extract-min {node} (dist={dist}), neighbors not finalized: {count}'],
+        DEQUEUE_AGAIN: ['av.log.dequeue_again', 'Extract-min {node} (dist={dist}): an outdated entry, {node} is finalized with {best} — skip'],
+        EDGE: AV.sayWeightedEdge(['av.log.edge_finalized', 'Edge {from}→{to}: {to} is already finalized — skip']),
+        RELAX: ['av.log.relax', 'Relax {node}: {oldDist} → {newDist} via {via}'],
+        VISIT: ['av.log.visit_dijkstra', '{node} finalized (shortest distance = {dist})'],
+        COMPLETE: ['av.log.complete_dijkstra', 'Dijkstra complete: shortest paths found to {visited}/{total} nodes']
     },
 
-    steps: function() {
-        var g = AV['dijkstra']._graph;
-        var adj = g.adjacency;
-        var start = 'A';
+    data: AV.weightedGraph,
+
+    frame: function(data) {
+        var frame = AV.graphFrame(data, 'unvisited');
+        frame.nodes[data.start] = 'start';
+        frame.labels = AV.mark(Object.keys(frame.nodes), '∞');
+        frame.labels[data.start] = 0;
+        return frame;
+    },
+
+    steps: function(data) {
+        var dist = AV.mark(data.nodes.map(function(item) { return item.id; }), Infinity);
+        var final = {};
+        var queue = [];    /* [[node, distance], ...], the nearest first */
         var steps = [];
+        var node;
 
-        /* Initialize distances */
-        var dist = {};
-        var finalized = {};
-        var pq = []; /* [{node, dist}] sorted by dist */
-        g.nodes.forEach(function(n) {
-            dist[n.id] = n.id === start ? 0 : Infinity;
-        });
-
-        function distCopy() {
-            var d = {};
-            Object.keys(dist).forEach(function(k) { d[k] = dist[k]; });
-            return d;
+        function put(id, distance) {
+            dist[id] = distance;
+            queue.push([id, distance]);
+            queue.sort(function(a, b) { return a[1] - b[1]; });
         }
 
-        function pqCopy() {
-            return pq.map(function(e) { return { node: e.node, dist: e.dist }; });
+        function isOpen(next) {
+            return !final[next.node];
         }
 
-        function pqInsert(node, d) {
-            pq.push({ node: node, dist: d });
-            pq.sort(function(a, b) { return a.dist - b.dist; });
+        function explore(next) {
+            var known = dist[next.node];
+            var sum = dist[node] + next.weight;
+            steps.push({
+                type: 'EDGE', from: node, to: next.node, closed: !isOpen(next),
+                dist: dist[node], weight: next.weight, sum: sum, known: known
+            });
+            if (!isOpen(next) || sum >= known) return;
+            /* The old entry of this node stays in the queue: it comes out later and is skipped */
+            put(next.node, sum);
+            steps.push({ type: 'RELAX', node: next.node, oldDist: known, newDist: sum, via: node, label: sum, queue: queue.slice() });
         }
 
-        function pqExtractMin() {
-            return pq.shift();
-        }
-
-        /* Enqueue start */
-        pqInsert(start, 0);
-        steps.push({ type: 'ENQUEUE', node: start, dist: 0, pq: pqCopy(), distances: distCopy() });
-
-        while (pq.length > 0) {
-            var current = pqExtractMin();
-            var u = current.node;
-
-            /* Skip if already finalized (duplicate entry in PQ) */
-            if (finalized[u]) continue;
-
-            var neighbors = adj[u] || [];
-            var unvisitedCount = 0;
-            for (var c = 0; c < neighbors.length; c++) {
-                if (!finalized[neighbors[c].node]) unvisitedCount++;
+        put(data.start, 0);
+        steps.push({ type: 'ENQUEUE', node: data.start, dist: 0, queue: queue.slice() });
+        while (queue.length > 0) {
+            var entry = queue.shift();
+            node = entry[0];
+            if (final[node]) {
+                steps.push({ type: 'DEQUEUE_AGAIN', node: node, dist: entry[1], best: dist[node], queue: queue.slice() });
+                continue;
             }
 
-            steps.push({ type: 'DEQUEUE', node: u, dist: current.dist, pq: pqCopy(), neighborCount: unvisitedCount });
-
-            for (var i = 0; i < neighbors.length; i++) {
-                var neighbor = neighbors[i];
-                var v = neighbor.node;
-                var weight = neighbor.weight;
-
-                if (finalized[v]) {
-                    steps.push({ type: 'EXPLORE_EDGE', from: u, to: v, alreadyVisited: true, weight: weight });
-                    continue;
-                }
-
-                var newDist = dist[u] + weight;
-                var willRelax = newDist < dist[v];
-
-                steps.push({
-                    type: 'EXPLORE_EDGE', from: u, to: v, alreadyVisited: false, weight: weight,
-                    relaxSkipped: !willRelax,
-                    newDist: newDist,
-                    currentDist: dist[v]
-                });
-
-                if (willRelax) {
-                    var oldDist = dist[v];
-                    dist[v] = newDist;
-                    pqInsert(v, newDist);
-                    steps.push({
-                        type: 'RELAX', node: v, oldDist: oldDist, newDist: newDist, via: u,
-                        distances: distCopy(), pq: pqCopy()
-                    });
-                }
-            }
-
-            finalized[u] = true;
-            steps.push({ type: 'VISIT', node: u, dist: dist[u], pq: pqCopy() });
+            var neighbors = AV.neighbors(data, node);
+            steps.push({ type: 'DEQUEUE', node: node, dist: dist[node], count: neighbors.filter(isOpen).length, queue: queue.slice() });
+            neighbors.forEach(explore);
+            final[node] = true;
+            steps.push({ type: 'VISIT', node: node, dist: dist[node] });
         }
 
-        steps.push({
-            type: 'COMPLETE', isDijkstra: true,
-            totalVisited: Object.keys(finalized).length,
-            totalNodes: g.nodes.length
-        });
+        steps.push({ type: 'COMPLETE', visited: Object.keys(final).length, total: data.nodes.length }, { type: 'DONE' });
         return steps;
-    },
-
-    stepOptions: function() {
-        return { requestLabel: I18N.t('dijkstra.stepLabel', null, 'Dijkstra \u2014 Standard') };
-    },
-
-    run: function() {
-        AV['dijkstra'].standard.init();
-        AV.animateFlow(
-            AV['dijkstra'].standard.steps(),
-            AV['dijkstra'].standard.stepOptions()
-        );
     }
-};
-
-/* ---------- Visual Helpers ---------- */
-
-AV['dijkstra']._markStartNode = function(nodeId) {
-    var node = document.querySelector('.av-node[data-node="' + nodeId + '"]');
-    if (!node) return;
-
-    node.className.baseVal = 'av-node av-node-start';
-
-    if (node.querySelector('.av-start-ring')) return;
-
-    var circle = node.querySelector('circle:not(.av-visit-order-bg)');
-    if (!circle) return;
-    var cx = circle.getAttribute('cx');
-    var cy = circle.getAttribute('cy');
-
-    var ring = AV._createSVG('circle', {
-        cx: cx, cy: cy, r: 32,
-        'class': 'av-start-ring'
-    });
-    node.insertBefore(ring, node.firstChild);
-};
+});

@@ -1,205 +1,116 @@
 /* ===== Iterator Pattern ===== */
 
-PV['iterator'] = {};
+PV.patterns['iterator'] = {};
 
-PV['iterator'].modes = [
-    { id: 'playlist', label: 'Playlist', desc: 'Music playlist iteration: Playlist acts as an aggregate that creates a PlaylistIterator. The iterator traverses the song collection sequentially — hasNext() checks bounds, next() returns the current Song and advances the index.' }
+PV.patterns['iterator'].modes = [
+    { id: 'playlist', label: 'Playlist', desc: 'A Playlist (aggregate) creates a PlaylistIterator that traverses its Song collection sequentially. The client uses hasNext()/next() to iterate without knowing the internal storage structure of the playlist.' }
 ];
 
-PV['iterator'].depRules = [
+PV.patterns['iterator'].depRules = [
     { name: 'Playlist (Aggregate)', role: 'Collection of songs that creates iterators' },
-    { name: 'Iterator (Interface)', role: 'Defines hasNext() and next() traversal contract' },
+    { name: 'Iterator (interface)', role: 'Defines hasNext() and next() traversal contract' },
     { name: 'PlaylistIterator', role: 'Concrete iterator over Playlist songs' },
     { name: 'Song', role: 'Element being iterated over' }
 ];
 
-/* ---------- Render: Playlist ---------- */
-
-function renderIteratorPlaylist() {
-    var canvas = document.getElementById('pv-canvas');
-    canvas.innerHTML =
-        '<div class="layout-pattern-hierarchy" style="gap: 50px; padding: 30px 20px;">' +
-            /* Row 1: Playlist + Iterator + BidirectionalIterator */
-            '<div class="pv-hierarchy-row" style="justify-content: center; gap: 40px;">' +
-                PV.renderClass('cls-it-playlist', 'Playlist', {
-                    fields: ['songs: Song[]'],
-                    methods: ['createIterator(): Iterator', 'addSong(song)'],
-                    tooltip: I18N.t('iterator.tooltip.playlist', null, 'Aggregate that holds a collection of songs and creates iterators for traversal')
-                }) +
-                PV.renderClass('cls-it-iterator', 'Iterator', {
-                    stereotype: 'interface',
-                    methods: ['hasNext(): bool', 'next(): Song'],
-                    tooltip: I18N.t('iterator.tooltip.iterator', null, 'Iterator interface defining the traversal contract — hasNext() checks if more elements exist, next() returns the current element')
-                }) +
-                PV.renderClass('cls-it-bidir', 'BidirectionalIterator', {
-                    stereotype: 'interface',
-                    methods: ['hasPrevious(): bool', 'previous(): Song'],
-                    tooltip: I18N.t('iterator.tooltip.bidir', null, 'Extends Iterator with reverse traversal — hasPrevious() and previous() enable backward navigation')
-                }) +
-            '</div>' +
-            /* Row 3: PlaylistIterator */
-            '<div class="pv-hierarchy-row" style="margin-top: 40px;">' +
-                PV.renderClass('cls-it-concrete', 'PlaylistIterator', {
-                    fields: ['playlist: Playlist', 'index: int'],
-                    methods: ['hasNext(): bool', 'next(): Song', 'hasPrevious(): bool', 'previous(): Song'],
-                    tooltip: I18N.t('iterator.tooltip.concrete', null, 'Concrete bidirectional iterator — traverses a Playlist forward and backward, tracks position with an internal index')
-                }) +
-            '</div>' +
-            /* Row 4: Song objects + Iterator object */
-            '<div class="pv-hierarchy-row" style="gap: 40px; margin-top: 20px;">' +
-                PV.renderObject('obj-song1', 'Song: Bohemian Rhapsody', { tooltip: I18N.t('iterator.tooltip.song1', null, 'First song in the playlist — returned by next() at index 0') }) +
-                PV.renderObject('obj-song2', 'Song: Imagine', { tooltip: I18N.t('iterator.tooltip.song2', null, 'Second song in the playlist — returned by next() at index 1') }) +
-                PV.renderObject('obj-song3', 'Song: Hotel California', { tooltip: I18N.t('iterator.tooltip.song3', null, 'Third song in the playlist — returned by next() at index 2') }) +
-                PV.renderObject('obj-iter', ':PlaylistIterator', { tooltip: I18N.t('iterator.tooltip.obj-iter', null, 'Runtime PlaylistIterator instance — tracks current position in the playlist') }) +
-            '</div>' +
-            /* Legend */
-            '<div class="pv-flow-legend">' +
-                '<div class="legend-item"><span class="legend-line-sync"></span> ' + I18N.t('ui.legend.flow', null, 'Flow') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-create"></span> ' + I18N.t('ui.legend.create', null, 'Create') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-response"></span> ' + I18N.t('ui.legend.return', null, 'Return') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-inherit"></span> ' + I18N.t('ui.legend.inherit', null, 'Inherit') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-depend"></span> ' + I18N.t('ui.legend.uses', null, 'Uses') + '</div>' +
-                '<div class="legend-item"><span style="display:inline-block;width:20px;height:14px;border:2px dashed var(--pv-accent);border-radius:2px;background:var(--pv-accent-bg);"></span> ' + I18N.t('ui.legend.object', null, 'Object') + '</div>' +
-                '<div class="legend-item"><span style="color:#10B981;font-weight:bold;font-size:13px;">✓</span> ' + I18N.t('ui.legend.property', null, 'Property') + '</div>' +
-            '</div>' +
-        '</div>';
-
-    setTimeout(function() {
-        PV.renderRelation('cls-it-playlist', 'cls-it-iterator', 'sync');
-        PV.renderRelation('cls-it-bidir', 'cls-it-iterator', 'inherit');
-        PV.renderRelation('cls-it-concrete', 'cls-it-bidir', 'inherit');
-        PV.renderRelation('cls-it-playlist', 'cls-it-concrete', 'compose');
-        PV.renderRelation('cls-it-concrete', 'cls-it-playlist', 'depend');
-    }, 100);
-}
-
-/* ---------- Details ---------- */
-
-PV['iterator'].details = {
+PV.patterns['iterator'].details = {
     playlist: {
         principles: [
-            'Provide a way to access elements of a collection sequentially without exposing its underlying representation',
-            'Single Responsibility: the collection (Playlist) manages storage, while the iterator (PlaylistIterator) manages traversal logic',
-            'Open/Closed Principle: new iterator types (shuffle, reverse) can be added without modifying the Playlist class',
-            'The client depends on the Iterator interface, not on the concrete collection structure — decoupling traversal from storage',
-            'Multiple iterators can traverse the same collection independently, each maintaining its own position state'
+            'Encapsulate traversal: the iterator hides the internal structure of the collection',
+            'Single Responsibility: the collection manages storage, the iterator manages traversal',
+            'Uniform interface: all iterators share hasNext()/next() regardless of the underlying collection',
+            'Open/Closed Principle: new iterator types can be added without modifying the collection',
+            'Multiple traversals: different iterators can traverse the same collection simultaneously'
         ],
         concepts: [
-            { term: 'Aggregate', definition: 'The collection object (Playlist) that stores elements and provides a factory method (createIterator) to produce an iterator over its contents.' },
-            { term: 'Iterator', definition: 'Interface defining the forward traversal contract: hasNext() checks whether more elements remain, next() returns the current element and advances the cursor.' },
-            { term: 'BidirectionalIterator', definition: 'Extends Iterator with reverse traversal: hasPrevious() checks if earlier elements exist, previous() returns the prior element and moves the cursor backward.' },
-            { term: 'Concrete Iterator', definition: 'PlaylistIterator implements BidirectionalIterator for a specific collection. It holds a reference to the Playlist and tracks the current index for both forward and backward traversal.' },
-            { term: 'Element', definition: 'Song — the individual item stored in the collection and returned by the iterator during traversal.' }
+            { term: 'Aggregate', definition: 'The Playlist collection that stores songs and provides a createIterator() factory method.' },
+            { term: 'Iterator', definition: 'An interface declaring hasNext() and next() methods for sequential access to elements.' },
+            { term: 'Concrete Iterator', definition: 'PlaylistIterator that maintains traversal state (current index) and knows how to access Playlist elements.' },
+            { term: 'Element', definition: 'A Song object stored in the collection, accessed sequentially through the iterator.' }
         ],
         tradeoffs: {
             pros: [
-                'Decouples traversal logic from the collection — clients use a uniform interface regardless of the underlying data structure',
-                'Supports multiple simultaneous traversals of the same collection with independent state',
-                'Open/Closed Principle — new traversal strategies (reverse, filtered, shuffled) can be added without modifying existing code',
-                'Simplifies the collection interface by extracting traversal into a separate object'
+                'Hides the internal structure of collections from clients',
+                'Supports multiple simultaneous traversals of the same collection',
+                'Provides a uniform interface for traversing different collection types',
+                'Simplifies the collection interface by extracting traversal into its own class'
             ],
             cons: [
-                'Overkill for simple collections that are easily traversed with a basic loop',
-                'External iterators can become invalid if the collection is modified during iteration',
-                'Adds extra classes (Iterator interface + concrete iterator per collection type)',
-                'Performance overhead compared to direct index access in trivial cases'
+                'Overkill for simple collections that are easily traversed with a loop',
+                'Can be less efficient than direct access for random-access collections',
+                'Iterator state can become stale if the collection is modified during iteration',
+                'Adds extra classes for each collection type'
             ],
-            whenToUse: 'Use when you need to traverse a complex data structure (tree, graph, composite) without exposing its internals, when you want to support multiple traversal algorithms, or when you need multiple independent iterators over the same collection.'
+            whenToUse: 'Use when you want to access a collection\'s elements without exposing its internal structure, when you need to support multiple traversal algorithms over a collection, or when you want a uniform interface for traversing different collection types.'
         }
     }
 };
 
-/* ===== Mode: playlist ===== */
+/* ===== Diagram & Flow ===== */
 
-PV['iterator'].playlist = {
-    init: function() {
-        renderIteratorPlaylist();
-    },
-    steps: function() {
-        return [
-            {
-                elementId: 'cls-it-playlist',
-                label: 'Playlist',
-                description: 'Client calls playlist.createIterator()',
-                descriptionKey: 'iterator.step.playlist.0',
-                logType: 'REQUEST'
-            },
-            {
-                elementId: 'cls-it-iterator',
-                label: 'Iterator',
-                description: 'Returns PlaylistIterator instance',
-                descriptionKey: 'iterator.step.playlist.1',
-                logType: 'FLOW'
-            },
-            {
-                elementId: 'cls-it-concrete',
-                label: 'PlaylistIterator',
-                description: 'hasNext() → true (index=0)',
-                descriptionKey: 'iterator.step.playlist.2',
-                logType: 'FLOW',
-                badgePosition: 'right'
-            },
-            {
-                elementId: 'obj-song1',
-                label: 'Bohemian Rhapsody',
-                description: 'next() → Song: Bohemian Rhapsody',
-                descriptionKey: 'iterator.step.playlist.3',
-                logType: 'CREATE',
-                spawnId: 'obj-song1'
-            },
-            {
-                elementId: 'obj-song2',
-                label: 'Imagine',
-                description: 'next() → Song: Imagine',
-                descriptionKey: 'iterator.step.playlist.4',
-                logType: 'CREATE',
-                spawnId: 'obj-song2',
-                arrowFromId: 'cls-it-concrete'
-            },
-            {
-                elementId: 'obj-song3',
-                label: 'Hotel California',
-                description: 'next() → Song: Hotel California',
-                descriptionKey: 'iterator.step.playlist.5',
-                logType: 'CREATE',
-                spawnId: 'obj-song3',
-                arrowFromId: 'cls-it-concrete'
-            },
-            {
-                elementId: 'cls-it-bidir',
-                label: 'BidirectionalIterator',
-                description: 'hasPrevious() → true (index=2)',
-                descriptionKey: 'iterator.step.playlist.6',
-                logType: 'FLOW'
-            },
-            {
-                elementId: 'cls-it-concrete',
-                label: 'PlaylistIterator',
-                description: 'previous() → Song: Imagine (index=1)',
-                descriptionKey: 'iterator.step.playlist.7',
-                logType: 'RESPONSE',
-                badgePosition: 'left'
-            },
-            {
-                elementId: 'obj-iter',
-                label: ':PlaylistIterator',
-                description: 'Traversal complete — forward and backward navigation demonstrated',
-                descriptionKey: 'iterator.step.playlist.8',
-                logType: 'RESPONSE',
-                spawnId: 'obj-iter'
-            }
-        ];
-    },
-    stepOptions: function() { return { requestLabel: I18N.t('iterator.stepLabel.playlist', null, 'Iterate through playlist songs') }; },
-    run: function() {
-        PV.animateFlow(PV['iterator'].playlist.steps(), PV['iterator'].playlist.stepOptions());
-    }
-};
+PV.registerMode('iterator', 'playlist', {
+    request: 'Traverse playlist via Iterator pattern',
 
-PV['iterator'].codeExamples = {
+    view: function(v) {
+        return v.row([
+            v.cls('it-playlist', 'Playlist', { fields: ['songs: Song[]'], methods: ['addSong(song)', 'createIterator(): Iterator', 'getSongs(): Song[]'], tip: ['playlist', 'Playlist stores songs and creates iterators for traversal'] }),
+            v.cls('it-client', 'Client', { methods: ['playAll(playlist)'], tip: ['client', 'Knows only createIterator(), hasNext() and next()'] }),
+            v.cls('it-iterator', 'Iterator', { stereotype: 'interface', methods: [{ text: 'hasNext(): bool', abstract: true }, { text: 'next(): Song', abstract: true }], tip: ['iterator', 'Iterator interface — declares hasNext() and next() methods'] })
+        ], { gap: 110, style: 'align-items:center' }) +
+        v.row([
+            v.cls('it-song', 'Song', { fields: ['+title: string', '+artist: string', '+duration: int'], tip: ['song', 'Song is an element of the collection'] }),
+            v.cls('it-concrete', 'PlaylistIterator', {
+                fields: ['playlist: Playlist', { text: 'index: int =', live: 'it-val-index', value: '0' }],
+                methods: ['hasNext(): bool', 'next(): Song'],
+                tip: ['concrete', 'PlaylistIterator walks one playlist and keeps the current index']
+            })
+        ], { gap: 330, style: 'margin-top:20px' }) +
+        v.obj('it-obj-iter', ':PlaylistIterator', { tip: ['obj-iter', 'PlaylistIterator instance after completing traversal'] }) +
+        v.row([
+            v.obj('it-obj-song1', 'Bohemian Rhapsody', { visible: true, tip: ['song1', 'The first song in the playlist, songs[0]'] }),
+            v.obj('it-obj-song2', 'Imagine', { visible: true, tip: ['song2', 'The second song in the playlist, songs[1]'] }),
+            v.obj('it-obj-song3', 'Hotel California', { visible: true, tip: ['song3', 'The third song in the playlist, songs[2]'] })
+        ], { gap: 90, style: 'margin-top:50px' });
+    },
+    relations: [
+        ['it-client', 'it-playlist', 'depend'],
+        ['it-client', 'it-iterator', 'depend'],
+        ['it-playlist', 'it-song', 'aggregate'],
+        ['it-concrete', 'it-iterator', 'implement'],
+        ['it-concrete', 'it-playlist', 'aggregate']
+    ],
+    steps: [
+        { elementId: 'it-playlist', label: 'createIterator()',
+              description: 'The client does not ask how the songs are stored, only for a way to walk them', logType: 'REQUEST', arrowFromId: 'it-client' },
+        { elementId: 'it-obj-iter', label: 'new PlaylistIterator(this)',
+              description: 'The iterator remembers the playlist and its own position: index = 0', logType: 'CREATE', spawnId: 'it-obj-iter' },
+        { elementId: 'it-obj-iter', label: 'hasNext(): true',
+              description: '0 is less than 3, so there is something to play', logType: 'REQUEST', arrowFromId: 'it-client' },
+        { elementId: 'it-obj-iter', label: 'next()',
+              description: 'The client asks for the next song', logType: 'REQUEST', arrowFromId: 'it-client' },
+        { elementId: 'it-obj-song1', label: 'songs[0]',
+              description: 'The iterator returns the first song and moves its index to 1', logType: 'FLOW', values: { 'it-val-index': '1' } },
+        { elementId: 'it-obj-iter', label: 'next()',
+              description: 'The same call again: the position lives in the iterator, not in the client', logType: 'REQUEST', arrowFromId: 'it-client' },
+        { elementId: 'it-obj-song2', label: 'songs[1]',
+              description: 'The second song, index = 2', logType: 'FLOW', values: { 'it-val-index': '2' } },
+        { elementId: 'it-obj-iter', label: 'next()',
+              description: 'And once more', logType: 'REQUEST', arrowFromId: 'it-client' },
+        { elementId: 'it-obj-song3', label: 'songs[2]',
+              description: 'The third song, index = 3', logType: 'FLOW', values: { 'it-val-index': '3' } },
+        { elementId: 'it-obj-iter', label: 'hasNext(): false',
+              description: '3 is not less than 3: the loop ends. Another iterator would start from 0 again', logType: 'REQUEST', arrowFromId: 'it-client' }
+    ]
+});
+
+/* ===== Code Examples ===== */
+
+PV.patterns['iterator'].codeExamples = {
     playlist: {
         php: `<?php
 declare(strict_types=1);
+
+namespace App; // PHP already has a global interface Iterator
 
 readonly class Song
 {

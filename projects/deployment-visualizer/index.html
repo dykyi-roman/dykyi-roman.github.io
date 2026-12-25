@@ -83,8 +83,8 @@
         <div class="pattern-desc" id="pattern-desc"></div>
 
         <!-- Collapsible Principles & Key Concepts -->
-        <div class="pattern-details" id="pattern-details" style="display:none">
-            <button class="pattern-details-toggle" id="pattern-details-toggle" aria-expanded="false">
+        <div class="pattern-details" id="pattern-details">
+            <button class="pattern-details-toggle dv-collapse-toggle" aria-expanded="false" aria-controls="pattern-details-body">
                 <span class="pattern-details-toggle-icon">&#x25B6;</span>
                 <span data-i18n="ui.details.title">Principles &amp; Key Concepts</span>
             </button>
@@ -100,14 +100,15 @@
                 <div class="dv-legend-item"><span class="dv-legend-swatch dv-sw-starting"></span><span data-i18n="dv.legend.starting">Starting</span></div>
                 <div class="dv-legend-item"><span class="dv-legend-swatch dv-sw-unhealthy"></span><span data-i18n="dv.legend.unhealthy">Unhealthy</span></div>
                 <div class="dv-legend-item"><span class="dv-legend-swatch dv-sw-draining"></span><span data-i18n="dv.legend.draining">Draining</span></div>
-                <div class="dv-legend-item"><span class="dv-legend-swatch dv-sw-v1"></span><span data-i18n="dv.legend.v1">v1 (old)</span></div>
+                <div class="dv-legend-item"><span class="dv-legend-swatch dv-sw-stopped"></span><span data-i18n="dv.legend.stopped">Stopped / idle</span></div>
+                <div class="dv-legend-item"><span class="dv-legend-swatch dv-sw-v1"></span><span data-i18n="dv.legend.v1">v1 (current)</span></div>
                 <div class="dv-legend-item"><span class="dv-legend-swatch dv-sw-v2"></span><span data-i18n="dv.legend.v2">v2 (new)</span></div>
             </div>
         </div>
 
         <!-- Trade-offs Panel -->
-        <div class="pattern-tradeoffs" id="tradeoffs-panel" style="display:none">
-            <button class="pattern-tradeoffs-toggle" id="tradeoffs-toggle" aria-expanded="false">
+        <div class="pattern-tradeoffs" id="tradeoffs-panel">
+            <button class="pattern-tradeoffs-toggle dv-collapse-toggle" aria-expanded="false" aria-controls="tradeoffs-body">
                 <span class="pattern-tradeoffs-toggle-icon">&#x25B6;</span>
                 <span data-i18n="ui.tradeoffs.title">Trade-offs: Pros, Cons &amp; When to Use</span>
             </button>
@@ -153,6 +154,8 @@
 </script>
 <script src="../../resources/back-to-top.js"></script>
 <script src="js/engine.js"></script>
+<script src="js/particles.js"></script>
+<script src="js/board.js"></script>
 <script src="js/big-bang.js"></script>
 <script src="js/rolling.js"></script>
 <script src="js/blue-green.js"></script>

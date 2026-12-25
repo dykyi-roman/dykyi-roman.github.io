@@ -1,147 +1,117 @@
 /* ===== Composite Pattern ===== */
 
-PV['composite'] = {};
+PV.patterns['composite'] = {};
 
-PV['composite'].modes = [
-    { id: 'filesystem', label: 'File System', desc: 'Directory and File both implement FileSystemItem. Directories can contain Files and sub-directories, forming a tree. getSize() is called recursively \u2014 leaves return their size, composites sum their children. The client treats individual files and directories uniformly.' }
+PV.patterns['composite'].modes = [
+    { id: 'filesystem', label: 'File System', desc: 'Directory and File both implement FileSystemItem. Directories can contain Files and sub-directories, forming a tree. getSize() is called recursively — leaves return their size, composites sum their children. The client treats individual files and directories uniformly.' }
 ];
 
-PV['composite'].depRules = [
+PV.patterns['composite'].depRules = [
     { name: 'Component (FileSystemItem)', role: 'Common interface for both leaves and composites' },
     { name: 'Leaf (File)', role: 'Has no children; implements operations directly' },
     { name: 'Composite (Directory)', role: 'Stores child components and delegates operations to them' },
     { name: 'Client', role: 'Works with all elements through the Component interface' }
 ];
 
-/* ---------- Shared render functions ---------- */
-
-function renderCompositeFilesystem() {
-    var canvas = document.getElementById('pv-canvas');
-    canvas.innerHTML =
-        '<div class="layout-pattern-hierarchy" style="gap: 40px; padding: 30px 20px;">' +
-            /* Row 1: FileSystemItem interface */
-            '<div class="pv-hierarchy-row" style="justify-content: center;">' +
-                PV.renderClass('cls-cp-component', 'FileSystemItem', {
-                    stereotype: 'interface',
-                    methods: ['getSize(): int', 'getName(): string'],
-                    tooltip: I18N.t('composite.tooltip.component', null, 'Component interface implemented by both File (leaf) and Directory (composite)')
-                }) +
-            '</div>' +
-            PV.renderArrowConnector(I18N.t('ui.legend.inherit', null, 'implements')) +
-            /* Row 2: File (Leaf) + Directory (Composite) */
-            '<div class="pv-hierarchy-row" style="gap: 80px;">' +
-                PV.renderClass('cls-cp-leaf', 'File', {
-                    fields: ['name: string', 'size: int'],
-                    methods: ['getSize(): int', 'getName(): string'],
-                    tooltip: I18N.t('composite.tooltip.leaf', null, 'Leaf node \u2014 represents a single file with a fixed size, no children')
-                }) +
-                PV.renderClass('cls-cp-composite', 'Directory', {
-                    fields: ['name: string', 'children: FileSystemItem[]'],
-                    methods: ['getSize(): int', 'getName(): string', 'add(item)', 'remove(item)'],
-                    tooltip: I18N.t('composite.tooltip.composite', null, 'Composite node \u2014 contains children (Files and sub-Directories), delegates getSize() recursively')
-                }) +
-            '</div>' +
-            /* Row 3: Object tree */
-            '<div style="display: flex; flex-direction: column; align-items: center; gap: 40px; margin-top: 40px;">' +
-                /* Level 1: /root */
-                '<div class="pv-hierarchy-row" style="justify-content: center;">' +
-                    PV.renderObject('obj-root', '/root :Directory', { visible: true, tooltip: I18N.t('composite.tooltip.obj-root', null, 'Root directory \u2014 composite that contains /docs and photo.jpg') }) +
-                '</div>' +
-                /* Level 2: /root/docs + photo.jpg */
-                '<div class="pv-hierarchy-row" style="gap: 140px; justify-content: center;">' +
-                    PV.renderObject('obj-docs', '/root/docs :Directory', { visible: true, tooltip: I18N.t('composite.tooltip.obj-docs', null, 'Sub-directory \u2014 composite containing readme.txt and notes.txt') }) +
-                    PV.renderObject('obj-photo', 'photo.jpg :File (2048B)', { visible: true, tooltip: I18N.t('composite.tooltip.obj-photo', null, 'Leaf file \u2014 photo.jpg with size 2048 bytes') }) +
-                '</div>' +
-                /* Level 3: readme.txt + notes.txt */
-                '<div class="pv-hierarchy-row" style="gap: 140px; justify-content: center;">' +
-                    PV.renderObject('obj-readme', 'readme.txt :File (1024B)', { visible: true, tooltip: I18N.t('composite.tooltip.obj-readme', null, 'Leaf file \u2014 readme.txt with size 1024 bytes') }) +
-                    PV.renderObject('obj-notes', 'notes.txt :File (512B)', { visible: true, tooltip: I18N.t('composite.tooltip.obj-notes', null, 'Leaf file \u2014 notes.txt with size 512 bytes') }) +
-                '</div>' +
-            '</div>' +
-            /* Flow Legend */
-            '<div class="pv-flow-legend">' +
-                '<div class="legend-item"><span class="legend-line-sync"></span> ' + I18N.t('ui.legend.flow', null, 'Flow') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-response"></span> ' + I18N.t('ui.legend.response', null, 'Response') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-inherit"></span> ' + I18N.t('ui.legend.inherit', null, 'Inherit') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-compose"></span> ' + I18N.t('ui.legend.compose', null, 'Compose') + '</div>' +
-                '<div class="legend-item"><span style="display:inline-block;width:20px;height:14px;border:2px dashed var(--pv-accent);border-radius:2px;background:var(--pv-accent-bg);"></span> ' + I18N.t('ui.legend.object', null, 'Object') + '</div>' +
-            '</div>' +
-        '</div>';
-
-    setTimeout(function() {
-        PV.renderRelation('cls-cp-leaf', 'cls-cp-component', 'inherit');
-        PV.renderRelation('cls-cp-composite', 'cls-cp-component', 'inherit-compose');
-    }, 50);
-}
-
-/* ---------- Details ---------- */
-
-PV['composite'].details = {
+PV.patterns['composite'].details = {
     filesystem: {
         principles: [
-            'Uniform interface: treat individual objects (File) and compositions (Directory) through the same interface',
-            'Recursive composition: composites contain components that may themselves be composites, forming a tree',
-            'Single Responsibility: leaves handle their own data, composites handle child management and delegation',
-            'Open/Closed Principle: add new leaf or composite types without modifying existing code',
-            'Transparency: the client does not need to know whether it is working with a leaf or a composite'
+            'Compose objects into tree structures to represent part-whole hierarchies',
+            'Let clients treat individual objects and compositions uniformly',
+            'Recursive composition: composites contain components, which can themselves be composites',
+            'Single interface for both leaf and composite operations',
+            'Open/Closed Principle: new component types can be added without changing existing code'
         ],
         concepts: [
-            { term: 'Component', definition: 'The common interface (FileSystemItem) that declares operations shared by both simple and complex elements of the tree. The client interacts with all elements through this interface.' },
-            { term: 'Leaf', definition: 'A terminal node (File) that has no children. It implements the component interface directly \u2014 getSize() returns its own size.' },
-            { term: 'Composite', definition: 'A container node (Directory) that stores child components and implements operations by delegating to its children. getSize() sums the sizes of all children recursively.' },
-            { term: 'Uniform Interface', definition: 'The client calls getSize() on any FileSystemItem without knowing whether it is a File or a Directory. This eliminates type-checking conditionals in client code.' }
+            { term: 'Component', definition: 'Interface (FileSystemItem) declaring operations common to both leaf and composite objects. Enables uniform treatment.' },
+            { term: 'Leaf', definition: 'A File object with no children. Implements operations directly (returns its own size).' },
+            { term: 'Composite', definition: 'A Directory that stores child components. Delegates operations to children and aggregates results (sums sizes).' },
+            { term: 'Uniform Interface', definition: 'Client calls getSize() on any FileSystemItem without knowing if it is a File or Directory. The composite pattern makes tree traversal transparent.' }
         ],
         tradeoffs: {
             pros: [
-                'Simplifies client code \u2014 uniform treatment of individual and composite objects',
-                'Easy to add new component types without changing existing client code',
-                'Natural representation of tree structures (file systems, UI widgets, org charts)',
-                'Recursive operations are elegant and concise'
+                'Uniform treatment of individual objects and compositions',
+                'Easy to add new component types — just implement the Component interface',
+                'Simplifies client code that works with complex tree structures',
+                'Recursive operations are natural and clean'
             ],
             cons: [
-                'Can make the design overly general \u2014 hard to restrict which components can be children',
-                'Leaf nodes may inherit methods (add, remove) that make no sense for them',
-                'Harder to enforce type constraints at compile time',
-                'Deep recursive structures can cause stack overflow on very large trees'
+                'Can make the design overly general — hard to restrict which components can be children',
+                'Type safety is reduced — client may try to add children to a leaf',
+                'Traversal of large trees can be expensive without optimization',
+                'Uniform interface may force leaf classes to implement irrelevant methods'
             ],
-            whenToUse: 'Use when you need to represent part-whole hierarchies of objects, when you want clients to treat individual objects and compositions uniformly, or when the structure naturally forms a tree (file systems, UI component trees, organization charts).'
+            whenToUse: 'Use when you want to represent part-whole hierarchies of objects, when you want clients to treat individual objects and compositions uniformly, or when the structure can be represented as a tree.'
         }
     }
 };
 
-/* ---------- Mode: filesystem ---------- */
+/* ===== Diagram & Flow ===== */
 
-PV['composite'].filesystem = {
-    init: function() {
-        renderCompositeFilesystem();
-    },
-    steps: function() {
-        return [
-            { elementId: 'cls-cp-component', label: 'FileSystemItem', description: 'Component interface defines getSize() + getName() contract', descriptionKey: 'composite.step.filesystem.cls0', logType: 'REQUEST', spawnId: 'cls-cp-component', noArrowFromPrev: true, badgePosition: 'top' },
-            { elementId: 'cls-cp-composite', label: 'Directory', description: 'Composite: total=0, for each child: total += child.getSize()', descriptionKey: 'composite.step.filesystem.cls1', logType: 'FLOW', spawnId: 'cls-cp-composite', noArrowFromPrev: true, badgePosition: 'top' },
-            { elementId: 'cls-cp-leaf', label: 'File', description: 'Leaf: returns this.size directly, no children', descriptionKey: 'composite.step.filesystem.cls2', logType: 'FLOW', spawnId: 'cls-cp-leaf', noArrowFromPrev: true, badgePosition: 'top' },
-            { elementId: 'obj-root', label: '/root', description: 'Client calls root.getSize()', descriptionKey: 'composite.step.filesystem.0', logType: 'REQUEST', spawnId: 'obj-root', noArrowFromPrev: true, badgePosition: 'top' },
-            { elementId: 'obj-root', label: '/root', description: '/root iterates children', descriptionKey: 'composite.step.filesystem.1', logType: 'FLOW', noArrowFromPrev: true, badgePosition: 'right' },
-            { elementId: 'obj-docs', label: '/root/docs', description: 'Child \u2192 /root/docs (Directory)', descriptionKey: 'composite.step.filesystem.2', logType: 'FLOW', spawnId: 'obj-docs' },
-            { elementId: 'obj-docs', label: '/root/docs', description: '/root/docs iterates children', descriptionKey: 'composite.step.filesystem.3', logType: 'FLOW', noArrowFromPrev: true, badgePosition: 'right' },
-            { elementId: 'obj-readme', label: 'readme.txt', description: 'readme.txt returns size=1024', descriptionKey: 'composite.step.filesystem.4', logType: 'RESPONSE', spawnId: 'obj-readme' },
-            { elementId: 'obj-notes', label: 'notes.txt', description: 'notes.txt returns size=512', descriptionKey: 'composite.step.filesystem.5', logType: 'RESPONSE', spawnId: 'obj-notes', arrowFromId: 'obj-docs' },
-            { elementId: 'obj-docs', label: '/root/docs', description: '/root/docs = 1536 bytes', descriptionKey: 'composite.step.filesystem.6', logType: 'RESPONSE', arrowFromId: 'obj-notes' },
-            { elementId: 'obj-photo', label: 'photo.jpg', description: 'photo.jpg returns size=2048', descriptionKey: 'composite.step.filesystem.7', logType: 'RESPONSE', arrowFromId: 'obj-root', spawnId: 'obj-photo' },
-            { elementId: 'obj-root', label: '/root', description: '/root = 1536 + 2048 = 3584', descriptionKey: 'composite.step.filesystem.8', logType: 'RESPONSE', arrowFromId: 'obj-photo' },
-            { elementId: 'obj-root', label: '/root', description: 'Total size = 3584 bytes returned', descriptionKey: 'composite.step.filesystem.9', logType: 'RESPONSE', noArrowFromPrev: true, badgePosition: 'top' }
-        ];
-    },
-    stepOptions: function() { return { requestLabel: I18N.t('composite.stepLabel.filesystem', null, 'Calculate file system size via Composite') }; },
-    run: function() {
-        PV.animateFlow(PV['composite'].filesystem.steps(), PV['composite'].filesystem.stepOptions());
-    }
-};
+PV.registerMode('composite', 'filesystem', {
+    request: 'Calculate file system size via Composite',
 
-PV['composite'].codeExamples = {
+    view: function(v) {
+        return v.row([
+            v.col([
+                v.cls('cp-component', 'FileSystemItem', { stereotype: 'interface', methods: [{ text: 'getSize(): int', abstract: true }, { text: 'getName(): string', abstract: true }], tip: ['component', 'FileSystemItem interface — getSize() and getName() for files and directories'] }),
+                v.row([
+                    v.cls('cp-leaf', 'File', { fields: ['name: string', 'size: int'], methods: ['getSize(): int', 'getName(): string'], tip: ['leaf', 'File — leaf node with name and size, no children'] }),
+                    v.cls('cp-composite', 'Directory', { fields: ['name: string', 'children: FileSystemItem[]'], methods: ['getSize(): int', 'getName(): string', 'add(item)', 'remove(item)'], tip: ['composite', 'Directory — composite node containing children, delegates getSize()'] })
+                ], { gap: 30 })
+            ], { gap: 90 }),
+            v.col([
+                v.cls('cp-client', 'Client', { methods: ['printSize(item)'], tip: ['client', 'Calls getSize() on any item in the same way'] }),
+                v.obj('cp-obj-root', '/root :Directory', { visible: true, live: 'cp-val-root', value: '?', tip: ['obj-root', '/root directory — top-level composite'] }),
+                v.row([
+                    v.col([
+                        v.obj('cp-obj-docs', '/root/docs :Directory', { visible: true, live: 'cp-val-docs', value: '?', tip: ['obj-docs', '/root/docs sub-directory'] }),
+                        v.row([
+                            v.obj('cp-obj-readme', 'readme.txt 1024', { visible: true, tip: ['obj-readme', 'readme.txt — 1024 bytes'] }),
+                            v.obj('cp-obj-notes', 'notes.txt 512', { visible: true, tip: ['obj-notes', 'notes.txt — 512 bytes'] })
+                        ], { gap: 28 })
+                    ], { gap: 76 }),
+                    v.obj('cp-obj-photo', 'photo.jpg 2048', { visible: true, tip: ['obj-photo', 'photo.jpg — 2048 bytes'] })
+                ], { gap: 34 })
+            ], { gap: 76 })
+        ], { gap: 50 });
+    },
+    relations: [
+        ['cp-leaf', 'cp-component', 'implement'],
+        ['cp-composite', 'cp-component', 'implement', { shift: 14 }],
+        ['cp-composite', 'cp-component', 'aggregate', { shift: -14 }],
+        ['cp-client', 'cp-component', 'depend'],
+        ['cp-obj-root', 'cp-obj-docs', 'link'],
+        ['cp-obj-root', 'cp-obj-photo', 'link'],
+        ['cp-obj-docs', 'cp-obj-readme', 'link'],
+        ['cp-obj-docs', 'cp-obj-notes', 'link']
+    ],
+    steps: [
+        { elementId: 'cp-obj-root', label: 'getSize()',
+              description: 'The client asks one item for its size and does not care whether it is a file or a directory', logType: 'REQUEST', arrowFromId: 'cp-client' },
+        { elementId: 'cp-obj-docs', label: 'getSize()',
+              description: 'A directory has no size of its own, so it asks its children; the first one is a directory too', logType: 'FLOW' },
+        { elementId: 'cp-obj-readme', label: 'getSize(): 1024',
+              description: 'A leaf answers at once: File returns its size', logType: 'FLOW' },
+        { elementId: 'cp-obj-notes', label: 'getSize(): 512',
+              description: 'The second leaf answers the same call', logType: 'FLOW', arrowFromId: 'cp-obj-docs' },
+        { elementId: 'cp-obj-root', label: 'return 1536',
+              description: '/root/docs adds up its children: 1024 + 512', logType: 'RESPONSE', arrowFromId: 'cp-obj-docs', values: { 'cp-val-docs': '1536' } },
+        { elementId: 'cp-obj-photo', label: 'getSize(): 2048',
+              description: 'The next child of /root is a file', logType: 'FLOW' },
+        { elementId: 'cp-client', label: 'return 3584',
+              description: '/root returns 1536 + 2048: one call has walked the whole tree', logType: 'RESPONSE', arrowFromId: 'cp-obj-root', values: { 'cp-val-root': '3584' } }
+    ]
+});
+
+/* ===== Code Examples ===== */
+
+PV.patterns['composite'].codeExamples = {
     filesystem: {
         php: `<?php
 declare(strict_types=1);
+
+namespace App; // PHP already has a global class Directory
 
 interface FileSystemItem
 {

@@ -1,143 +1,110 @@
 /* ===== Observer Pattern ===== */
 
-PV['observer'] = {};
+PV.patterns['observer'] = {};
 
-PV['observer'].modes = [
-    { id: 'events', label: 'Event Notification', desc: 'EventManager maintains a list of subscribers and broadcasts events to all registered observers. When an event like "order.placed" fires, each observer (EmailListener, LoggingListener, SlackListener) receives the update independently without knowing about each other.' }
+PV.patterns['observer'].modes = [
+    { id: 'events', label: 'Events', desc: 'An EventManager (subject) maintains a list of observers and notifies them automatically when an event occurs. EmailListener, LoggingListener, and SlackListener all implement the Observer interface and react independently to the same event.' }
 ];
 
-PV['observer'].depRules = [
-    { name: 'EventManager (Subject)', role: 'Manages subscriber list and broadcasts events' },
-    { name: 'Observer (interface)', role: 'Defines the update(event) contract' },
-    { name: 'EmailListener', role: 'Sends email on event' },
-    { name: 'LoggingListener', role: 'Logs event to file' },
-    { name: 'SlackListener', role: 'Posts to Slack channel' }
+PV.patterns['observer'].depRules = [
+    { name: 'EventManager (Subject)', role: 'Manages subscriber list and broadcasts events to all registered observers' },
+    { name: 'Observer (interface)', role: 'Defines the update(event, data) contract for receiving notifications' },
+    { name: 'EmailListener', role: 'Sends email notifications when events occur' },
+    { name: 'LoggingListener', role: 'Logs event details to a file for auditing' },
+    { name: 'SlackListener', role: 'Posts event notifications to a Slack channel' }
 ];
 
-/* ---------- Shared render functions ---------- */
-
-function renderObserverEvents() {
-    var canvas = document.getElementById('pv-canvas');
-    canvas.innerHTML =
-        '<div class="layout-pattern-hierarchy" style="gap: 50px; padding: 30px 20px;">' +
-            /* Row 1: EventManager */
-            '<div class="pv-hierarchy-row" style="justify-content: center;">' +
-                PV.renderClass('cls-ob-subject', 'EventManager', {
-                    fields: ['subscribers: Map<string, Observer[]>'],
-                    methods: ['subscribe(event, observer)', 'unsubscribe(event, observer)', 'notify(event, data)'],
-                    tooltip: I18N.t('observer.tooltip.subject', null, 'Subject — maintains a map of event names to observer lists, iterates and calls update() on each subscriber when an event fires')
-                }) +
-            '</div>' +
-            PV.renderArrowConnector(I18N.t('ui.legend.notifies', null, 'notifies')) +
-            /* Row 2: Observer interface */
-            '<div class="pv-hierarchy-row" style="justify-content: center;">' +
-                PV.renderClass('cls-ob-observer', 'Observer', {
-                    stereotype: 'interface',
-                    methods: ['update(event, data): void'],
-                    tooltip: I18N.t('observer.tooltip.observer', null, 'Observer interface — defines the update(event, data) contract that all concrete observers must implement')
-                }) +
-            '</div>' +
-            /* Row 3: Concrete observers */
-            '<div class="pv-hierarchy-row" style="gap: 60px; margin-top: 40px;">' +
-                PV.renderClass('cls-ob-email', 'EmailListener', {
-                    methods: ['update(event, data): void'],
-                    tooltip: I18N.t('observer.tooltip.email', null, 'Concrete Observer — sends a confirmation email when notified of an event')
-                }) +
-                PV.renderClass('cls-ob-logging', 'LoggingListener', {
-                    methods: ['update(event, data): void'],
-                    tooltip: I18N.t('observer.tooltip.logging', null, 'Concrete Observer — writes event details to a log file for auditing')
-                }) +
-                PV.renderClass('cls-ob-slack', 'SlackListener', {
-                    methods: ['update(event, data): void'],
-                    tooltip: I18N.t('observer.tooltip.slack', null, 'Concrete Observer — posts a notification to a Slack channel when an event occurs')
-                }) +
-            '</div>' +
-            /* Row 4: Object instances */
-            '<div class="pv-hierarchy-row" style="gap: 60px; margin-top: 20px;">' +
-                PV.renderObject('obj-email', ':EmailListener', { tooltip: I18N.t('observer.tooltip.obj-email', null, 'Runtime instance of EmailListener handling the event') }) +
-                PV.renderObject('obj-logging', ':LoggingListener', { tooltip: I18N.t('observer.tooltip.obj-logging', null, 'Runtime instance of LoggingListener handling the event') }) +
-                PV.renderObject('obj-slack', ':SlackListener', { tooltip: I18N.t('observer.tooltip.obj-slack', null, 'Runtime instance of SlackListener handling the event') }) +
-            '</div>' +
-            /* Flow Legend */
-            '<div class="pv-flow-legend">' +
-                '<div class="legend-item"><span class="legend-line-sync"></span> ' + I18N.t('ui.legend.flow', null, 'Flow') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-create"></span> ' + I18N.t('ui.legend.create', null, 'Create') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-response"></span> ' + I18N.t('ui.legend.response', null, 'Response') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-inherit"></span> ' + I18N.t('ui.legend.inherit', null, 'Inherit') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-aggregate"></span> ' + I18N.t('ui.legend.aggregate', null, 'Aggregate') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-depend"></span> ' + I18N.t('ui.legend.uses', null, 'Uses') + '</div>' +
-                '<div class="legend-item"><span style="display:inline-block;width:20px;height:14px;border:2px dashed var(--pv-accent);border-radius:2px;background:var(--pv-accent-bg);"></span> ' + I18N.t('ui.legend.object', null, 'Object') + '</div>' +
-            '</div>' +
-        '</div>';
-
-    setTimeout(function() {
-        PV.renderRelation('cls-ob-email', 'cls-ob-observer', 'inherit');
-        PV.renderRelation('cls-ob-logging', 'cls-ob-observer', 'inherit', -6);
-        PV.renderRelation('cls-ob-slack', 'cls-ob-observer', 'inherit');
-        PV.renderRelation('cls-ob-subject', 'cls-ob-observer', 'aggregate');
-    }, 50);
-}
-
-/* ---------- Details ---------- */
-
-PV['observer'].details = {
+PV.patterns['observer'].details = {
     events: {
         principles: [
-            'Loose coupling: subjects and observers interact through an abstract interface, neither depends on concrete implementations',
-            'Open/Closed Principle: new observers can be added without modifying the EventManager or existing observers',
-            'One-to-many dependency: one subject notifies many observers, keeping the broadcast logic centralized',
-            'Event-driven architecture: components react to events rather than polling for changes, improving responsiveness',
-            'Single Responsibility: each observer handles exactly one concern (email, logging, Slack) independently'
+            'Loose coupling: the subject knows only that observers implement an interface, not their concrete types',
+            'Open/Closed Principle: new observers can be added without modifying the subject',
+            'One-to-many dependency: one event triggers updates in many observers simultaneously',
+            'Event-driven design: components react to events rather than polling for changes',
+            'Single Responsibility: each observer handles its own reaction logic independently'
         ],
         concepts: [
-            { term: 'Subject (EventManager)', definition: 'Maintains a registry of observers keyed by event name. When an event fires, it iterates through all registered observers for that event and calls their update() method.' },
-            { term: 'Observer', definition: 'An interface with a single update(event, data) method. Concrete observers implement this to define their reaction to events. The subject knows observers only through this interface.' },
-            { term: 'Event', definition: 'A named signal (e.g., "order.placed") that carries optional data. Events decouple the sender from the receivers — the subject does not know what observers will do with the event.' },
-            { term: 'Push vs Pull', definition: 'In Push model, the subject sends event data directly to observers via update(). In Pull model, observers query the subject for state after being notified. Push is simpler; Pull gives observers more control over what data they access.' }
+            { term: 'Subject', definition: 'The object being observed (EventManager). It maintains a subscriber list and provides subscribe/unsubscribe/notify methods.' },
+            { term: 'Observer', definition: 'An interface declaring the update(event, data) method. All concrete observers implement this interface to receive notifications.' },
+            { term: 'Event', definition: 'A named occurrence (e.g., \'order.placed\') that triggers notification. Observers subscribe to specific event types.' },
+            { term: 'Push vs Pull', definition: 'In push model, the subject sends data with the notification. In pull model, observers query the subject for data after being notified.' }
         ],
         tradeoffs: {
             pros: [
-                'Loose coupling — subject and observers can vary independently without affecting each other',
-                'Open/Closed — add new observers (e.g., WebhookNotifier) without modifying EventManager',
-                'Broadcast communication — one event triggers multiple independent reactions',
-                'Runtime flexibility — observers can subscribe and unsubscribe dynamically at runtime'
+                'Decouples event producers from consumers — they evolve independently',
+                'Easy to add new observers without touching existing code',
+                'Supports broadcast communication — one event reaches many listeners',
+                'Enables reactive architectures and event-driven systems'
             ],
             cons: [
-                'Unexpected updates — observers may be notified in unpredictable order',
-                'Memory leaks — forgotten subscriptions keep observers alive (lapsed listener problem)',
-                'Performance — notifying many observers synchronously can block the main thread',
-                'Debugging difficulty — tracing the flow through multiple observers is harder than direct calls'
+                'Observers are notified in undefined order — can cause subtle bugs',
+                'Memory leaks if observers are not properly unsubscribed',
+                'Cascade updates can lead to performance issues with many observers',
+                'Debugging is harder — tracing event flow through multiple observers is complex'
             ],
-            whenToUse: 'Use when a change in one object requires notifying an unknown or dynamic set of other objects, when you need broadcast-style communication, or when you want to decouple event producers from consumers in an event-driven system.'
+            whenToUse: 'Use when changes to one object require updating others, and you don\'t know how many objects need to change. Common in event systems, UI frameworks, message brokers, and pub/sub architectures.'
         }
     }
 };
 
-/* ---------- Mode: events ---------- */
+/* ===== Diagram & Flow ===== */
 
-PV['observer'].events = {
-    init: function() {
-        renderObserverEvents();
-    },
-    steps: function() {
-        return [
-            { elementId: 'cls-ob-subject', label: 'EventManager', description: 'User triggers "order.placed" event', descriptionKey: 'observer.step.events.0', logType: 'REQUEST' },
-            { elementId: 'cls-ob-observer', label: 'Observer', description: 'EventManager looks up subscribers for "order.placed"', descriptionKey: 'observer.step.events.1', logType: 'FLOW' },
-            { elementId: 'cls-ob-email', label: 'EmailListener', description: 'Notify EmailListener.update()', descriptionKey: 'observer.step.events.2', logType: 'FLOW' },
-            { elementId: 'obj-email', label: ':EmailListener', description: 'EmailListener sends confirmation email', descriptionKey: 'observer.step.events.3', logType: 'CREATE', spawnId: 'obj-email' },
-            { elementId: 'cls-ob-logging', label: 'LoggingListener', description: 'Notify LoggingListener.update()', descriptionKey: 'observer.step.events.4', logType: 'FLOW', arrowFromId: 'cls-ob-subject' },
-            { elementId: 'obj-logging', label: ':LoggingListener', description: 'LoggingListener writes to log file', descriptionKey: 'observer.step.events.5', logType: 'CREATE', spawnId: 'obj-logging' },
-            { elementId: 'cls-ob-slack', label: 'SlackListener', description: 'Notify SlackListener.update()', descriptionKey: 'observer.step.events.6', logType: 'FLOW', arrowFromId: 'cls-ob-subject' },
-            { elementId: 'obj-slack', label: ':SlackListener', description: 'SlackListener posts to #orders channel', descriptionKey: 'observer.step.events.7', logType: 'RESPONSE', spawnId: 'obj-slack' }
-        ];
-    },
-    stepOptions: function() { return { requestLabel: I18N.t('observer.stepLabel.events', null, 'Broadcast event via Observer pattern') }; },
-    run: function() {
-        PV.animateFlow(PV['observer'].events.steps(), PV['observer'].events.stepOptions());
-    }
-};
+PV.registerMode('observer', 'events', {
+    request: 'Broadcast event via Observer pattern',
 
-PV['observer'].codeExamples = {
+    view: function(v) {
+        return v.row([
+            v.cls('ob-client', 'Client', { methods: ['placeOrder()'], tip: ['client', 'Subscribes the listeners and reports events; it does not know how they react'] }),
+            v.cls('ob-subject', 'EventManager', {
+                fields: [{ text: 'subscribers: Map =', live: 'ob-val-subs', value: '{ }' }],
+                methods: ['subscribe(event, observer)', 'unsubscribe(event, observer)', 'notify(event, data)'],
+                tip: ['subject', 'EventManager maintains a map of event names to observer lists and broadcasts notifications']
+            }),
+            v.cls('ob-observer', 'Observer', { stereotype: 'interface', methods: [{ text: 'update(event, data)', abstract: true }], tip: ['observer', 'Observer interface — all concrete observers must implement update(event, data)'] })
+        ], { gap: 110, style: 'align-items:center' }) +
+        v.row([
+            v.col([
+                v.cls('ob-email', 'EmailListener', { fields: ['adminEmail: string'], methods: ['update(event, data)'], tip: ['email', 'EmailListener sends confirmation emails when events occur'] }),
+                v.obj('ob-obj-email', ':EmailListener', { tip: ['obj-email', 'Runtime instance of EmailListener processing the event'] })
+            ]),
+            v.col([
+                v.cls('ob-logging', 'LoggingListener', { fields: ['logFile: string'], methods: ['update(event, data)'], tip: ['logging', 'LoggingListener writes event details to a log file'] }),
+                v.obj('ob-obj-logging', ':LoggingListener', { tip: ['obj-logging', 'Runtime instance of LoggingListener writing to log'] })
+            ]),
+            v.col([
+                v.cls('ob-slack', 'SlackListener', { fields: ['channel: string'], methods: ['update(event, data)'], tip: ['slack', 'SlackListener posts event notifications to a Slack channel'] }),
+                v.obj('ob-obj-slack', ':SlackListener', { tip: ['obj-slack', 'Runtime instance of SlackListener posting to Slack'] })
+            ])
+        ], { gap: 90, style: 'margin-top:60px' });
+    },
+    relations: [
+        ['ob-client', 'ob-subject', 'depend'],
+        ['ob-subject', 'ob-observer', 'aggregate'],
+        ['ob-email', 'ob-observer', 'implement'],
+        ['ob-logging', 'ob-observer', 'implement'],
+        ['ob-slack', 'ob-observer', 'implement']
+    ],
+    steps: [
+        { elementId: 'ob-subject', label: 'subscribe("order.placed", new EmailListener())',
+              description: 'A listener is created and subscribed to one named event', logType: 'CREATE', arrowFromId: 'ob-client', spawnId: 'ob-obj-email', values: { 'ob-val-subs': '1' } },
+        { elementId: 'ob-subject', label: 'subscribe("order.placed", new LoggingListener())',
+              description: 'The second subscriber: EventManager sees only another Observer', logType: 'CREATE', arrowFromId: 'ob-client', spawnId: 'ob-obj-logging', values: { 'ob-val-subs': '2' } },
+        { elementId: 'ob-subject', label: 'subscribe("order.placed", new SlackListener())',
+              description: 'The third one; the list can change at any moment while the program runs', logType: 'CREATE', arrowFromId: 'ob-client', spawnId: 'ob-obj-slack', values: { 'ob-val-subs': '3' } },
+        { elementId: 'ob-subject', label: 'notify("order.placed", data)',
+              description: 'An order is placed, and the client reports it once', logType: 'REQUEST', arrowFromId: 'ob-client' },
+        { elementId: 'ob-obj-email', label: 'update("order.placed", data)',
+              description: 'EventManager walks the subscribers; the first one sends an email', logType: 'FLOW', arrowFromId: 'ob-subject' },
+        { elementId: 'ob-obj-logging', label: 'update("order.placed", data)',
+              description: 'The second one writes a line to the log', logType: 'FLOW', arrowFromId: 'ob-subject' },
+        { elementId: 'ob-obj-slack', label: 'update("order.placed", data)',
+              description: 'The third one posts to Slack: one event, three independent reactions', logType: 'FLOW', arrowFromId: 'ob-subject' }
+    ]
+});
+
+/* ===== Code Examples ===== */
+
+PV.patterns['observer'].codeExamples = {
     events: {
         php: `<?php
 declare(strict_types=1);

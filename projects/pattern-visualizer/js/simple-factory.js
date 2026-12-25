@@ -1,81 +1,25 @@
 /* ===== Simple Factory Pattern ===== */
 
-PV['simple-factory'] = {};
+PV.patterns['simple-factory'] = {};
 
-PV['simple-factory'].modes = [
+PV.patterns['simple-factory'].modes = [
     { id: 'transport', label: 'Transport', desc: 'A TransportFactory creates delivery vehicles based on a type parameter. The client requests a Transport object without knowing whether it gets a Truck, Ship, or Plane. The factory encapsulates all instantiation logic behind a single create() method.' }
 ];
 
-PV['simple-factory'].depRules = [
+PV.patterns['simple-factory'].depRules = [
     { name: 'Factory', role: 'Creates objects without exposing creation logic to the client' },
     { name: 'Product (Interface)', role: 'Common interface for all objects the factory can create' },
     { name: 'Concrete Products', role: 'Specific implementations returned by the factory' },
     { name: 'Client', role: 'Uses the factory to get objects, unaware of concrete classes' }
 ];
 
-/* ---------- Shared render functions ---------- */
-
-function renderTransport() {
-    var canvas = document.getElementById('pv-canvas');
-    canvas.innerHTML =
-        '<div class="layout-pattern-hierarchy" style="gap: 50px; padding: 30px 20px;">' +
-            '<div class="layout-pattern-flow" style="gap: 80px;">' +
-                PV.renderClass('cls-sf-factory', 'TransportFactory', {
-                    methods: ['create(type): Transport'],
-                    tooltip: I18N.t('simple-factory.tooltip.factory', null, 'Factory class that encapsulates object creation logic based on a type parameter')
-                }) +
-                PV.renderArrowConnector(I18N.t('ui.legend.creates', null, 'creates')) +
-                PV.renderClass('cls-sf-product', 'Transport', {
-                    stereotype: 'interface',
-                    methods: ['deliver()'],
-                    tooltip: I18N.t('simple-factory.tooltip.transport', null, 'Common interface for all transport types returned by the factory')
-                }) +
-            '</div>' +
-            '<div class="pv-hierarchy-row" style="gap: 80px; margin-top: 30px;">' +
-                PV.renderClass('cls-sf-truck', 'Truck', {
-                    methods: ['deliver()'],
-                    tooltip: I18N.t('simple-factory.tooltip.truck', null, 'Concrete product: delivers cargo by road')
-                }) +
-                PV.renderClass('cls-sf-ship', 'Ship', {
-                    methods: ['deliver()'],
-                    tooltip: I18N.t('simple-factory.tooltip.ship', null, 'Concrete product: delivers cargo by sea')
-                }) +
-                PV.renderClass('cls-sf-plane', 'Plane', {
-                    methods: ['deliver()'],
-                    tooltip: I18N.t('simple-factory.tooltip.plane', null, 'Concrete product: delivers cargo by air')
-                }) +
-            '</div>' +
-            '<div class="pv-hierarchy-row" style="gap: 100px;">' +
-                PV.renderObject('obj-truck', '\uD83D\uDE9B :Truck', { tooltip: I18N.t('simple-factory.tooltip.obj-truck', null, 'Runtime instance of Truck created by factory') }) +
-                PV.renderObject('obj-ship', '\uD83D\uDEA2 :Ship', { tooltip: I18N.t('simple-factory.tooltip.obj-ship', null, 'Runtime instance of Ship created by factory') }) +
-                PV.renderObject('obj-plane', '\u2708\uFE0F :Plane', { tooltip: I18N.t('simple-factory.tooltip.obj-plane', null, 'Runtime instance of Plane created by factory') }) +
-            '</div>' +
-            '<div class="pv-flow-legend">' +
-                '<div class="legend-item"><span class="legend-line-sync"></span> ' + I18N.t('ui.legend.flow', null, 'Flow') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-create"></span> ' + I18N.t('ui.legend.create', null, 'Create') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-response"></span> ' + I18N.t('ui.legend.response', null, 'Response') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-inherit"></span> ' + I18N.t('ui.legend.inherit', null, 'Inherit') + '</div>' +
-                '<div class="legend-item"><span style="display:inline-block;width:20px;height:14px;border:2px dashed var(--pv-accent);border-radius:2px;background:var(--pv-accent-bg);"></span> ' + I18N.t('ui.legend.object', null, 'Object') + '</div>' +
-                '<div class="legend-item"><span style="color:#10B981;font-weight:bold;font-size:13px;">✓</span> ' + I18N.t('ui.legend.property', null, 'Property') + '</div>' +
-            '</div>' +
-        '</div>';
-
-    setTimeout(function() {
-        PV.renderRelation('cls-sf-truck', 'cls-sf-product', 'inherit');
-        PV.renderRelation('cls-sf-ship', 'cls-sf-product', 'inherit');
-        PV.renderRelation('cls-sf-plane', 'cls-sf-product', 'inherit');
-    }, 50);
-}
-
-/* ---------- Details ---------- */
-
-PV['simple-factory'].details = {
+PV.patterns['simple-factory'].details = {
     transport: {
         principles: [
             'Encapsulate object creation: the client never uses the new keyword for concrete products',
             'Program to an interface (Transport), not an implementation (Truck, Ship, Plane)',
             'Single Responsibility: factory owns all instantiation logic in one place',
-            'Easy to extend: adding a new transport type only requires modifying the factory class',
+            'Changes stay in one place: a new transport type is a new class plus one line in the factory',
             'Loose coupling: client depends on the abstraction, not on concrete classes'
         ],
         concepts: [
@@ -102,31 +46,56 @@ PV['simple-factory'].details = {
     }
 };
 
-/* ---------- Mode: transport ---------- */
+/* ===== Diagram & Flow ===== */
 
-PV['simple-factory'].transport = {
-    init: function() {
-        renderTransport();
-    },
-    steps: function() {
-        return [
-            { elementId: 'cls-sf-factory', label: 'TransportFactory', description: 'Client calls factory.create("truck")', descriptionKey: 'simple-factory.step.transport.0', logType: 'REQUEST' },
-            { elementId: 'cls-sf-factory', label: 'TransportFactory', description: 'Factory receives type="truck"', descriptionKey: 'simple-factory.step.transport.1', logType: 'FLOW', noArrowFromPrev: true, badgePosition: 'right' },
-            { elementId: 'cls-sf-truck', label: 'Truck', description: 'Factory selects Truck class based on type', descriptionKey: 'simple-factory.step.transport.2', logType: 'FLOW' },
-            { elementId: 'obj-truck', label: 'Truck instance', description: 'new Truck() created', descriptionKey: 'simple-factory.step.transport.3', logType: 'CREATE', spawnId: 'obj-truck', spawnLabel: '\uD83D\uDE9B :Truck' },
-            { elementId: 'cls-sf-product', label: 'Transport', description: 'Truck returned as Transport interface', descriptionKey: 'simple-factory.step.transport.4', logType: 'FLOW', arrowFromId: 'obj-truck' },
-            { elementId: 'cls-sf-factory', label: 'TransportFactory', description: 'Factory returns Transport to client', descriptionKey: 'simple-factory.step.transport.5', logType: 'RESPONSE', arrowFromId: 'cls-sf-product', badgePosition: 'top' },
-            { elementId: 'obj-truck', label: 'Truck.deliver()', description: 'Client calls deliver() on returned object', descriptionKey: 'simple-factory.step.transport.6', logType: 'FLOW', arrowFromId: 'cls-sf-factory' },
-            { elementId: 'cls-sf-factory', label: 'TransportFactory', description: 'Delivery completed successfully', descriptionKey: 'simple-factory.step.transport.7', logType: 'RESPONSE', arrowFromId: 'obj-truck' }
-        ];
-    },
-    stepOptions: function() { return { requestLabel: I18N.t('simple-factory.stepLabel.transport', null, 'Create transport via Simple Factory') }; },
-    run: function() {
-        PV.animateFlow(PV['simple-factory'].transport.steps(), PV['simple-factory'].transport.stepOptions());
-    }
-};
+PV.registerMode('simple-factory', 'transport', {
+    request: 'Create transport via Simple Factory',
 
-PV['simple-factory'].codeExamples = {
+    view: function(v) {
+        return v.row([
+            v.col([
+                v.cls('sf-client', 'Client', { methods: ['orderDelivery(type)'], tip: ['client', 'Asks the factory for a product and uses it only through the Transport interface'] }),
+                v.obj('sf-obj-truck', '\uD83D\uDE9B :Truck', { tip: ['obj-truck', 'Runtime instance of Truck created by factory'] })
+            ], { gap: 110 }),
+            v.col([
+                v.cls('sf-product', 'Transport', { stereotype: 'interface', methods: [{ text: 'deliver()', abstract: true }], tip: ['transport', 'Common interface for all transport types returned by the factory'] }),
+                v.row([
+                    v.cls('sf-truck', 'Truck', { methods: ['deliver()'], tip: ['truck', 'Concrete product: delivers cargo by road'] }),
+                    v.cls('sf-ship', 'Ship', { methods: ['deliver()'], tip: ['ship', 'Concrete product: delivers cargo by sea'] }),
+                    v.cls('sf-plane', 'Plane', { methods: ['deliver()'], tip: ['plane', 'Concrete product: delivers cargo by air'] })
+                ]),
+                v.cls('sf-factory', 'TransportFactory', { methods: [{ text: 'create(type): Transport', isStatic: true }], tip: ['factory', 'Factory class that encapsulates object creation logic based on a type parameter'] })
+            ], { gap: 60 })
+        ], { gap: 140 });
+    },
+    relations: [
+        ['sf-truck', 'sf-product', 'implement'],
+        ['sf-ship', 'sf-product', 'implement'],
+        ['sf-plane', 'sf-product', 'implement'],
+        ['sf-factory', 'sf-truck', 'depend'],
+        ['sf-factory', 'sf-ship', 'depend'],
+        ['sf-factory', 'sf-plane', 'depend'],
+        ['sf-client', 'sf-product', 'depend']
+    ],
+    steps: [
+        { elementId: 'sf-factory', label: 'create("truck")',
+              description: 'Client asks the factory for a transport of type "truck"', logType: 'REQUEST', arrowFromId: 'sf-client' },
+        { elementId: 'sf-factory', label: 'match (type)',
+              description: 'The factory chooses the class by the type — this condition lives only here', logType: 'FLOW' },
+        { elementId: 'sf-truck', label: 'new Truck()',
+              description: 'The factory creates the concrete product', logType: 'CREATE', spawnId: 'sf-obj-truck' },
+        { elementId: 'sf-client', label: 'return Transport',
+              description: 'The client receives a Transport and does not know it is a Truck', logType: 'RESPONSE', arrowFromId: 'sf-factory' },
+        { elementId: 'sf-obj-truck', label: 'deliver()',
+              description: 'The client works with the product through the interface', logType: 'REQUEST', arrowFromId: 'sf-client' },
+        { elementId: 'sf-client', label: '"Delivering by road in a truck"',
+              description: 'The Truck does the work; for "ship" the client code would be the same', logType: 'RESPONSE', arrowFromId: 'sf-obj-truck' }
+    ]
+});
+
+/* ===== Code Examples ===== */
+
+PV.patterns['simple-factory'].codeExamples = {
     transport: {
         php: `<?php
 declare(strict_types=1);

@@ -1,196 +1,107 @@
 /* ===== Bridge Pattern ===== */
 
-PV['bridge'] = {};
+PV.patterns['bridge'] = {};
 
-PV['bridge'].modes = [
+PV.patterns['bridge'].modes = [
     { id: 'remote', label: 'Remote Control', desc: 'RemoteControl (abstraction) is separated from Device (implementation). AdvancedRemote extends the abstraction, while TV and Radio provide concrete implementations. The bridge allows both hierarchies to vary independently.' }
 ];
 
-PV['bridge'].depRules = [
+PV.patterns['bridge'].depRules = [
     { name: 'Abstraction (RemoteControl)', role: 'Defines the control interface and holds a reference to a Device' },
     { name: 'RefinedAbstraction (AdvancedRemote)', role: 'Extends the abstraction with additional operations' },
     { name: 'Implementor (Device)', role: 'Interface for implementation classes' },
     { name: 'ConcreteImplementor (TV, Radio)', role: 'Provide concrete implementations of the Device interface' }
 ];
 
-/* ---------- Details per mode ---------- */
-
-PV['bridge'].details = {
+PV.patterns['bridge'].details = {
     remote: {
         principles: [
-            'Separate abstraction from implementation so both can vary independently',
-            'Composition over inheritance: RemoteControl holds a Device reference instead of subclassing concrete devices',
-            'Open/Closed Principle: new remote types and new devices can be added without modifying existing code',
-            'Single Responsibility: the abstraction handles high-level control logic, while the implementation handles device-specific behavior',
-            'Dependency Inversion: the abstraction depends on the Device interface, not on concrete TV or Radio classes'
+            'Decouple an abstraction from its implementation so both can vary independently',
+            'Prefer composition over inheritance — the abstraction holds a reference to the implementation',
+            'Two orthogonal dimensions of change: abstraction hierarchy and implementation hierarchy',
+            'Clients work with the abstraction and are unaware of the implementation details',
+            'Open/Closed Principle: new abstractions and implementations can be added independently'
         ],
         concepts: [
-            { term: 'Abstraction', definition: 'The high-level control layer (RemoteControl) that delegates work to the implementation object. It defines the interface clients interact with.' },
-            { term: 'Implementor', definition: 'The interface (Device) that defines primitive operations (enable, disable, setVolume). Concrete implementations provide device-specific behavior.' },
-            { term: 'Bridge', definition: 'The composition link between the abstraction and its implementation. RemoteControl holds a Device reference, forming the bridge that decouples the two hierarchies.' },
-            { term: 'Orthogonal Hierarchies', definition: 'Abstraction hierarchy (RemoteControl, AdvancedRemote) and implementation hierarchy (TV, Radio) evolve independently. Adding a new remote does not require changes to devices, and vice versa.' }
+            { term: 'Abstraction', definition: 'The high-level control layer (RemoteControl) that delegates work to the implementation. It defines the control interface used by clients.' },
+            { term: 'Implementor', definition: 'Interface (Device) defining low-level operations. Concrete implementors (TV, Radio) provide platform-specific behavior.' },
+            { term: 'Bridge', definition: 'The composition relationship between Abstraction and Implementor. The abstraction holds a reference to the implementation, forming a bridge.' },
+            { term: 'Orthogonal Hierarchies', definition: 'Two independent class hierarchies that can be extended without affecting each other: remotes (basic, advanced) and devices (TV, radio).' }
         ],
         tradeoffs: {
             pros: [
-                'Decouples abstraction from implementation — both hierarchies evolve independently',
-                'Avoids class explosion: M abstractions x N implementations require only M + N classes instead of M x N',
-                'Open/Closed Principle — add new remotes or devices without modifying existing code',
-                'Runtime flexibility — swap implementations dynamically by changing the device reference'
+                'Both hierarchies can be extended independently without modification',
+                'Implementation can be switched at runtime',
+                'Platform-specific code is isolated in implementor classes',
+                'Reduces class explosion from m×n combinations to m+n'
             ],
             cons: [
-                'Increases overall complexity with additional abstraction layers',
-                'Can be over-engineered when the implementation is unlikely to change',
-                'Adds indirection that can make debugging and code navigation harder',
-                'Requires careful identification of orthogonal dimensions to apply correctly'
+                'Increased complexity from the extra abstraction layer',
+                'Requires upfront identification of orthogonal dimensions',
+                'Overkill for simple scenarios with a single implementation',
+                'More indirection can make debugging harder'
             ],
-            whenToUse: 'Use when you want to split a monolithic class that has several variants of some functionality, when you need to extend a class in multiple independent dimensions, or when you want to switch implementations at runtime.'
+            whenToUse: 'Use when you want to avoid a permanent binding between abstraction and implementation, when both abstraction and implementation should be extensible via subclassing, or when changes in implementation should not impact clients.'
         }
     }
 };
 
-/* =================================================================
-   MODE: remote
-   ================================================================= */
+/* ===== Diagram & Flow ===== */
 
-function renderBridgeRemote() {
-    var canvas = document.getElementById('pv-canvas');
-    canvas.innerHTML =
-        '<div class="layout-pattern-hierarchy" style="gap: 40px; padding: 30px 20px;">' +
-            /* Row 1: RemoteControl (Abstraction) */
-            '<div class="pv-hierarchy-row" style="justify-content: center;">' +
-                PV.renderClass('cls-br-abstraction', 'RemoteControl', {
-                    fields: ['device: Device'],
-                    methods: ['togglePower()', 'volumeUp()', 'volumeDown()'],
-                    tooltip: I18N.t('bridge.tooltip.abstraction', null, 'Abstraction: defines the control interface and holds a reference to a Device implementation')
-                }) +
-            '</div>' +
-            /* Row 2: AdvancedRemote + Device interface */
-            '<div class="pv-hierarchy-row" style="gap: 100px;">' +
-                PV.renderClass('cls-br-refined', 'AdvancedRemote', {
-                    methods: ['mute()'],
-                    tooltip: I18N.t('bridge.tooltip.refined', null, 'Refined Abstraction: extends RemoteControl with mute() — still delegates to Device')
-                }) +
-                PV.renderClass('cls-br-impl', 'Device', {
-                    stereotype: 'interface',
-                    methods: ['enable()', 'disable()', 'setVolume(vol)'],
-                    tooltip: I18N.t('bridge.tooltip.impl', null, 'Implementor interface: declares primitive device operations that concrete devices must implement')
-                }) +
-            '</div>' +
-            /* Row 3: TV + Radio */
-            '<div class="pv-hierarchy-row" style="gap: 100px;">' +
-                PV.renderClass('cls-br-tv', 'TV', {
-                    methods: ['enable()', 'disable()', 'setVolume(vol)'],
-                    tooltip: I18N.t('bridge.tooltip.tv', null, 'Concrete Implementor: TV-specific implementation of the Device interface')
-                }) +
-                PV.renderClass('cls-br-radio', 'Radio', {
-                    methods: ['enable()', 'disable()', 'setVolume(vol)'],
-                    tooltip: I18N.t('bridge.tooltip.radio', null, 'Concrete Implementor: Radio-specific implementation of the Device interface')
-                }) +
-            '</div>' +
-            /* Row 4: Object instances */
-            '<div class="pv-hierarchy-row" style="gap: 100px; margin-top: 20px;">' +
-                PV.renderObject('obj-remote', ':AdvancedRemote', { tooltip: I18N.t('bridge.tooltip.obj-remote', null, 'Runtime instance of AdvancedRemote controlling a TV device') }) +
-                PV.renderObject('obj-tv', ':TV', { tooltip: I18N.t('bridge.tooltip.obj-tv', null, 'Runtime instance of TV receiving commands via the bridge') }) +
-            '</div>' +
-            /* Flow Legend */
-            '<div class="pv-flow-legend">' +
-                '<div class="legend-item"><span class="legend-line-sync"></span> ' + I18N.t('ui.legend.flow', null, 'Flow') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-create"></span> ' + I18N.t('ui.legend.create', null, 'Create') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-response"></span> ' + I18N.t('ui.legend.response', null, 'Response') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-inherit"></span> ' + I18N.t('ui.legend.inherit', null, 'Inherit') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-aggregate"></span> ' + I18N.t('ui.legend.aggregate', null, 'Aggregate') + '</div>' +
-                '<div class="legend-item"><span style="display:inline-block;width:20px;height:14px;border:2px dashed var(--pv-accent);border-radius:2px;background:var(--pv-accent-bg);"></span> ' + I18N.t('ui.legend.object', null, 'Object') + '</div>' +
-            '</div>' +
-        '</div>';
+PV.registerMode('bridge', 'remote', {
+    request: 'Control device via Bridge pattern',
 
-    setTimeout(function() {
-        PV.renderRelation('cls-br-refined', 'cls-br-abstraction', 'inherit');
-        PV.renderRelation('cls-br-tv', 'cls-br-impl', 'inherit');
-        PV.renderRelation('cls-br-radio', 'cls-br-impl', 'inherit');
-        PV.renderRelation('cls-br-abstraction', 'cls-br-impl', 'aggregate');
-    }, 100);
-}
-
-PV['bridge'].remote = {
-    init: function() {
-        renderBridgeRemote();
+    view: function(v) {
+        var device = ['enable()', 'disable()', 'isEnabled(): bool', 'getVolume(): int', 'setVolume(volume)'];
+        var declare = device.map(function(text) { return { text: text, abstract: true }; });
+        return v.row([
+            v.cls('br-abstraction', 'RemoteControl', { fields: ['#device: Device'], methods: ['togglePower()', 'volumeUp()', 'volumeDown()'], tip: ['abstraction', 'RemoteControl — holds a Device reference and delegates operations'] }),
+            v.cls('br-impl', 'Device', { stereotype: 'interface', methods: declare, tip: ['impl', 'Device interface — defines low-level operations for all devices'] })
+        ], { gap: 230, style: 'align-items:center' }) +
+        v.row([
+            v.cls('br-client', 'Client', { methods: ['watchTv()'], tip: ['client', 'Picks a remote and a device, joins them and then uses only the remote'] }),
+            v.col([
+                v.cls('br-refined', 'AdvancedRemote', { methods: ['mute()'], tip: ['refined', 'AdvancedRemote — extends RemoteControl with mute() functionality'] }),
+                v.obj('br-obj-remote', ':AdvancedRemote', { tip: ['obj-remote', 'Runtime :AdvancedRemote instance'] })
+            ], { gap: 40 }),
+            v.col([
+                v.cls('br-tv', 'TV', {
+                    fields: [{ text: 'on: bool =', live: 'br-val-on', value: 'false' }, { text: 'volume: int =', live: 'br-val-volume', value: '50' }],
+                    methods: device,
+                    tip: ['tv', 'TV — concrete implementor for television']
+                }),
+                v.obj('br-obj-tv', ':TV', { tip: ['obj-tv', 'Runtime :TV instance connected via bridge'] })
+            ], { gap: 44 }),
+            v.cls('br-radio', 'Radio', { fields: ['on: bool = false', 'volume: int = 30'], methods: device, tip: ['radio', 'Radio — concrete implementor for radio'] })
+        ], { gap: 60 });
     },
-    steps: function() {
-        return [
-            {
-                elementId: 'cls-br-refined',
-                label: 'AdvancedRemote',
-                description: 'Create AdvancedRemote with TV',
-                descriptionKey: 'bridge.step.remote.0',
-                logType: 'REQUEST'
-            },
-            {
-                elementId: 'obj-remote',
-                label: ':AdvancedRemote',
-                description: ':AdvancedRemote created',
-                descriptionKey: 'bridge.step.remote.1',
-                logType: 'CREATE',
-                spawnId: 'obj-remote'
-            },
-            {
-                elementId: 'obj-tv',
-                label: ':TV',
-                description: ':TV created as implementation',
-                descriptionKey: 'bridge.step.remote.2',
-                logType: 'CREATE',
-                spawnId: 'obj-tv',
-                arrowFromId: 'obj-remote'
-            },
-            {
-                elementId: 'cls-br-abstraction',
-                label: 'RemoteControl',
-                description: 'remote.togglePower()',
-                descriptionKey: 'bridge.step.remote.3',
-                logType: 'FLOW',
-                arrowFromId: 'obj-remote'
-            },
-            {
-                elementId: 'cls-br-tv',
-                label: 'TV',
-                description: 'Delegates device.enable()',
-                descriptionKey: 'bridge.step.remote.4',
-                logType: 'FLOW'
-            },
-            {
-                elementId: 'obj-tv',
-                label: ':TV',
-                description: 'TV.enable() — TV is now ON',
-                descriptionKey: 'bridge.step.remote.5',
-                logType: 'RESPONSE',
-                arrowFromId: 'cls-br-tv'
-            },
-            {
-                elementId: 'cls-br-refined',
-                label: 'AdvancedRemote',
-                description: 'remote.mute() calls device.setVolume(0)',
-                descriptionKey: 'bridge.step.remote.6',
-                logType: 'FLOW',
-                arrowFromId: 'obj-remote'
-            },
-            {
-                elementId: 'obj-tv',
-                label: ':TV',
-                description: 'TV volume = 0',
-                descriptionKey: 'bridge.step.remote.7',
-                logType: 'RESPONSE',
-                arrowFromId: 'cls-br-refined'
-            }
-        ];
-    },
-    stepOptions: function() {
-        return { requestLabel: I18N.t('bridge.stepLabel.remote', null, 'Control device via Bridge pattern') };
-    },
-    run: function() {
-        PV.animateFlow(PV['bridge'].remote.steps(), PV['bridge'].remote.stepOptions());
-    }
-};
+    relations: [
+        ['br-abstraction', 'br-impl', 'aggregate'],
+        ['br-refined', 'br-abstraction', 'inherit'],
+        ['br-tv', 'br-impl', 'implement'],
+        ['br-radio', 'br-impl', 'implement'],
+        ['br-client', 'br-abstraction', 'depend'],
+        ['br-obj-remote', 'br-obj-tv', 'link']
+    ],
+    steps: [
+        { elementId: 'br-obj-tv', label: 'new TV()',
+              description: 'The implementation is created first and knows nothing about remotes', logType: 'CREATE', arrowFromId: 'br-client', spawnId: 'br-obj-tv' },
+        { elementId: 'br-obj-remote', label: 'new AdvancedRemote(tv)',
+              description: 'The remote receives the TV as a Device — this reference is the bridge', logType: 'CREATE', arrowFromId: 'br-client', spawnId: 'br-obj-remote' },
+        { elementId: 'br-obj-remote', label: 'togglePower()',
+              description: 'The client talks only to the remote; togglePower() comes from RemoteControl', logType: 'REQUEST', arrowFromId: 'br-client' },
+        { elementId: 'br-obj-tv', label: 'device.enable()',
+              description: 'The device was off, so the remote turns it on through the Device interface', logType: 'FLOW', values: { 'br-val-on': 'true' } },
+        { elementId: 'br-obj-remote', label: 'mute()',
+              description: 'mute() exists only in AdvancedRemote, and Device did not change for it', logType: 'REQUEST', arrowFromId: 'br-client' },
+        { elementId: 'br-obj-tv', label: 'device.setVolume(0)',
+              description: 'The same remote would work with a Radio: the two hierarchies grow separately', logType: 'FLOW', values: { 'br-val-volume': '0' } }
+    ]
+});
 
-PV['bridge'].codeExamples = {
+/* ===== Code Examples ===== */
+
+PV.patterns['bridge'].codeExamples = {
     remote: {
         php: `<?php
 declare(strict_types=1);
@@ -271,7 +182,8 @@ $tv = new TV();
 $remote = new AdvancedRemote($tv);
 $remote->togglePower();  // TV is ON
 $remote->volumeUp();     // volume = 60
-$remote->mute();         // volume = 0`,
+$remote->mute();         // volume = 0
+printf("TV on=%s volume=%d\\n", var_export($tv->isEnabled(), true), $tv->getVolume());`,
 
         go: `package main
 

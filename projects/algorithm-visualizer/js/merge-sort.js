@@ -1,18 +1,18 @@
-/* ===== Merge Sort Algorithm ===== */
+/* ===== Merge Sort ===== */
 
-AV['merge-sort'] = {};
+AV['merge-sort'] = { name: 'Merge Sort' };
 
 AV['merge-sort'].modes = [
-    { id: 'standard', label: 'Standard', desc: 'Classic top-down Merge Sort: recursively divides the array in half until sub-arrays have one element, then merges pairs of sorted sub-arrays back together by comparing and placing elements in order.' }
+    { id: 'standard', label: 'Standard', desc: 'Classic top-down Merge Sort: recursively divides the array in half until sub-arrays have one element, then merges pairs of sorted sub-arrays back together by comparing and placing elements in order. Guarantees O(n log n) time in all cases.' }
 ];
 
 AV['merge-sort'].depRules = [
-    { name: 'Time (Best)', role: 'O(n log n) \u2014 always divides and merges', type: 'good' },
-    { name: 'Time (Average)', role: 'O(n log n) \u2014 guaranteed', type: 'good' },
-    { name: 'Time (Worst)', role: 'O(n log n) \u2014 no degradation', type: 'good' },
-    { name: 'Space', role: 'O(n) \u2014 auxiliary array for merging', type: 'bad' },
-    { name: 'Stable', role: 'Yes \u2014 equal elements maintain relative order', type: 'good' },
-    { name: 'Adaptive', role: 'No \u2014 always O(n log n) regardless of input', type: 'info' }
+    { name: 'Time (Best)', role: 'O(n log n) — always divides and merges', type: 'good' },
+    { name: 'Time (Average)', role: 'O(n log n) — guaranteed', type: 'good' },
+    { name: 'Time (Worst)', role: 'O(n log n) — no degradation', type: 'good' },
+    { name: 'Space', role: 'O(n) — auxiliary array for merging', type: 'bad' },
+    { name: 'Stable', role: 'Yes — equal elements maintain relative order', type: 'good' },
+    { name: 'Adaptive', role: 'No — always O(n log n) regardless of input', type: 'info' }
 ];
 
 AV['merge-sort'].details = {
@@ -32,14 +32,14 @@ AV['merge-sort'].details = {
         ],
         tradeoffs: {
             pros: [
-                'Guaranteed O(n log n) time in all cases \u2014 no worst-case degradation',
-                'Stable sorting algorithm \u2014 preserves order of equal elements',
-                'Excellent for sorting linked lists \u2014 no random access needed',
-                'Predictable performance \u2014 not sensitive to input order',
+                'Guaranteed O(n log n) time in all cases — no worst-case degradation',
+                'Stable sorting algorithm — preserves order of equal elements',
+                'Excellent for sorting linked lists — no random access needed',
+                'Predictable performance — not sensitive to input order',
                 'Natural choice for external sorting (sorting data too large for memory)'
             ],
             cons: [
-                'Requires O(n) auxiliary space for merging \u2014 not in-place',
+                'Requires O(n) auxiliary space for merging — not in-place',
                 'Slower than Quick Sort in practice due to higher constant factors and cache misses',
                 'Overhead of recursive function calls for small sub-arrays',
                 'Memory allocation for temporary arrays can be expensive'
@@ -49,89 +49,97 @@ AV['merge-sort'].details = {
     }
 };
 
-/* ---------- Mode: standard ---------- */
+/* ===== Steps ===== */
 
-AV['merge-sort'].standard = {
-    init: function() {
-        var arr = AV.generateRandomArray(20, 5, 99);
-        AV.state._initialArray = arr.slice();
-        AV.renderArray(arr);
+/* The halves are read from the copies, not from the array: the columns under them are being overwritten */
+AV.defineSteps({
+    MERGE: {
+        say: ['av.log.merge', 'Merge arr[{left}..{mid}] with arr[{next}..{right}]: copy both halves to the buffer'],
+        apply: function(frame, step) {
+            frame.left = { from: step.left, values: frame.arr.slice(step.left, step.next), state: {} };
+            frame.right = { from: step.next, values: frame.arr.slice(step.next, step.right + 1), state: {} };
+            frame.state = AV.mark(AV.range(step.left, step.right), 'merging');
+        }
     },
 
-    steps: function() {
-        var arr = AV.state._initialArray.slice();
-        var n = arr.length;
-        var steps = [];
-        var passCounter = 0;
+    MERGE_COMPARE: {
+        label: 'COMPARE', stat: 'comparisons',
+        say: ['av.log.merge_compare', 'Compare {a} from the left half with {b} from the right half'],
+        apply: function(frame, step) {
+            frame.now.left = AV.mark([step.i], 'comparing');
+            frame.now.right = AV.mark([step.j], 'comparing');
+        }
+    },
 
-        function mergeSort(left, right) {
-            if (right - left <= 1) return;
+    /* from — the half the value comes from, at — its place there, k — where it goes */
+    MERGE_WRITE: {
+        label: 'WRITE', stat: 'writes', pace: 0.5,
+        say: ['av.log.write', 'Write {value} to arr[{k}]'],
+        apply: function(frame, step) {
+            frame.arr[step.k] = step.value;
+            delete frame.state[step.k];
+            frame.now.state = AV.mark([step.k], 'writing');
+            frame.now[step.from] = AV.mark([step.at], 'writing');
+            frame[step.from].state[step.at] = 'used';
+        }
+    }
+});
+
+AV['merge-sort'].standard = AV.sorting({
+    view: [
+        AV.parts.bars,
+        AV.parts.row([
+            AV.parts.cells('left', 'av.merge.left', 'copy of the left half'),
+            AV.parts.cells('right', 'av.merge.right', 'copy of the right half')
+        ])
+    ],
+    stats: ['comparisons', 'writes'],
+    legend: [
+        { swatch: 'default', key: 'default', text: 'Default' },
+        { swatch: 'merging', key: 'merging', text: 'Being Merged' },
+        { swatch: 'comparing', key: 'comparing', text: 'Comparing' },
+        { swatch: 'writing', key: 'writing', text: 'Writing' },
+        { swatch: 'sorted', key: 'sorted', text: 'Sorted' }
+    ],
+
+    frame: function(data) {
+        var frame = AV.arrayFrame(data.arr);
+        frame.left = { values: [] };
+        frame.right = { values: [] };
+        return frame;
+    },
+
+    steps: function(data) {
+        var arr = data.arr.slice();
+        var steps = [];
+
+        function merge(left, mid, right) {
+            var a = arr.slice(left, mid + 1);
+            var b = arr.slice(mid + 1, right + 1);
+            var i = 0, j = 0;
+            steps.push({ type: 'MERGE', left: left, mid: mid, next: mid + 1, right: right });
+
+            for (var k = left; k <= right; k++) {
+                var fromLeft = j === b.length;
+                if (i < a.length && j < b.length) {
+                    steps.push({ type: 'MERGE_COMPARE', i: i, j: j, a: a[i], b: b[j] });
+                    fromLeft = a[i] <= b[j];   /* the left one goes first when they are equal: the sort is stable */
+                }
+                arr[k] = fromLeft ? a[i] : b[j];
+                steps.push({ type: 'MERGE_WRITE', from: fromLeft ? 'left' : 'right', at: fromLeft ? i++ : j++, k: k, value: arr[k] });
+            }
+        }
+
+        function sort(left, right) {
+            if (left >= right) return;
             var mid = Math.floor((left + right) / 2);
-            mergeSort(left, mid);
-            mergeSort(mid, right);
+            sort(left, mid);
+            sort(mid + 1, right);
             merge(left, mid, right);
         }
 
-        function merge(left, mid, right) {
-            passCounter++;
-            steps.push({ type: 'PASS', pass: passCounter });
-
-            var leftArr = arr.slice(left, mid);
-            var rightArr = arr.slice(mid, right);
-            var i = 0, j = 0, k = left;
-
-            while (i < leftArr.length && j < rightArr.length) {
-                steps.push({
-                    type: 'COMPARE',
-                    indices: [left + i, mid + j],
-                    values: [leftArr[i], rightArr[j]]
-                });
-
-                if (leftArr[i] <= rightArr[j]) {
-                    arr[k] = leftArr[i];
-                    steps.push({ type: 'OVERWRITE', index: k, value: leftArr[i] });
-                    i++;
-                } else {
-                    arr[k] = rightArr[j];
-                    steps.push({ type: 'OVERWRITE', index: k, value: rightArr[j] });
-                    j++;
-                }
-                k++;
-            }
-
-            while (i < leftArr.length) {
-                arr[k] = leftArr[i];
-                steps.push({ type: 'OVERWRITE', index: k, value: leftArr[i] });
-                i++;
-                k++;
-            }
-
-            while (j < rightArr.length) {
-                arr[k] = rightArr[j];
-                steps.push({ type: 'OVERWRITE', index: k, value: rightArr[j] });
-                j++;
-                k++;
-            }
-        }
-
-        mergeSort(0, n);
-
-        for (var s = 0; s < n; s++) {
-            steps.push({ type: 'SORTED', index: s, value: arr[s] });
-        }
-        steps.push({ type: 'DONE' });
+        sort(0, arr.length - 1);
+        steps.push(AV.sorted(arr, 0, arr.length - 1), { type: 'DONE' });
         return steps;
-    },
-
-    stepOptions: function() {
-        return { requestLabel: I18N.t('merge-sort.stepLabel', null, 'Merge Sort \u2014 Standard') };
-    },
-
-    run: function() {
-        AV.renderArray(AV.state._initialArray.slice());
-        AV.animateFlow(
-            AV['merge-sort'].standard.steps(),
-            AV['merge-sort'].standard.stepOptions()
-        );
     }
-};
+});

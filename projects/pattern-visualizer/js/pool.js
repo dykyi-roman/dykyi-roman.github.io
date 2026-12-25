@@ -1,71 +1,18 @@
 /* ===== Object Pool Pattern ===== */
 
-PV['pool'] = {};
+PV.patterns['pool'] = {};
 
-PV['pool'].modes = [
+PV.patterns['pool'].modes = [
     { id: 'connections', label: 'Database', desc: 'A ConnectionPool manages a fixed set of reusable database connections. Clients call acquire() to get a connection and release() to return it. Connections move between "Available" and "In Use" pools without being created or destroyed each time.' }
 ];
 
-PV['pool'].depRules = [
+PV.patterns['pool'].depRules = [
     { name: 'Object Pool', role: 'Manages a collection of reusable objects, handling acquire and release operations' },
     { name: 'Reusable Object', role: 'Expensive-to-create object that is pooled and recycled instead of destroyed' },
     { name: 'Client', role: 'Acquires objects from the pool, uses them, and releases them back when done' }
 ];
 
-/* ---------- Shared render functions ---------- */
-
-function renderPoolConnections() {
-    var canvas = document.getElementById('pv-canvas');
-    canvas.innerHTML =
-        '<div class="layout-pool">' +
-            '<div style="grid-column: 1 / -1; text-align: center;">' +
-                PV.renderClass('cls-pool-pool', 'ConnectionPool', {
-                    fields: ['-available: List', '-inUse: List', '-maxSize: int'],
-                    methods: ['+acquire(): Connection', '+release(conn)', '+size(): int', '+available(): int'],
-                    tooltip: I18N.t('pool.tooltip.pool', null, 'Manages a fixed-size pool of reusable Connection objects — acquire() lends one out, release() takes it back')
-                }) +
-            '</div>' +
-            '<div>' +
-                '<div class="pv-pool-label">' + I18N.t('ui.label.available', null, 'Available') + '</div>' +
-                '<div class="pv-pool-area available" id="pool-available">' +
-                    PV.renderObject('obj-pool-a1', 'Conn #1', { visible: true, tooltip: I18N.t('pool.tooltip.idle-conn', null, 'Idle connection ready to be acquired by a client') }) +
-                    PV.renderObject('obj-pool-a2', 'Conn #2', { visible: true, tooltip: I18N.t('pool.tooltip.idle-conn', null, 'Idle connection ready to be acquired by a client') }) +
-                    PV.renderObject('obj-pool-a3', 'Conn #3', { visible: true, tooltip: I18N.t('pool.tooltip.idle-conn', null, 'Idle connection ready to be acquired by a client') }) +
-                    PV.renderObject('obj-pool-a4', 'Conn #4', { visible: true, tooltip: I18N.t('pool.tooltip.idle-conn', null, 'Idle connection ready to be acquired by a client') }) +
-                '</div>' +
-            '</div>' +
-            '<div>' +
-                '<div class="pv-pool-label">' + I18N.t('ui.label.in_use', null, 'In Use') + '</div>' +
-                '<div class="pv-pool-area in-use" id="pool-in-use">' +
-                    PV.renderObject('obj-pool-u1', 'Conn #1 [active]', { tooltip: I18N.t('pool.tooltip.active-conn', null, 'Connection currently executing a query for a client') }) +
-                    PV.renderObject('obj-pool-u2', 'Conn #2 [active]', { tooltip: I18N.t('pool.tooltip.active-conn', null, 'Connection currently executing a query for a client') }) +
-                '</div>' +
-            '</div>' +
-            '<div style="grid-column: 1 / -1; text-align: center;">' +
-                PV.renderClass('cls-pool-conn', 'Connection', {
-                    fields: ['id: string', 'status: string'],
-                    methods: ['+execute(sql): Result', '+isValid(): boolean'],
-                    tooltip: I18N.t('pool.tooltip.connection', null, 'A reusable database connection object — created once, recycled many times through the pool')
-                }) +
-            '</div>' +
-            '<div class="pv-flow-legend" style="grid-column: 1 / -1;">' +
-                '<div class="legend-item"><span class="legend-line-sync"></span> ' + I18N.t('ui.legend.flow', null, 'Flow') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-create"></span> ' + I18N.t('ui.legend.create', null, 'Create') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-response"></span> ' + I18N.t('ui.legend.response', null, 'Response') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-compose"></span> ' + I18N.t('ui.legend.compose', null, 'Compose') + '</div>' +
-                '<div class="legend-item"><span style="display:inline-block;width:20px;height:14px;border:2px dashed var(--pv-accent);border-radius:2px;background:var(--pv-accent-bg);"></span> ' + I18N.t('ui.legend.object', null, 'Object') + '</div>' +
-                '<div class="legend-item"><span style="color:#10B981;font-weight:bold;font-size:13px;">✓</span> ' + I18N.t('ui.legend.property', null, 'Property') + '</div>' +
-            '</div>' +
-        '</div>';
-
-    setTimeout(function() {
-        PV.renderRelation('cls-pool-pool', 'cls-pool-conn', 'compose');
-    }, 50);
-}
-
-/* ---------- Details ---------- */
-
-PV['pool'].details = {
+PV.patterns['pool'].details = {
     connections: {
         principles: [
             'Reuse over recreation: acquiring a connection from the pool is orders of magnitude cheaper than opening a new TCP/database handshake',
@@ -98,33 +45,70 @@ PV['pool'].details = {
     }
 };
 
-/* ---------- Mode: connections ---------- */
+/* ===== Diagram & Flow ===== */
 
-PV['pool'].connections = {
-    init: function() {
-        renderPoolConnections();
-    },
-    steps: function() {
-        return [
-            { elementId: 'cls-pool-pool', label: 'Client requests', description: 'Client calls acquire() on the ConnectionPool', descriptionKey: 'pool.step.connections.0', logType: 'REQUEST', badgePosition: 'right' },
-            { elementId: 'cls-pool-pool', label: 'Check available', description: 'Available: 4, checking for idle connection...', descriptionKey: 'pool.step.connections.1', logType: 'FLOW', noArrowFromPrev: true },
-            { elementId: 'obj-pool-a1', label: 'Conn #1 acquired', description: 'Conn #1 moves from Available to In Use', descriptionKey: 'pool.step.connections.2', logType: 'POOL', arrowFromId: 'cls-pool-pool', arrowFromOffset: { x: 0, y: -0.3 }, arrowToOffset: { x: 0, y: -0.3 } },
-            { elementId: 'obj-pool-u1', label: 'Conn #1 active', description: 'Connection #1 now active in the In Use pool', descriptionKey: 'pool.step.connections.3', logType: 'CREATE', spawnId: 'obj-pool-u1', spawnLabel: 'Connection #1 [active]', arrowFromId: 'obj-pool-a1' },
-            { elementId: 'obj-pool-u1', label: 'Executing query', description: 'Client executes SQL query through Conn #1', descriptionKey: 'pool.step.connections.4', logType: 'FLOW', noArrowFromPrev: true, badgePosition: 'right' },
-            { elementId: 'cls-pool-pool', label: 'Release called', description: 'Client calls release() for Conn #1', descriptionKey: 'pool.step.connections.5', logType: 'POOL', arrowFromId: 'obj-pool-u1' },
-            { elementId: 'obj-pool-a1', label: 'Conn #1 returned', description: 'Conn #1 returned to Available pool — ready for reuse', descriptionKey: 'pool.step.connections.6', logType: 'RESPONSE', arrowFromId: 'cls-pool-pool', arrowFromOffset: { x: 0, y: 0.3 }, arrowToOffset: { x: 0, y: 0.3 } },
-            { elementId: 'cls-pool-pool', label: 'Second client', description: 'Another client calls acquire()', descriptionKey: 'pool.step.connections.7', logType: 'REQUEST', noArrowFromPrev: true, badgePosition: 'top' },
-            { elementId: 'obj-pool-a2', label: 'Conn #2 acquired', description: 'Conn #2 moves from Available to In Use', descriptionKey: 'pool.step.connections.8', logType: 'POOL', arrowFromId: 'cls-pool-pool' },
-            { elementId: 'obj-pool-u2', label: 'Conn #2 active', description: 'Connection #2 now active in the In Use pool', descriptionKey: 'pool.step.connections.9', logType: 'CREATE', spawnId: 'obj-pool-u2', spawnLabel: 'Connection #2 [active]', arrowFromId: 'obj-pool-a2' }
-        ];
-    },
-    stepOptions: function() { return { requestLabel: I18N.t('pool.stepLabel.connections', null, 'Acquire and release pooled connections') }; },
-    run: function() {
-        PV.animateFlow(PV['pool'].connections.steps(), PV['pool'].connections.stepOptions());
-    }
-};
+PV.registerMode('pool', 'connections', {
+    request: 'Acquire and release pooled connections',
 
-PV['pool'].codeExamples = {
+    view: function(v) {
+        return v.row([
+            v.cls('pl-client', 'Client', { methods: ['loadUsers()'], tip: ['client', 'Borrows a connection from the pool and has to return it after use'] }),
+            v.cls('pl-pool', 'ConnectionPool', {
+                fields: [
+                    { text: 'available: Connection[]', live: 'pl-val-available', value: '4' },
+                    { text: 'inUse: Connection[]', live: 'pl-val-in-use', value: '0' },
+                    'maxSize: int = 4'
+                ],
+                methods: ['acquire(): Connection', 'release(conn)', 'size(): int', 'available(): int'],
+                tip: ['pool', 'Manages a fixed-size pool of reusable Connection objects — acquire() lends one out, release() takes it back']
+            }),
+            v.cls('pl-connection', 'Connection', { fields: ['id: string', 'status: string'], methods: ['execute(sql): Result', 'isValid(): bool'], tip: ['connection', 'A reusable database connection object — created once, recycled many times through the pool'] })
+        ], { gap: 110, style: 'align-items:center' }) +
+        v.row([
+            v.col([
+                v.row([v.obj('pl-used-4', 'Conn #4', { tip: ['active-conn', 'Connection currently executing a query for a client'] })], { cls: 'pv-area' }),
+                v.label('ui.label.in_use', 'In Use')
+            ], { gap: 10 }),
+            v.col([
+                v.row([
+                    v.obj('pl-free-1', 'Conn #1', { visible: true, tip: ['idle-conn', 'Idle connection ready to be acquired by a client'] }),
+                    v.obj('pl-free-2', 'Conn #2', { visible: true, tip: ['idle-conn', 'Idle connection ready to be acquired by a client'] }),
+                    v.obj('pl-free-3', 'Conn #3', { visible: true, tip: ['idle-conn', 'Idle connection ready to be acquired by a client'] }),
+                    v.obj('pl-free-4', 'Conn #4', { visible: true, tip: ['idle-conn', 'Idle connection ready to be acquired by a client'] })
+                ], { gap: 14, cls: 'pv-area' }),
+                v.label('ui.label.available', 'Available')
+            ], { gap: 10 })
+        ], { gap: 60, style: 'margin-top:40px' });
+    },
+    relations: [
+        ['pl-client', 'pl-pool', 'depend'],
+        ['pl-pool', 'pl-connection', 'compose']
+    ],
+    steps: [
+        { elementId: 'pl-pool', label: 'acquire()',
+              description: 'Client calls acquire() on the ConnectionPool', logType: 'REQUEST', arrowFromId: 'pl-client' },
+        { elementId: 'pl-free-4', label: 'available.pop()',
+              description: 'Four idle connections are waiting: the pool takes the last one', logType: 'POOL' },
+        { elementId: 'pl-used-4', label: 'inUse.push(conn)',
+              description: 'Conn #4 moves from Available to In Use', logType: 'POOL', showId: 'pl-used-4', hideId: 'pl-free-4', values: { 'pl-val-available': '3', 'pl-val-in-use': '1' } },
+        { elementId: 'pl-client', label: 'return Conn #4',
+              description: 'The client borrows a ready connection — nothing had to be opened', logType: 'RESPONSE', arrowFromId: 'pl-pool' },
+        { elementId: 'pl-used-4', label: 'execute("SELECT * FROM users")',
+              description: 'The client runs its SQL query through Conn #4', logType: 'FLOW', arrowFromId: 'pl-client' },
+        { elementId: 'pl-pool', label: 'release(conn)',
+              description: 'The client must give the connection back, or the pool will run dry', logType: 'REQUEST', arrowFromId: 'pl-client' },
+        { elementId: 'pl-free-4', label: 'available.push(conn)',
+              description: 'Conn #4 returns to Available: it is reset, not destroyed', logType: 'POOL', showId: 'pl-free-4', hideId: 'pl-used-4', arrowFromId: 'pl-used-4', values: { 'pl-val-available': '4', 'pl-val-in-use': '0' } },
+        { elementId: 'pl-pool', label: 'acquire()',
+              description: 'Another client calls acquire()', logType: 'REQUEST', arrowFromId: 'pl-client' },
+        { elementId: 'pl-used-4', label: 'Conn #4',
+              description: 'The same Conn #4 goes to work again — no new object was created', logType: 'POOL', showId: 'pl-used-4', hideId: 'pl-free-4', values: { 'pl-val-available': '3', 'pl-val-in-use': '1' } }
+    ]
+});
+
+/* ===== Code Examples ===== */
+
+PV.patterns['pool'].codeExamples = {
     connections: {
         php: `<?php
 declare(strict_types=1);
@@ -186,8 +170,9 @@ class ConnectionPool
 // Client
 $pool = new ConnectionPool(4);
 $conn = $pool->acquire();
-$conn->execute('SELECT * FROM users');
-$pool->release($conn);`,
+echo $conn->execute('SELECT * FROM users')['rows'], PHP_EOL;
+$pool->release($conn);
+echo "Available: {$pool->available()}/{$pool->size()}\\n";`,
 
         go: `package main
 
@@ -349,7 +334,6 @@ impl fmt::Display for Connection {
 
 struct ConnectionPool {
     available: Mutex<Vec<Connection>>,
-    max_size: usize,
 }
 
 impl ConnectionPool {
@@ -357,7 +341,7 @@ impl ConnectionPool {
         let conns = (1..=max_size)
             .map(|i| Connection::new(&format!("Conn #{i}")))
             .collect();
-        Self { available: Mutex::new(conns), max_size }
+        Self { available: Mutex::new(conns) }
     }
 
     fn acquire(&self) -> Option<Connection> {

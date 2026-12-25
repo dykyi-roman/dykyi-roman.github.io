@@ -1,214 +1,121 @@
 /* ===== Command Pattern ===== */
 
-PV['command'] = {};
+PV.patterns['command'] = {};
 
-PV['command'].modes = [
-    { id: 'remote', label: 'Remote', desc: 'Smart home remote control: RemoteControl stores a Command and maintains an undo history. Pressing a button executes the command on the Light receiver; pressing undo reverses the last action.' }
+PV.patterns['command'].modes = [
+    { id: 'remote', label: 'Remote Control', desc: 'A RemoteControl (invoker) stores a Command object and executes it on button press. TurnOnCommand and TurnOffCommand encapsulate Light operations and support undo. The invoker is completely decoupled from the receiver.' }
 ];
 
-PV['command'].depRules = [
+PV.patterns['command'].depRules = [
     { name: 'RemoteControl (Invoker)', role: 'Stores and executes commands, maintains undo history' },
-    { name: 'Command (Interface)', role: 'Declares execute() and undo() methods' },
+    { name: 'Command (interface)', role: 'Declares execute() and undo() methods' },
     { name: 'TurnOnCommand', role: 'Encapsulates turning a device on' },
     { name: 'TurnOffCommand', role: 'Encapsulates turning a device off' },
     { name: 'Light (Receiver)', role: 'The actual device being controlled' }
 ];
 
-/* ---------- Shared render functions ---------- */
-
-function renderCommandRemote() {
-    var canvas = document.getElementById('pv-canvas');
-    canvas.innerHTML =
-        '<div class="layout-pattern-hierarchy" style="gap: 50px; padding: 30px 20px;">' +
-            /* Row 1: Client + RemoteControl + Command side by side */
-            '<div class="pv-hierarchy-row" style="justify-content: center; gap: 60px;">' +
-                PV.renderClass('cls-cm-client', 'Client', {
-                    methods: ['main()'],
-                    tooltip: I18N.t('command.tooltip.client', null, 'Client — creates receiver, commands, and wires them to the invoker')
-                }) +
-                PV.renderClass('cls-cm-invoker', 'RemoteControl', {
-                    fields: ['command: Command', 'history: Command[]'],
-                    methods: ['setCommand(cmd)', 'pressButton()', 'pressUndo()'],
-                    tooltip: I18N.t('command.tooltip.invoker', null, 'Invoker — stores the current command and maintains a history stack for undo operations')
-                }) +
-                PV.renderClass('cls-cm-command', 'Command', {
-                    stereotype: 'interface',
-                    methods: ['execute(): void', 'undo(): void'],
-                    tooltip: I18N.t('command.tooltip.command', null, 'Command interface — declares execute() and undo() methods that all concrete commands must implement')
-                }) +
-            '</div>' +
-            /* Row 3: Concrete Commands + Receiver */
-            '<div class="pv-hierarchy-row" style="gap: 60px; margin-top: 40px;">' +
-                PV.renderClass('cls-cm-on', 'TurnOnCommand', {
-                    fields: ['light: Light'],
-                    methods: ['execute(): void', 'undo(): void'],
-                    tooltip: I18N.t('command.tooltip.turnon', null, 'Concrete command — encapsulates the action of turning the light on; undo turns it off')
-                }) +
-                PV.renderClass('cls-cm-receiver', 'Light', {
-                    fields: ['isOn: bool'],
-                    methods: ['turnOn(): void', 'turnOff(): void'],
-                    tooltip: I18N.t('command.tooltip.light', null, 'Receiver — the actual device that performs the work when a command is executed')
-                }) +
-                PV.renderClass('cls-cm-off', 'TurnOffCommand', {
-                    fields: ['light: Light'],
-                    methods: ['execute(): void', 'undo(): void'],
-                    tooltip: I18N.t('command.tooltip.turnoff', null, 'Concrete command — encapsulates the action of turning the light off; undo turns it on')
-                }) +
-            '</div>' +
-            /* Row 5: Object instances */
-            '<div class="pv-hierarchy-row" style="gap: 80px; margin-top: 20px;">' +
-                PV.renderObject('obj-on', ':TurnOnCommand', { tooltip: I18N.t('command.tooltip.obj-on', null, 'Runtime TurnOnCommand instance pushed to history after execution') }) +
-                PV.renderObject('obj-off', ':TurnOffCommand', { tooltip: I18N.t('command.tooltip.obj-off', null, 'Runtime TurnOffCommand instance — result of undo operation') }) +
-                PV.renderObject('obj-light', ':Light', { tooltip: I18N.t('command.tooltip.obj-light', null, 'Runtime Light instance — its state changes as commands execute and undo') }) +
-            '</div>' +
-            /* Legend */
-            '<div class="pv-flow-legend">' +
-                '<div class="legend-item"><span class="legend-line-sync"></span> ' + I18N.t('ui.legend.flow', null, 'Flow') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-create"></span> ' + I18N.t('ui.legend.create', null, 'Create') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-response"></span> ' + I18N.t('ui.legend.response', null, 'Response') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-inherit"></span> ' + I18N.t('ui.legend.inherit', null, 'Inherit') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-compose"></span> ' + I18N.t('ui.legend.compose', null, 'Compose') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-depend"></span> ' + I18N.t('ui.legend.uses', null, 'Uses') + '</div>' +
-                '<div class="legend-item"><span style="display:inline-block;width:20px;height:14px;border:2px dashed var(--pv-accent);border-radius:2px;background:var(--pv-accent-bg);"></span> ' + I18N.t('ui.legend.object', null, 'Object') + '</div>' +
-                '<div class="legend-item"><span style="color:#10B981;font-weight:bold;font-size:13px;">✓</span> ' + I18N.t('ui.legend.property', null, 'Property') + '</div>' +
-            '</div>' +
-        '</div>';
-
-    setTimeout(function() {
-        PV.renderRelation('cls-cm-client', 'cls-cm-invoker', 'sync');
-        PV.renderRelation('cls-cm-on', 'cls-cm-command', 'inherit');
-        PV.renderRelation('cls-cm-off', 'cls-cm-command', 'inherit');
-        PV.renderRelation('cls-cm-invoker', 'cls-cm-command', 'compose');
-        PV.renderRelation('cls-cm-on', 'cls-cm-receiver', 'depend');
-        PV.renderRelation('cls-cm-off', 'cls-cm-receiver', 'depend');
-    }, 50);
-}
-
-/* ---------- Details ---------- */
-
-PV['command'].details = {
+PV.patterns['command'].details = {
     remote: {
         principles: [
-            'Encapsulate a request as an object — each action (turn on, turn off) becomes a self-contained Command with execute() and undo()',
-            'Decouple invoker from receiver — RemoteControl knows nothing about Light; it only calls execute() and undo() on the Command interface',
-            'Command history enables undo/redo — the invoker maintains a stack of executed commands, allowing any action to be reversed',
-            'Single Responsibility Principle — each concrete command encapsulates exactly one action on the receiver',
-            'Open/Closed Principle — new commands (e.g., DimCommand, ColorCommand) can be added without modifying RemoteControl or Light'
+            'Encapsulate requests as objects: each command wraps a specific action with its parameters',
+            'Decouple invoker from receiver: RemoteControl doesn\'t know about Light directly',
+            'Command history enables undo/redo: executed commands are stored for reversal',
+            'Single Responsibility: each command class handles one specific operation',
+            'Open/Closed Principle: new commands can be added without modifying invoker or receiver'
         ],
         concepts: [
-            { term: 'Command', definition: 'An object that encapsulates all information needed to perform an action: the receiver, the method to invoke, and the arguments. Decouples the object that invokes the operation from the one that performs it.' },
-            { term: 'Invoker', definition: 'The object (RemoteControl) that triggers command execution. It stores a reference to a Command and calls execute() without knowing what the command actually does.' },
-            { term: 'Receiver', definition: 'The object (Light) that contains the actual business logic. Commands delegate work to the receiver by calling its methods (turnOn, turnOff).' },
-            { term: 'Undo/Redo', definition: 'By storing executed commands in a history stack, the invoker can reverse actions by calling undo() on the last command. Redo re-executes the undone command.' }
+            { term: 'Command', definition: 'An interface declaring execute() and undo() methods. Each concrete command encapsulates an action and its receiver.' },
+            { term: 'Invoker', definition: 'The RemoteControl that stores and triggers commands without knowing what they do or who handles them.' },
+            { term: 'Receiver', definition: 'The Light object that knows how to perform the actual work (turnOn, turnOff).' },
+            { term: 'Undo/Redo', definition: 'Commands stored in a history stack can be undone by calling their undo() method in reverse order.' }
         ],
         tradeoffs: {
             pros: [
-                'Complete decoupling between invoker and receiver — RemoteControl works with any Command implementation',
-                'Undo/redo is trivial — each command knows how to reverse itself',
-                'Commands can be queued, logged, or serialized for deferred execution',
-                'Easy to add new commands without changing existing invoker or receiver code'
+                'Decouples the object that invokes the operation from the one that performs it',
+                'Commands can be queued, logged, scheduled, and undone',
+                'Supports macro commands — composite commands executing multiple actions',
+                'Easy to add new commands without changing existing code'
             ],
             cons: [
-                'Increases class count — every action requires its own Command class',
-                'Simple operations become over-engineered when undo/redo is not needed',
-                'Command objects add a layer of indirection between the invoker and receiver',
-                'Maintaining consistent undo state can be complex when commands have side effects or depend on external state'
+                'Increases the number of classes — one class per command',
+                'Can be overkill for simple operations without undo requirements',
+                'Undo can be complex when commands have side effects on external systems',
+                'Command parameters must be serializable if commands are persisted'
             ],
-            whenToUse: 'Use when you need to parameterize objects with operations, queue or schedule requests for later execution, support undo/redo, or log and replay sequences of operations.'
+            whenToUse: 'Use when you want to parameterize objects with operations, queue or schedule operations for later execution, implement undo/redo functionality, or structure a system around high-level operations built from primitive ones.'
         }
     }
 };
 
-/* =================================================================
-   MODE: remote
-   ================================================================= */
+/* ===== Diagram & Flow ===== */
 
-PV['command'].remote = {
-    init: function() {
-        renderCommandRemote();
-    },
-    steps: function() {
-        return [
-            {
-                elementId: 'cls-cm-client',
-                label: 'Client',
-                description: 'Client creates Light, wraps it in TurnOnCommand, and wires to RemoteControl',
-                descriptionKey: 'command.step.remote.0',
-                logType: 'REQUEST'
-            },
-            {
-                elementId: 'cls-cm-invoker',
-                label: 'RemoteControl',
-                description: 'setCommand(new TurnOnCommand(light)) — store command reference',
-                descriptionKey: 'command.step.remote.1',
-                logType: 'REQUEST',
-                badgePosition: 'right'
-            },
-            {
-                elementId: 'cls-cm-command',
-                label: 'Command',
-                description: 'pressButton() invokes command.execute() through the Command interface',
-                descriptionKey: 'command.step.remote.2',
-                logType: 'FLOW'
-            },
-            {
-                elementId: 'cls-cm-on',
-                label: 'TurnOnCommand',
-                description: 'TurnOnCommand.execute() called — delegates to receiver',
-                descriptionKey: 'command.step.remote.3',
-                logType: 'FLOW'
-            },
-            {
-                elementId: 'cls-cm-receiver',
-                label: 'Light',
-                description: 'Light.turnOn() called — isOn = true',
-                descriptionKey: 'command.step.remote.4',
-                logType: 'FLOW'
-            },
-            {
-                elementId: 'obj-light',
-                label: ':Light',
-                description: 'Light is now ON — state changed successfully',
-                descriptionKey: 'command.step.remote.5',
-                logType: 'CREATE',
-                spawnId: 'obj-light'
-            },
-            {
-                elementId: 'obj-on',
-                label: ':TurnOnCommand',
-                description: 'Push TurnOnCommand to history stack for future undo',
-                descriptionKey: 'command.step.remote.6',
-                logType: 'CREATE',
-                spawnId: 'obj-on'
-            },
-            {
-                elementId: 'cls-cm-invoker',
-                label: 'RemoteControl',
-                description: 'pressUndo() — pop last command from history and call command.undo()',
-                descriptionKey: 'command.step.remote.7',
-                logType: 'REQUEST',
-                badgePosition: 'left'
-            },
-            {
-                elementId: 'obj-off',
-                label: ':TurnOffCommand',
-                description: 'Undo: TurnOnCommand.undo() calls Light.turnOff() — isOn = false',
-                descriptionKey: 'command.step.remote.8',
-                logType: 'RESPONSE',
-                spawnId: 'obj-off',
-                arrowFromId: 'cls-cm-receiver'
-            }
-        ];
-    },
-    stepOptions: function() {
-        return { requestLabel: I18N.t('command.stepLabel.remote', null, 'Smart home remote — execute and undo') };
-    },
-    run: function() {
-        PV.animateFlow(PV['command'].remote.steps(), PV['command'].remote.stepOptions());
-    }
-};
+PV.registerMode('command', 'remote', {
+    request: 'Execute and undo via Command pattern',
 
-PV['command'].codeExamples = {
+    view: function(v) {
+        var methods = ['execute()', 'undo()'];
+        var declare = methods.map(function(text) { return { text: text, abstract: true }; });
+        return v.row([
+            v.col([
+                v.row([
+                    v.cls('cm-client', 'Client', { methods: ['main()'], tip: ['client', 'Client creates receiver, commands, and wires them to the invoker'] }),
+                    v.cls('cm-invoker', 'RemoteControl', {
+                        fields: [{ text: 'command =', live: 'cm-val-command', value: 'null' }, { text: 'history =', live: 'cm-val-history', value: '[ ]' }],
+                        methods: ['setCommand(command)', 'pressButton()', 'pressUndo()'],
+                        tip: ['invoker', 'RemoteControl stores and executes commands, maintains undo history']
+                    })
+                ], { gap: 80, style: 'align-items:center' }),
+                v.row([
+                    v.obj('cm-obj-light', ':Light', { tip: ['obj-light', 'Runtime instance of Light with current state'] }),
+                    v.obj('cm-obj-on', ':TurnOnCommand', { tip: ['obj-on', 'Runtime instance of TurnOnCommand in the history stack'] })
+                ], { gap: 170 })
+            ], { gap: 150 }),
+            v.col([
+                v.cls('cm-command', 'Command', { stereotype: 'interface', methods: declare, tip: ['command', 'Command interface — declares execute() and undo() methods'] }),
+                v.row([
+                    v.cls('cm-on', 'TurnOnCommand', { fields: ['light: Light'], methods: methods, tip: ['turnon', 'TurnOnCommand: execute() calls Light.turnOn(), undo() calls Light.turnOff()'] }),
+                    v.cls('cm-off', 'TurnOffCommand', { fields: ['light: Light'], methods: methods, tip: ['turnoff', 'TurnOffCommand: execute() calls Light.turnOff(), undo() calls Light.turnOn()'] })
+                ], { gap: 30 }),
+                v.cls('cm-light', 'Light', { fields: [{ text: 'isOn: bool =', live: 'cm-val-on', value: 'false' }], methods: ['turnOn()', 'turnOff()'], tip: ['light', 'Light is the receiver: it does the actual work'] })
+            ], { gap: 56 })
+        ], { gap: 50 });
+    },
+    relations: [
+        ['cm-client', 'cm-invoker', 'depend'],
+        ['cm-invoker', 'cm-command', 'aggregate'],
+        ['cm-on', 'cm-command', 'implement'],
+        ['cm-off', 'cm-command', 'implement'],
+        ['cm-on', 'cm-light', 'aggregate'],
+        ['cm-off', 'cm-light', 'aggregate'],
+        ['cm-obj-on', 'cm-obj-light', 'link']
+    ],
+    steps: [
+        { elementId: 'cm-obj-light', label: 'new Light()',
+              description: 'The receiver: the only object that can really switch the light', logType: 'CREATE', arrowFromId: 'cm-client', spawnId: 'cm-obj-light' },
+        { elementId: 'cm-obj-on', label: 'new TurnOnCommand(light)',
+              description: 'The request becomes an object that remembers its receiver', logType: 'CREATE', arrowFromId: 'cm-client', spawnId: 'cm-obj-on' },
+        { elementId: 'cm-invoker', label: 'setCommand(turnOn)',
+              description: 'The remote gets a Command and does not know what it does', logType: 'REQUEST', arrowFromId: 'cm-client', values: { 'cm-val-command': 'turnOn' } },
+        { elementId: 'cm-invoker', label: 'pressButton()',
+              description: 'The user presses the button', logType: 'REQUEST', arrowFromId: 'cm-client' },
+        { elementId: 'cm-obj-on', label: 'command.execute()',
+              description: 'The remote just runs whatever command it holds', logType: 'FLOW' },
+        { elementId: 'cm-obj-light', label: 'light.turnOn()',
+              description: 'The command calls the receiver: the light is on', logType: 'FLOW', values: { 'cm-val-on': 'true' } },
+        { elementId: 'cm-invoker', label: 'history.push(command)',
+              description: 'The executed command is kept, so it can be undone later', logType: 'PROPERTY', noArrowFromPrev: true, values: { 'cm-val-history': '[ turnOn ]' } },
+        { elementId: 'cm-invoker', label: 'pressUndo()',
+              description: 'The user wants the last action back', logType: 'REQUEST', arrowFromId: 'cm-client' },
+        { elementId: 'cm-obj-on', label: 'history.pop().undo()',
+              description: 'The remote takes the last command from the history and calls undo() on it', logType: 'FLOW', values: { 'cm-val-history': '[ ]' } },
+        { elementId: 'cm-obj-light', label: 'light.turnOff()',
+              description: 'TurnOnCommand itself knows its opposite: the light is off again', logType: 'FLOW', values: { 'cm-val-on': 'false' } }
+    ]
+});
+
+/* ===== Code Examples ===== */
+
+PV.patterns['command'].codeExamples = {
     remote: {
         php: `<?php
 declare(strict_types=1);

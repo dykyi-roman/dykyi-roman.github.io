@@ -1,823 +1,488 @@
-/* ===== Redis Pub/Sub, Pattern Pub/Sub, Streams, Event Sourcing ===== */
+/* ===== Redis: Pub/Sub, pattern subscriptions, Streams, Event Sourcing ===== */
 
-MBV.redis = {};
+(function() {
+    'use strict';
 
-MBV.redis.modes = [
-    { id: 'pubsub', label: MBV.t('redis.modes.pubsub.label'), desc: MBV.t('redis.modes.pubsub.desc') },
-    { id: 'pattern', label: MBV.t('redis.modes.pattern.label'), desc: MBV.t('redis.modes.pattern.desc') },
-    { id: 'streams', label: MBV.t('redis.modes.streams.label'), desc: MBV.t('redis.modes.streams.desc') },
-    { id: 'eventsourcing', label: MBV.t('redis.modes.es.label'), desc: MBV.t('redis.modes.es.desc') },
-];
+    const t = MBV.t;
+    const CHANNELS = ['notifications', 'chat:room1', 'alerts', 'events:created'];
+    const VISIBLE_ENTRIES = 10;
 
-MBV.redis.details = {
-    pubsub: {
-        principles: MBV.t('redis.details.pubsub.principles'),
-        concepts: MBV.t('redis.details.pubsub.concepts')
-    },
-    pattern: {
-        principles: MBV.t('redis.details.pattern.principles'),
-        concepts: MBV.t('redis.details.pattern.concepts')
-    },
-    streams: {
-        principles: MBV.t('redis.details.streams.principles'),
-        concepts: MBV.t('redis.details.streams.concepts')
-    },
-    eventsourcing: {
-        principles: MBV.t('redis.details.eventsourcing.principles'),
-        concepts: MBV.t('redis.details.eventsourcing.concepts')
-    }
-};
+    /* ===== Pub/Sub: a channel stores nothing, a message goes to whoever listens right now ===== */
 
-MBV.redis.state = {
-    channels: ['notifications', 'chat:room1', 'alerts', 'events:created'],
-    subscribers: [],
-    streamEntries: [],
-    streamNextId: 1,
-    esState: { orders: 0, totalAmount: 0, lastEvent: 'none', activeOrders: [] },
-};
-
-/* ---------- Pub/Sub mode ---------- */
-MBV.redis.pubsub = {
-    subs: [
-        { id: 'rsub1', name: 'Sub 1', icon: '\uD83D\uDCE5', channel: 'notifications', connected: true, received: 0 },
-        { id: 'rsub2', name: 'Sub 2', icon: '\uD83D\uDCE5', channel: 'chat:room1', connected: true, received: 0 },
-        { id: 'rsub3', name: 'Sub 3', icon: '\uD83D\uDCE5', channel: 'alerts', connected: true, received: 0 },
-        { id: 'rsub4', name: 'Sub 4', icon: '\uD83D\uDCE5', channel: 'events:created', connected: true, received: 0 },
-    ],
-
-    init() {
-        this.subs.forEach(s => { s.connected = true; s.received = 0; });
-        const channels = MBV.redis.state.channels;
-
-        // Producers
-        let prodHtml = '';
-        ['rpub1', 'rpub2', 'rpub3'].forEach((pId, i) => {
-            prodHtml += `
-            <div class="card" id="card-${pId}">
-                <span class="port port-right" id="port-${pId}"></span>
-                <div class="card-header">
-                    <span class="card-icon">\uD83D\uDCE4</span>
-                    <span class="card-name">Publisher ${i+1}</span>
-                </div>
-                <div class="routing-selector">
-                    <select id="chan-${pId}">
-                        ${channels.map(c => `<option value="${c}">${c}</option>`).join('')}
-                    </select>
-                </div>
-                <button class="card-send-btn" id="send-${pId}">PUBLISH</button>
-                <div class="card-stats">${MBV.t('kafka.ui.sent')}: <span id="sent-${pId}">0</span></div>
-            </div>`;
-        });
-        document.getElementById('producers-col').innerHTML = prodHtml;
-
-        // Channels in broker
-        let brokerHtml = '';
-        channels.forEach(ch => {
-            const subsCount = this.subs.filter(s => s.channel === ch && s.connected).length;
-            brokerHtml += `
-            <div class="channel-row" id="channel-${ch.replace(/[^a-z0-9]/gi,'_')}">
-                <span class="port port-left" id="ch-${ch.replace(/[^a-z0-9]/gi,'_')}-port-l"></span>
-                <span class="channel-name">${ch}</span>
-                <span class="channel-subs-count" id="chcount-${ch.replace(/[^a-z0-9]/gi,'_')}">${subsCount} ${MBV.t('redis.ui.subs')}</span>
-                <span class="port port-right" id="ch-${ch.replace(/[^a-z0-9]/gi,'_')}-port-r"></span>
-            </div>`;
-        });
-        document.getElementById('broker-body').innerHTML = brokerHtml;
-
-        // Subscribers
-        let consumersHtml = '';
-        this.subs.forEach(s => {
-            consumersHtml += `
-            <div class="card ${s.connected ? '' : 'disconnected'}" id="card-${s.id}">
-                <span class="port port-left" id="port-${s.id}"></span>
-                <div class="card-header">
-                    <span class="card-icon">${s.icon}</span>
-                    <span class="card-name">${s.name}</span>
-                    <button class="toggle-connect-btn ${s.connected ? '' : 'disconnected'}" id="toggle-${s.id}">${s.connected ? MBV.t('ui.btn.disconnect') : MBV.t('ui.btn.connect')}</button>
-                </div>
-                <div class="card-meta">SUBSCRIBE <span class="key-label">${s.channel}</span></div>
-                <div class="card-stats">Received: <span id="count-${s.id}">0</span></div>
-                <div class="card-badges" id="badges-${s.id}"></div>
-            </div>`;
-        });
-        document.getElementById('consumers-col').innerHTML = consumersHtml;
-        document.getElementById('extra-panels').innerHTML = '';
-
-        // Connect/Disconnect
-        this.subs.forEach(s => {
-            document.getElementById('toggle-' + s.id).onclick = () => {
-                s.connected = !s.connected;
-                const card = document.getElementById('card-' + s.id);
-                const btn = document.getElementById('toggle-' + s.id);
-                card.classList.toggle('disconnected', !s.connected);
-                btn.classList.toggle('disconnected', !s.connected);
-                btn.textContent = s.connected ? MBV.t('ui.btn.disconnect') : MBV.t('ui.btn.connect');
-                this._updateChannelCounts();
-            };
-        });
-
-        // Send buttons
-        ['rpub1', 'rpub2', 'rpub3'].forEach(pId => {
-            document.getElementById('send-' + pId).onclick = () => this.send(pId);
-        });
-    },
-
-    _updateChannelCounts() {
-        MBV.redis.state.channels.forEach(ch => {
-            const subsCount = this.subs.filter(s => s.channel === ch && s.connected).length;
-            const el = document.getElementById('chcount-' + ch.replace(/[^a-z0-9]/gi, '_'));
-            if (el) el.textContent = subsCount + ' ' + MBV.t('redis.ui.subs');
-        });
-    },
-
-    async send(prodId) {
-        const isError = MBV.state.simulateError;
-        if (isError) MBV.state.simulateError = false;
-
-        const channel = document.getElementById('chan-' + prodId).value;
-        const chKey = channel.replace(/[^a-z0-9]/gi, '_');
-        const id = MBV.nextMsgId();
-        MBV.state.sent++;
-        const sentEl = document.getElementById('sent-' + prodId);
-        sentEl.textContent = parseInt(sentEl.textContent) + 1;
-        MBV.log('SEND', MBV.t('redis.log.publish', { id: id, channel: channel }));
-        MBV.updateStats();
-
-        const prodPort = document.getElementById('port-' + prodId);
-        const chPortL = document.getElementById('ch-' + chKey + '-port-l');
-        await MBV.animateDot(prodPort, chPortL, { label: channel, duration: 300 });
-
-        const chNode = document.getElementById('channel-' + chKey);
-        if (chNode) await MBV.animateInsideQueue(chNode, { label: `#${id}`, duration: 500 });
-
-        const activeSubs = this.subs.filter(s => s.channel === channel && s.connected);
-
-        if (activeSubs.length === 0) {
-            MBV.log('ERROR', MBV.t('redis.log.no_subs', { id: id, channel: channel }));
-            return;
+    class PubSub {
+        /* subs: [{ id, name, mode: 'subscribe' | 'psubscribe', pattern }] */
+        constructor(subs) {
+            this.subs = subs.map(s => ({ ...s, connected: true }));
+            this.channels = [];
         }
 
-        MBV.state.queued++;
-        MBV.updateStats();
+        channelsHtml() {
+            return CHANNELS.map(name => this.channelHtml(name)).join('');
+        }
 
-        const failIdx = isError && activeSubs.length > 0 ? Math.floor(Math.random() * activeSubs.length) : -1;
+        channelHtml(name) {
+            const n = this.channels.push(name) - 1;
+            return `
+            <div class="channel-row" id="channel-${n}">
+                <span class="port port-left" id="channel-${n}-port-l"></span>
+                <span class="channel-name">${MBV.esc(name)}</span>
+                <span class="channel-subs-count" id="channel-${n}-subs"></span>
+                <span class="port port-right" id="channel-${n}-port-r"></span>
+            </div>`;
+        }
 
-        const deliver = async () => {
-            MBV.state.queued--;
-            MBV.updateStats();
-            const chPortR = document.getElementById('ch-' + chKey + '-port-r');
-            if (!chPortR) return;
-            const promises = activeSubs.map(async (s, si) => {
-                const consPort = document.getElementById('port-' + s.id);
-                if (!consPort) return;
-                await MBV.animateDot(chPortR, consPort, { label: `#${id}`, duration: 350 });
-                if (si === failIdx) {
-                    const card = document.getElementById('card-' + s.id);
-                    MBV.flashCard(card, 'red');
-                    MBV.addBadge(card, `CRASH #${id}`, 'nack');
-                    MBV.log('ERROR', MBV.t('redis.log.crash', { id: id, worker: s.name }));
-                    MBV.updateStats();
-                } else {
-                    s.received++;
-                    MBV.state.delivered++;
-                    const countEl = document.getElementById('count-' + s.id);
-                    if (countEl) countEl.textContent = s.received;
-                    MBV.log('RECV', MBV.t('redis.log.recv', { id: id, worker: s.name, channel: channel }));
-                    MBV.updateStats();
-                }
+        /* A channel exists as soon as someone publishes to it */
+        rowOf(name) {
+            if (!this.channels.includes(name)) {
+                MBV.el('broker-body').insertAdjacentHTML('beforeend', this.channelHtml(name));
+                this.renderCounts();
+            }
+            return 'channel-' + this.channels.indexOf(name);
+        }
+
+        listenersOf(channel) {
+            return this.subs.filter(s => s.connected && (s.mode === 'psubscribe' ? MBV.matchGlob(s.pattern, channel) : s.pattern === channel));
+        }
+
+        renderCounts() {
+            this.channels.forEach((name, n) => MBV.setText(`channel-${n}-subs`, t('redis.ui.subs', { count: this.listenersOf(name).length })));
+        }
+
+        bind() {
+            this.subs.forEach(s => MBV.onToggle(s.id, connected => {
+                s.connected = connected;
+                this.renderCounts();
+            }));
+            this.renderCounts();
+        }
+
+        async publish(producerId, channel) {
+            const fail = MBV.takeError();
+            const id = MBV.countSent(producerId);
+            MBV.log('SEND', t('redis.log.publish', { id, channel }));
+            const row = this.rowOf(channel);
+            await MBV.animateDot('port-' + producerId, row + '-port-l', { label: channel, duration: 300 });
+            await MBV.animateInside(row, { label: '#' + id, duration: 300 });
+
+            const listeners = this.listenersOf(channel);
+            this.subs.filter(s => s.connected && !listeners.includes(s)).forEach(s => MBV.pulse('card-' + s.id, 'dimmed', 600));
+            listeners.filter(s => s.mode === 'psubscribe').forEach(s => {
+                MBV.pulse('pattern-tag-' + s.id, 'matched', 1000);
+                MBV.log('PMATCH', t('redis.log.pmatch', { channel, pattern: s.pattern, worker: s.name }));
             });
-            await Promise.all(promises);
-        };
+            if (!listeners.length) return MBV.log('ERROR', t('redis.log.no_subs', { id, channel }));
+            MBV.log('ROUTE', t('redis.log.publish_reply', { id, count: listeners.length }));
 
-        if (MBV.state.paused) {
-            MBV.enqueueDelivery(deliver);
-        } else {
-            await deliver();
+            const failing = fail && MBV.pickRandom(listeners);
+            MBV.addQueued(listeners.length);
+            await MBV.whenRunning();
+            MBV.addQueued(-listeners.length);
+            listeners.forEach(s => this.deliver(s, id, channel, row, s === failing));
+        }
+
+        async deliver(sub, id, channel, row, fail) {
+            if (sub.connected) await MBV.animateDot(row + '-port-r', 'port-' + sub.id, { label: '#' + id, duration: 350 });
+            if (!sub.connected) return MBV.log('ERROR', t('redis.log.missed', { id, worker: sub.name }));
+            if (fail) {
+                MBV.showFailure(sub.id, `CRASH #${id}`);
+                return MBV.log('ERROR', t('redis.log.crash', { id, worker: sub.name }));
+            }
+            MBV.countDelivered(sub.id);
+            MBV.log('RECV', t('redis.log.recv', { id, worker: sub.name, channel }));
         }
     }
-};
 
-/* ---------- Pattern Pub/Sub (PSUBSCRIBE) ---------- */
-MBV.redis.pattern = {
-    subs: [
-        { id: 'psub1', name: 'Sub 1', icon: '\uD83D\uDCE5', mode: 'subscribe', pattern: 'notifications', connected: true, received: 0 },
-        { id: 'psub2', name: 'Sub 2', icon: '\uD83D\uDCE5', mode: 'psubscribe', pattern: 'chat:*', connected: true, received: 0 },
-        { id: 'psub3', name: 'Sub 3', icon: '\uD83D\uDCE5', mode: 'psubscribe', pattern: 'events:*', connected: true, received: 0 },
-        { id: 'psub4', name: 'Sub 4', icon: '\uD83D\uDCE5', mode: 'psubscribe', pattern: '*', connected: true, received: 0 },
-    ],
+    /* ===== Stream: an append-only log with generated ids ===== */
 
-    init() {
-        this.subs.forEach(s => { s.connected = true; s.received = 0; });
-        const channels = MBV.redis.state.channels;
-
-        // Producers
-        let prodHtml = '';
-        ['rppub1', 'rppub2'].forEach((pId, i) => {
-            prodHtml += `
-            <div class="card" id="card-${pId}">
-                <span class="port port-right" id="port-${pId}"></span>
-                <div class="card-header">
-                    <span class="card-icon">\uD83D\uDCE4</span>
-                    <span class="card-name">Publisher ${i+1}</span>
-                </div>
-                <div class="routing-selector">
-                    <input type="text" id="chan-${pId}" placeholder="channel name" value="${channels[i]}">
-                    <div class="quick-keys">
-                        ${channels.map(c => `<button class="quick-key-btn" data-key="${c}" data-prod="${pId}">${c}</button>`).join('')}
-                    </div>
-                </div>
-                <button class="card-send-btn" id="send-${pId}">PUBLISH</button>
-                <div class="card-stats">${MBV.t('kafka.ui.sent')}: <span id="sent-${pId}">0</span></div>
-            </div>`;
-        });
-        document.getElementById('producers-col').innerHTML = prodHtml;
-
-        // Channels
-        let brokerHtml = '';
-        channels.forEach(ch => {
-            brokerHtml += `
-            <div class="channel-row" id="channel-${ch.replace(/[^a-z0-9]/gi,'_')}">
-                <span class="port port-left" id="ch-${ch.replace(/[^a-z0-9]/gi,'_')}-port-l"></span>
-                <span class="channel-name">${ch}</span>
-                <span class="port port-right" id="ch-${ch.replace(/[^a-z0-9]/gi,'_')}-port-r"></span>
-            </div>`;
-        });
-        document.getElementById('broker-body').innerHTML = brokerHtml;
-
-        // Subscribers with pattern editing
-        let consumersHtml = '';
-        this.subs.forEach(s => {
-            consumersHtml += `
-            <div class="card ${s.connected ? '' : 'disconnected'}" id="card-${s.id}">
-                <span class="port port-left" id="port-${s.id}"></span>
-                <div class="card-header">
-                    <span class="card-icon">${s.icon}</span>
-                    <span class="card-name">${s.name}</span>
-                    <button class="toggle-connect-btn ${s.connected ? '' : 'disconnected'}" id="toggle-${s.id}">${s.connected ? MBV.t('ui.btn.disconnect') : MBV.t('ui.btn.connect')}</button>
-                </div>
-                <div class="mode-switch" style="margin-bottom:4px">
-                    <button class="mode-switch-btn ${s.mode === 'subscribe' ? 'active' : ''}" data-sub="${s.id}" data-mode="subscribe">SUBSCRIBE</button>
-                    <button class="mode-switch-btn ${s.mode === 'psubscribe' ? 'active' : ''}" data-sub="${s.id}" data-mode="psubscribe">PSUBSCRIBE</button>
-                </div>
-                <div class="card-subs">
-                    <span class="sub-tag" id="pattern-tag-${s.id}">${s.pattern}</span>
-                </div>
-                <input type="text" id="pattern-input-${s.id}" value="${s.pattern}" style="width:100%;padding:3px;font-size:10px;font-family:monospace;border:1px solid var(--mbv-border);border-radius:3px;margin-top:2px;">
-                <div class="quick-keys" style="margin-top:2px">
-                    ${['chat:*', 'events:*:created', 'alerts:?', '*'].map(p => `<button class="quick-key-btn" data-key="${p}" data-sub="${s.id}">${p}</button>`).join('')}
-                </div>
-                <div class="card-stats">Received: <span id="count-${s.id}">0</span></div>
-                <div class="card-badges" id="badges-${s.id}"></div>
-            </div>`;
-        });
-        document.getElementById('consumers-col').innerHTML = consumersHtml;
-        document.getElementById('extra-panels').innerHTML = '';
-
-        // Pattern input change
-        this.subs.forEach(s => {
-            document.getElementById('pattern-input-' + s.id).onchange = (e) => {
-                s.pattern = e.target.value;
-                document.getElementById('pattern-tag-' + s.id).textContent = s.pattern;
-            };
-        });
-
-        // Quick pattern buttons
-        document.querySelectorAll('.quick-key-btn[data-sub]').forEach(btn => {
-            btn.onclick = () => {
-                const sId = btn.dataset.sub;
-                if (btn.dataset.key) {
-                    const sub = this.subs.find(s => s.id === sId);
-                    if (sub) {
-                        sub.pattern = btn.dataset.key;
-                        const input = document.getElementById('pattern-input-' + sId);
-                        if (input) input.value = sub.pattern;
-                        document.getElementById('pattern-tag-' + sId).textContent = sub.pattern;
-                    }
-                }
-            };
-        });
-
-        // Mode switch
-        document.querySelectorAll('.mode-switch-btn[data-mode]').forEach(btn => {
-            btn.onclick = () => {
-                const sId = btn.dataset.sub;
-                const sub = this.subs.find(s => s.id === sId);
-                if (sub) sub.mode = btn.dataset.mode;
-                document.querySelectorAll(`.mode-switch-btn[data-sub="${sId}"]`).forEach(b => b.classList.remove('active'));
-                btn.classList.add('active');
-            };
-        });
-
-        // Connect/Disconnect
-        this.subs.forEach(s => {
-            document.getElementById('toggle-' + s.id).onclick = () => {
-                s.connected = !s.connected;
-                const card = document.getElementById('card-' + s.id);
-                const btn = document.getElementById('toggle-' + s.id);
-                card.classList.toggle('disconnected', !s.connected);
-                btn.classList.toggle('disconnected', !s.connected);
-                btn.textContent = s.connected ? MBV.t('ui.btn.disconnect') : MBV.t('ui.btn.connect');
-            };
-        });
-
-        // Quick channel buttons for producers (only buttons with data-prod and without data-sub)
-        document.querySelectorAll('.quick-key-btn[data-prod]:not([data-sub])').forEach(btn => {
-            btn.onclick = () => {
-                const input = document.getElementById('chan-' + btn.dataset.prod);
-                if (input) input.value = btn.dataset.key;
-            };
-        });
-
-        ['rppub1', 'rppub2'].forEach(pId => {
-            document.getElementById('send-' + pId).onclick = () => this.send(pId);
-        });
-    },
-
-    async send(prodId) {
-        const isError = MBV.state.simulateError;
-        if (isError) MBV.state.simulateError = false;
-
-        const channel = document.getElementById('chan-' + prodId).value.trim();
-        if (!channel) return;
-        const id = MBV.nextMsgId();
-        MBV.state.sent++;
-        const sentEl = document.getElementById('sent-' + prodId);
-        sentEl.textContent = parseInt(sentEl.textContent) + 1;
-        MBV.log('SEND', MBV.t('redis.log.publish', { id: id, channel: channel }));
-        MBV.updateStats();
-
-        const prodPort = document.getElementById('port-' + prodId);
-        let chKey = channel.replace(/[^a-z0-9]/gi, '_');
-        let chEl = document.getElementById('ch-' + chKey + '-port-l');
-        if (!chEl) {
-            chEl = document.getElementById('broker-body');
-        }
-        await MBV.animateDot(prodPort, chEl, { label: channel, duration: 300 });
-
-        const chNode = document.getElementById('channel-' + chKey);
-        if (chNode) await MBV.animateInsideQueue(chNode, { label: `#${id}`, duration: 500 });
-
-        // Match subscribers
-        const matched = this.subs.filter(s => {
-            if (!s.connected) return false;
-            if (s.mode === 'subscribe') return s.pattern === channel;
-            return MBV.matchGlob(s.pattern, channel);
-        });
-
-        const unmatched = this.subs.filter(s => s.connected && !matched.includes(s));
-
-        unmatched.forEach(s => {
-            const card = document.getElementById('card-' + s.id);
-            if (card) { card.style.opacity = '0.4'; setTimeout(() => { card.style.opacity = '1'; }, 600); }
-        });
-
-        // Highlight matched tags immediately
-        matched.forEach(s => {
-            const tag = document.getElementById('pattern-tag-' + s.id);
-            if (tag) {
-                tag.classList.add('matched');
-                setTimeout(() => tag.classList.remove('matched'), 1000);
-            }
-            if (s.mode === 'psubscribe') {
-                MBV.log('PMATCH', MBV.t('redis.log.pmatch', { channel: channel, pattern: s.pattern, worker: s.name }));
-            }
-        });
-
-        if (matched.length === 0) {
-            MBV.log('ERROR', MBV.t('redis.log.no_subs', { id: id, channel: channel }));
-            return;
+    class Stream {
+        constructor() {
+            this.entries = [];
+            this.lastMs = 0;
+            this.sequence = 0;
         }
 
-        const failIdx = isError && matched.length > 0 ? Math.floor(Math.random() * matched.length) : -1;
+        /* <ms>-<seq>: the sequence grows only when two entries share a millisecond */
+        add(entry) {
+            const ms = Math.max(Date.now(), this.lastMs);
+            this.sequence = ms === this.lastMs ? this.sequence + 1 : 0;
+            this.lastMs = ms;
+            const added = { ...entry, id: `${ms}-${this.sequence}` };
+            this.entries.push(added);
+            return added;
+        }
 
-        MBV.state.queued++;
-        MBV.updateStats();
+        anchor(entry) {
+            return MBV.el('entry-' + entry.id) || 'stream-log';
+        }
 
-        const deliver = async () => {
-            MBV.state.queued--;
-            MBV.updateStats();
-            let chPortR = document.getElementById('ch-' + chKey + '-port-r') || document.getElementById('broker-body');
+        html() {
+            return '<div class="topic-title">Stream: events</div><div class="stream-log" id="stream-log"></div>';
+        }
 
-            const promises = matched.map(async (s, si) => {
-                const consPort = document.getElementById('port-' + s.id);
-                if (!consPort || !chPortR) return;
-                await MBV.animateDot(chPortR, consPort, { label: `#${id}`, duration: 350 });
-                if (si === failIdx) {
-                    const card = document.getElementById('card-' + s.id);
-                    MBV.flashCard(card, 'red');
-                    MBV.addBadge(card, `CRASH #${id}`, 'nack');
-                    MBV.log('ERROR', MBV.t('redis.log.crash', { id: id, worker: s.name }));
-                    MBV.updateStats();
-                    return;
+        /* isPending(entry) marks what is still waiting for an XACK */
+        render(isPending = () => false) {
+            const log = MBV.el('stream-log');
+            const known = new Set(this.entries.slice(-VISIBLE_ENTRIES).map(e => 'entry-' + e.id));
+            Array.from(log.children).forEach(node => { if (!known.has(node.id)) node.remove(); });
+            this.entries.slice(-VISIBLE_ENTRIES).forEach(entry => {
+                let node = MBV.el('entry-' + entry.id);
+                if (!node) {
+                    log.insertAdjacentHTML('beforeend', `
+                        <div class="stream-entry" id="entry-${entry.id}">
+                            <div class="stream-entry-id">${entry.id}</div>
+                            <div class="stream-entry-data">${entry.data}</div>
+                        </div>`);
+                    node = log.lastElementChild;
                 }
-                s.received++;
-                MBV.state.delivered++;
-                const countEl = document.getElementById('count-' + s.id);
-                if (countEl) countEl.textContent = s.received;
-                MBV.log('RECV', MBV.t('redis.log.recv', { id: id, worker: s.name, channel: channel }));
-                MBV.updateStats();
+                node.classList.toggle('pending', isPending(entry));
             });
-            await Promise.all(promises);
-        };
-
-        if (MBV.state.paused) {
-            MBV.enqueueDelivery(deliver);
-        } else {
-            await deliver();
         }
     }
-};
 
-/* ---------- Streams mode ---------- */
-MBV.redis.streams = {
-    groups: [
-        { id: 'sg-a', name: 'Group A', color: '#DC382D', consumers: ['sga-c1', 'sga-c2'], offsets: {}, pending: {} },
-        { id: 'sg-b', name: 'Group B', color: '#8b5cf6', consumers: ['sgb-c1'], offsets: {}, pending: {} },
-    ],
-    rrIndex: {},
+    /* ===== Stream consumer group: a shared position plus a PEL for every consumer ===== */
 
-    init() {
-        MBV.redis.state.streamEntries = [];
-        MBV.redis.state.streamNextId = 1;
-        this.groups.forEach(g => {
-            g.offsets = { 0: 0 };
-            g.pending = {};
-            g.consumers.forEach(c => { g.pending[c] = []; });
-        });
-        this.rrIndex = {};
-        this.groups.forEach(g => { this.rrIndex[g.id] = 0; });
+    class StreamGroup {
+        constructor(stream, { id, name, color, members, onChange }) {
+            Object.assign(this, { stream, id, name, color, onChange });
+            this.members = members.map(m => ({ id: m, reading: null, pending: [] }));
+            this.next = 0;
+            this.turn = 0;
+            MBV.onResume(() => this.wake());
+        }
 
-        // Producer
-        document.getElementById('producers-col').innerHTML = `
-        <div class="card" id="card-stream-prod">
-            <span class="port port-right" id="port-stream-prod"></span>
-            <div class="card-header">
-                <span class="card-icon">\uD83D\uDCE4</span>
-                <span class="card-name">Producer (XADD)</span>
-            </div>
-            <button class="card-send-btn" id="send-stream-prod">XADD</button>
-            <div class="card-stats">Sent: <span id="sent-stream-prod">0</span></div>
-        </div>`;
+        get unread() { return this.stream.entries.length - this.next; }
 
-        this._renderStream();
+        isPending(entry) { return this.members.some(m => m.pending.includes(entry)); }
 
-        // Consumer groups
-        let consumersHtml = '';
-        this.groups.forEach(g => {
-            consumersHtml += `<div class="consumer-group" style="border-color:${g.color}">
-                <div class="consumer-group-header">
-                    <span>${g.name}</span>
-                    <button class="replay-btn" data-group="${g.id}">XREAD from 0</button>
-                </div>`;
-            g.consumers.forEach(cId => {
-                consumersHtml += `
-                <div class="card" id="card-${cId}">
-                    <span class="port port-left" id="port-${cId}"></span>
-                    <div class="card-header">
-                        <span class="card-icon">\uD83D\uDCE5</span>
-                        <span class="card-name">${cId}</span>
-                    </div>
-                    <div class="card-stats">Received: <span id="count-${cId}">0</span> | Pending: <span id="pending-${cId}">0</span></div>
-                    <button class="xack-btn" id="xack-${cId}" data-consumer="${cId}">XACK</button>
-                </div>`;
-            });
-            consumersHtml += '</div>';
-        });
-        document.getElementById('consumers-col').innerHTML = consumersHtml;
-        document.getElementById('extra-panels').innerHTML = '';
+        /* What XACK can confirm: delivered and no longer being processed */
+        ackable(member) { return member.pending.filter(e => e !== member.reading); }
 
-        // Events
-        document.getElementById('send-stream-prod').onclick = () => this.send();
+        wake() {
+            while (!MBV.state.paused && this.unread) {
+                const inTurn = this.members.map((_, i) => this.members[(this.turn + i) % this.members.length]);
+                const member = inTurn.find(m => !m.reading);
+                if (!member) return;
+                this.turn = this.members.indexOf(member) + 1;
+                this.read(member, this.stream.entries[this.next++]);
+            }
+        }
 
-        document.querySelectorAll('.xack-btn').forEach(btn => {
-            btn.onclick = () => this.xack(btn.dataset.consumer);
-        });
+        async read(member, entry) {
+            /* Redis files the entry in the PEL as it hands it over, taking it from a previous owner if there was one */
+            member.reading = entry;
+            this.members.forEach(m => { m.pending = m.pending.filter(e => e !== entry); });
+            member.pending.push(entry);
+            this.onChange();
 
-        document.querySelectorAll('.replay-btn').forEach(btn => {
-            btn.onclick = () => this.replay(btn.dataset.group);
-        });
-    },
+            const where = { group: this.name, consumer: member.id, entryId: entry.id };
+            const fly = () => MBV.animateDot(this.stream.anchor(entry), 'port-' + member.id, { label: entry.id, color: this.color });
+            await fly();
+            if (entry.failFor === this.id) {
+                entry.failFor = null;
+                MBV.showFailure(member.id, 'FAIL');
+                MBV.log('ERROR', t('redis.log.xread_fail', where));
+                await MBV.sleep(1200);
+                MBV.log('SEEK', t('redis.log.xread_pel', where));
+                await fly();
+            }
+            MBV.countDelivered(member.id);
+            MBV.log('RECV', t('redis.log.xread_recv', where));
+            member.reading = null;
+            this.onChange();
+            this.wake();
+        }
 
-    _renderStream() {
-        const entries = MBV.redis.state.streamEntries;
-        const visible = entries.slice(-10);
-        let html = '<div class="stream-log" id="stream-log">';
-        visible.forEach(e => {
-            const pendingClass = e.pending ? 'pending' : '';
-            html += `<div class="stream-entry ${pendingClass}" id="se-${e.id}">
-                <div class="stream-entry-id">${e.id}</div>
-                <div class="stream-entry-data">${e.data}</div>
-            </div>`;
-        });
-        html += '</div>';
-        document.getElementById('broker-body').innerHTML = `
-            <div style="margin-bottom:6px;font-size:13px;font-weight:700;color:var(--mbv-accent)">Stream: events</div>
-            ${html}`;
-    },
+        ack(member) {
+            const [entry] = this.ackable(member);
+            member.pending = member.pending.filter(e => e !== entry);
+            MBV.log('ACK', t('redis.log.xack', { group: this.name, consumer: member.id, entryId: entry.id }));
+            this.onChange();
+        }
 
-    async send() {
-        const isError = MBV.state.simulateError;
-        if (isError) MBV.state.simulateError = false;
+        reset() {
+            this.next = 0;
+            MBV.log('SEEK', t('redis.log.setid', { group: this.name }));
+            this.onChange();
+            this.wake();
+        }
+    }
 
-        const id = MBV.nextMsgId();
-        const streamId = MBV.redis.state.streamNextId++;
-        const entryId = `${Date.now()}-${streamId}`.slice(-12);
+    /* ===== Orders: the same function builds the write model and the projection ===== */
 
-        MBV.state.sent++;
-        const sentEl = document.getElementById('sent-stream-prod');
-        sentEl.textContent = parseInt(sentEl.textContent) + 1;
-        MBV.log('SEND', MBV.t('redis.log.xadd', { entryId: entryId, id: id }));
-        MBV.updateStats();
+    const ORDER_EVENTS = {
+        /* event: the statuses an order may be in for the event to be allowed */
+        'order.created': null,
+        'order.paid': ['created'],
+        'order.shipped': ['paid'],
+        'order.cancelled': ['created', 'paid'],
+    };
 
-        const entry = { id: entryId, data: `msg#${id}`, msgId: id, pending: true, seqIdx: streamId - 1 };
-        MBV.redis.state.streamEntries.push(entry);
+    function applyEvent(orders, { type, orderId, amount }) {
+        if (type === 'order.created') orders.set(orderId, { amount, status: 'created' });
+        else if (orders.has(orderId)) orders.get(orderId).status = type.split('.')[1];
+    }
 
-        const prodPort = document.getElementById('port-stream-prod');
-        const brokerBody = document.getElementById('broker-body');
-        await MBV.animateDot(prodPort, brokerBody, { label: entryId, duration: 350 });
+    MBV.redis = {
+        modes: ['pubsub', 'pattern', 'streams', 'eventsourcing'],
 
-        this._renderStream();
+        /* ---------- Pub/Sub ---------- */
+        pubsub: {
+            init() {
+                const bus = new PubSub(CHANNELS.map((channel, i) => ({ id: 'rsub' + (i + 1), name: 'Sub ' + (i + 1), mode: 'subscribe', pattern: channel })));
+                const producers = [1, 2, 3].map(n => ({
+                    id: 'rpub' + n,
+                    name: 'Publisher ' + n,
+                    button: 'PUBLISH',
+                    body: `<div class="routing-selector"><select id="chan-rpub${n}" aria-label="channel">
+                        ${CHANNELS.map((c, i) => `<option ${i === n - 1 ? 'selected' : ''}>${c}</option>`).join('')}
+                    </select></div>`,
+                }));
+                MBV.renderLayout({
+                    producers: producers.map(MBV.producerCard).join(''),
+                    broker: bus.channelsHtml(),
+                    consumers: bus.subs.map(s => MBV.consumerCard({
+                        id: s.id, name: s.name, toggle: true,
+                        body: `<div class="card-meta">SUBSCRIBE <span class="key-label">${s.pattern}</span></div>`,
+                    })).join(''),
+                });
+                bus.bind();
+                producers.forEach(({ id }) => MBV.onSend(id, () => bus.publish(id, MBV.el('chan-' + id).value)));
+            },
+        },
 
-        MBV.state.queued++;
-        MBV.updateStats();
+        /* ---------- Pattern Pub/Sub ---------- */
+        pattern: {
+            quickPatterns: ['chat:*', 'events:*', 'alert?', '[ac]*', '*'],
 
-        // Pre-calculate consumer assignments
-        const assignments = this.groups.map(g => {
-            const consIdx = this.rrIndex[g.id] % g.consumers.length;
-            this.rrIndex[g.id]++;
-            return { group: g, cId: g.consumers[consIdx] };
-        });
+            init() {
+                const bus = new PubSub([
+                    { id: 'psub1', name: 'Sub 1', mode: 'subscribe', pattern: 'notifications' },
+                    { id: 'psub2', name: 'Sub 2', mode: 'psubscribe', pattern: 'chat:*' },
+                    { id: 'psub3', name: 'Sub 3', mode: 'psubscribe', pattern: 'events:*' },
+                    { id: 'psub4', name: 'Sub 4', mode: 'psubscribe', pattern: '*' },
+                ]);
+                const producers = ['notifications', 'chat:room1'].map((channel, i) => ({
+                    id: 'rppub' + (i + 1),
+                    name: 'Publisher ' + (i + 1),
+                    button: 'PUBLISH',
+                    body: `<div class="routing-selector">
+                        <input type="text" id="chan-rppub${i + 1}" aria-label="channel" placeholder="channel" value="${channel}">
+                        ${MBV.quickKeys('chan-rppub' + (i + 1), CHANNELS)}
+                    </div>`,
+                }));
+                MBV.renderLayout({
+                    producers: producers.map(MBV.producerCard).join(''),
+                    broker: bus.channelsHtml(),
+                    consumers: bus.subs.map(s => MBV.consumerCard({
+                        id: s.id, name: s.name, toggle: true,
+                        body: `
+                        <div class="mode-switch" id="sub-mode-${s.id}">
+                            ${['subscribe', 'psubscribe'].map(m => `<button class="mode-switch-btn ${m === s.mode ? 'active' : ''}" data-value="${m}">${m.toUpperCase()}</button>`).join('')}
+                        </div>
+                        <div class="card-subs"><span class="sub-tag" id="pattern-tag-${s.id}">${s.pattern}</span></div>
+                        <div class="routing-selector">
+                            <input type="text" id="pattern-${s.id}" aria-label="pattern" value="${s.pattern}">
+                            ${MBV.quickKeys('pattern-' + s.id, this.quickPatterns)}
+                        </div>`,
+                    })).join(''),
+                });
+                bus.bind();
+                MBV.bindQuickKeys();
+                bus.subs.forEach(s => {
+                    const buttons = MBV.el('sub-mode-' + s.id).querySelectorAll('button');
+                    buttons.forEach(btn => {
+                        btn.onclick = () => {
+                            s.mode = btn.dataset.value;
+                            buttons.forEach(b => b.classList.toggle('active', b === btn));
+                            bus.renderCounts();
+                        };
+                    });
+                    MBV.el('pattern-' + s.id).oninput = event => {
+                        s.pattern = event.target.value;
+                        MBV.setText('pattern-tag-' + s.id, s.pattern);
+                        bus.renderCounts();
+                    };
+                });
+                producers.forEach(({ id }) => MBV.onSend(id, () => {
+                    const channel = MBV.el('chan-' + id).value.trim();
+                    if (channel) bus.publish(id, channel);
+                }));
+            },
+        },
 
-        const failAssignIdx = isError && assignments.length > 0 ? Math.floor(Math.random() * assignments.length) : -1;
+        /* ---------- Streams ---------- */
+        streams: {
+            init() {
+                const stream = new Stream();
+                const refresh = () => {
+                    stream.render(entry => groups.some(g => g.isPending(entry)));
+                    MBV.setQueued(groups.reduce((sum, g) => sum + g.unread, 0));
+                    groups.forEach(g => g.members.forEach(m => {
+                        MBV.setText('pending-' + m.id, m.pending.length);
+                        MBV.el('xack-' + m.id).disabled = !g.ackable(m).length;
+                    }));
+                };
+                const groups = [
+                    new StreamGroup(stream, { id: 'sg-a', name: 'Group A', color: 'var(--mbv-accent)', members: ['sga-c1', 'sga-c2'], onChange: refresh }),
+                    new StreamGroup(stream, { id: 'sg-b', name: 'Group B', color: 'var(--mbv-group-b)', members: ['sgb-c1'], onChange: refresh }),
+                ];
+                MBV.renderLayout({
+                    producers: MBV.producerCard({ id: 'stream-prod', name: 'Producer', button: 'XADD' }),
+                    broker: stream.html(),
+                    consumers: groups.map(g => `
+                        <div class="consumer-group" style="border-color:${g.color}">
+                            <div class="consumer-group-header" style="color:${g.color}">
+                                <span>${g.name}</span>
+                                <button class="replay-btn" id="setid-${g.id}" title="${t('redis.ui.setid')}">XGROUP SETID 0</button>
+                            </div>
+                            ${g.members.map(m => MBV.consumerCard({
+                                id: m.id, name: m.id,
+                                stats: [['ui.card.received', 'count-' + m.id], ['ui.card.pending', 'pending-' + m.id]],
+                                footer: `<button class="xack-btn" id="xack-${m.id}" disabled>XACK</button>`,
+                            })).join('')}
+                        </div>`).join(''),
+                });
+                groups.forEach(g => {
+                    MBV.el('setid-' + g.id).onclick = () => g.reset();
+                    g.members.forEach(m => { MBV.el('xack-' + m.id).onclick = () => g.ack(m); });
+                });
+                MBV.onSend('stream-prod', async () => {
+                    const failFor = MBV.takeError() && MBV.pickRandom(groups).id;
+                    const id = MBV.countSent('stream-prod');
+                    MBV.log('SEND', t('redis.log.xadd', { id }));
+                    await MBV.animateDot('port-stream-prod', 'stream-log', { label: '#' + id, duration: 350 });
+                    const entry = stream.add({ data: 'msg #' + id, failFor });
+                    MBV.log('ROUTE', t('redis.log.xadd_reply', { id, entryId: entry.id }));
+                    refresh();
+                    groups.forEach(g => g.wake());
+                });
+            },
+        },
 
-        const deliver = async () => {
-            MBV.state.queued--;
-            MBV.updateStats();
-            const bBody = document.getElementById('broker-body');
-            for (let ai = 0; ai < assignments.length; ai++) {
-                const { group: g, cId } = assignments[ai];
-                const consPort = document.getElementById('port-' + cId);
-                if (!consPort || !bBody) continue;
+        /* ---------- Event Sourcing ---------- */
+        eventsourcing: {
+            init() {
+                Object.assign(this, {
+                    stream: new Stream(),
+                    writeModel: new Map(),     // what the producer decides on: every event it has accepted
+                    projection: new Map(),     // what the reader has built from the stream
+                    lastEvent: '\u2014',
+                    lastOrder: 0,
+                    cursor: 0,                 // events the processor has already read
+                    rebuildAsked: false,
+                    working: false,
+                });
+                const stateLine = (label, id) => `<div class="state-entry"><span>${label}</span><span id="${id}"></span></div>`;
+                MBV.renderLayout({
+                    producers: MBV.producerCard({
+                        id: 'es-prod', name: 'Event Producer', button: t('ui.btn.emit'),
+                        body: `<div class="routing-selector"><select id="event-type-select" aria-label="event type">
+                            ${Object.keys(ORDER_EVENTS).map(type => `<option>${type}</option>`).join('')}
+                        </select></div>`,
+                        stats: [['ui.card.events', 'sent-es-prod']],
+                    }),
+                    broker: this.stream.html(),
+                    consumers: MBV.consumerCard({ id: 'es-cons', name: 'Event Processor', icon: '\u2699\uFE0F', stats: [['ui.card.processed', 'count-es-cons']] }) + `
+                        <div class="state-view" id="state-view">
+                            <h4>${t('redis.ui.current_state')}</h4>
+                            <div class="state-entries">
+                                ${stateLine('orders', 'sv-orders')}${stateLine('total_amount', 'sv-total')}${stateLine('last_event', 'sv-last')}${stateLine('active_orders', 'sv-active')}
+                            </div>
+                        </div>`,
+                    extra: `<button class="rebuild-btn" id="btn-rebuild">${t('redis.ui.rebuild')}</button>`,
+                });
+                this.renderState();
+                MBV.onResume(() => this.work());
+                MBV.onSend('es-prod', () => this.emit(MBV.el('event-type-select').value));
+                MBV.el('btn-rebuild').onclick = () => {
+                    this.rebuildAsked = true;
+                    this.work();
+                };
+            },
 
-                await MBV.animateDot(bBody, consPort, { label: entryId, color: g.color, duration: 350 });
+            /* A command turns into an event only if the order may go through it: the log never holds an impossible history */
+            decide(type) {
+                if (type === 'order.created') return { type, orderId: 'ORD-' + ++this.lastOrder, amount: Math.floor(50 + Math.random() * 200) };
+                const found = Array.from(this.writeModel).find(([, order]) => ORDER_EVENTS[type].includes(order.status));
+                return found && { type, orderId: found[0] };
+            },
 
-                if (ai === failAssignIdx) {
-                    const card = document.getElementById('card-' + cId);
-                    MBV.flashCard(card, 'red');
-                    MBV.addBadge(card, `FAIL ${entryId}`, 'nack');
-                    g.pending[cId] = g.pending[cId] || [];
-                    g.pending[cId].push(entryId);
-                    const pendEl = document.getElementById('pending-' + cId);
-                    if (pendEl) pendEl.textContent = g.pending[cId].length;
-                    MBV.log('ERROR', MBV.t('redis.log.xread_fail', { group: g.name, consumer: cId, entryId: entryId }));
-                    MBV.updateStats();
-                    continue;
+            async emit(type) {
+                const event = this.decide(type);
+                if (!event) return MBV.log('ERROR', t('redis.log.es_reject', { type, statuses: ORDER_EVENTS[type].join(' / ') }));
+                const fail = MBV.takeError();
+                applyEvent(this.writeModel, event);
+                MBV.countSent('es-prod');
+                const text = `${type} ${event.orderId}`;
+                MBV.log('SEND', t('redis.log.es_emit', { event: text }));
+                await MBV.animateDot('port-es-prod', 'stream-log', { label: text, duration: 350 });
+                this.stream.add({ ...event, fail, data: text + (event.amount ? ` $${event.amount}` : '') });
+                this.stream.render();
+                this.renderQueued();
+                this.work();
+            },
+
+            /* One reader: live events and a rebuild take turns, never both at once */
+            async work() {
+                if (this.working) return;
+                this.working = true;
+                for (;;) {
+                    if (this.rebuildAsked) await this.rebuild();
+                    else if (!MBV.state.paused && this.cursor < this.stream.entries.length) await this.process(this.stream.entries[this.cursor]);
+                    else break;
                 }
+                this.working = false;
+            },
 
-                g.pending[cId] = g.pending[cId] || [];
-                g.pending[cId].push(entryId);
-                MBV.state.delivered++;
-                const countEl = document.getElementById('count-' + cId);
-                if (countEl) countEl.textContent = parseInt(countEl.textContent) + 1;
-                const pendEl = document.getElementById('pending-' + cId);
-                if (pendEl) pendEl.textContent = g.pending[cId].length;
-                MBV.log('RECV', MBV.t('redis.log.xread_recv', { group: g.name, consumer: cId, entryId: entryId }));
-                MBV.updateStats();
-            }
-        };
+            async process(event) {
+                await MBV.animateDot(this.stream.anchor(event), 'port-es-cons', { label: event.type, duration: 350 });
+                this.cursor++;
+                this.renderQueued();
+                if (event.fail) {
+                    MBV.showFailure('es-cons', `FAIL ${event.type}`);
+                    return MBV.log('ERROR', t('redis.log.es_fail', { event: `${event.type} ${event.orderId}` }));
+                }
+                MBV.countDelivered('es-cons');
+                this.project(event);
+                MBV.log('RECV', t('redis.log.es_apply', { event: `${event.type} ${event.orderId}` }));
+            },
 
-        if (MBV.state.paused) {
-            MBV.enqueueDelivery(deliver);
-        } else {
-            await deliver();
-        }
-    },
+            async rebuild() {
+                this.rebuildAsked = false;
+                MBV.el('btn-rebuild').disabled = true;
+                this.projection = new Map();
+                this.lastEvent = '\u2014';
+                this.renderState();
+                MBV.log('SEEK', t('redis.log.es_rebuild'));
+                const history = this.stream.entries.slice(0, this.cursor);
+                for (const event of history) {
+                    await MBV.sleep(400);
+                    this.project(event);
+                    MBV.pulse('entry-' + event.id, 'replayed', 600);
+                }
+                MBV.log('SEEK', t('redis.log.es_rebuild_done', { count: history.length }));
+                MBV.el('btn-rebuild').disabled = false;
+            },
 
-    xack(consumerId) {
-        for (const g of this.groups) {
-            if (g.pending[consumerId] && g.pending[consumerId].length > 0) {
-                const acked = g.pending[consumerId].shift();
-                const pendEl = document.getElementById('pending-' + consumerId);
-                pendEl.textContent = g.pending[consumerId].length;
-                MBV.log('ACK', MBV.t('redis.log.xack', { group: g.name, consumer: consumerId, entryId: acked }));
+            project(event) {
+                applyEvent(this.projection, event);
+                this.lastEvent = event.type;
+                this.renderState();
+            },
 
-                // Un-highlight entry
-                const seEl = document.getElementById('se-' + acked);
-                if (seEl) seEl.classList.remove('pending');
-            }
-        }
-    },
+            renderQueued() {
+                MBV.setQueued(this.stream.entries.length - this.cursor);
+            },
 
-    async replay(groupId) {
-        const g = this.groups.find(gr => gr.id === groupId);
-        if (!g) return;
-        MBV.log('SEEK', MBV.t('redis.log.xread_zero', { group: g.name }));
-
-        const entries = MBV.redis.state.streamEntries;
-        for (const entry of entries) {
-            const consIdx = this.rrIndex[g.id] % g.consumers.length;
-            this.rrIndex[g.id]++;
-            const cId = g.consumers[consIdx];
-            const consPort = document.getElementById('port-' + cId);
-            const brokerBody = document.getElementById('broker-body');
-            if (!consPort || !brokerBody) continue;
-
-            await MBV.sleep(200);
-            await MBV.animateDot(brokerBody, consPort, { label: entry.id, color: g.color, duration: 250 });
-
-            MBV.state.delivered++;
-            const countEl = document.getElementById('count-' + cId);
-            countEl.textContent = parseInt(countEl.textContent) + 1;
-            MBV.updateStats();
-        }
-        MBV.log('SEEK', MBV.t('kafka.log.replay_complete', { group: g.name }));
-    }
-};
-
-/* ---------- Event Sourcing mode ---------- */
-MBV.redis.eventsourcing = {
-    eventTypes: ['order.created', 'order.paid', 'order.shipped', 'order.cancelled'],
-    eventLog: [],
-
-    init() {
-        this.eventLog = [];
-        MBV.redis.state.esState = { orders: 0, totalAmount: 0, lastEvent: 'none', activeOrders: [] };
-        MBV.redis.state.streamEntries = [];
-        MBV.redis.state.streamNextId = 1;
-
-        // Producer with event type selector
-        document.getElementById('producers-col').innerHTML = `
-        <div class="card" id="card-es-prod">
-            <span class="port port-right" id="port-es-prod"></span>
-            <div class="card-header">
-                <span class="card-icon">\uD83D\uDCE4</span>
-                <span class="card-name">Event Producer</span>
-            </div>
-            <div class="routing-selector">
-                <select id="event-type-select">
-                    ${this.eventTypes.map(t => `<option value="${t}">${t}</option>`).join('')}
-                </select>
-            </div>
-            <button class="card-send-btn" id="send-es-prod">Emit Event</button>
-            <div class="card-stats">Events: <span id="sent-es-prod">0</span></div>
-        </div>`;
-
-        this._renderStream();
-
-        // Consumer + State View
-        document.getElementById('consumers-col').innerHTML = `
-        <div class="card" id="card-es-cons">
-            <span class="port port-left" id="port-es-cons"></span>
-            <div class="card-header">
-                <span class="card-icon">\u2699\uFE0F</span>
-                <span class="card-name">Event Processor</span>
-            </div>
-            <div class="card-stats">Processed: <span id="count-es-cons">0</span></div>
-        </div>
-        <div class="state-view" id="state-view">
-            <h4>${MBV.t('redis.ui.current_state')}</h4>
-            <div class="state-entries" id="state-entries">
-                <div class="state-entry"><span>orders</span><span id="sv-orders">0</span></div>
-                <div class="state-entry"><span>total_amount</span><span id="sv-total">$0</span></div>
-                <div class="state-entry"><span>last_event</span><span id="sv-last">none</span></div>
-                <div class="state-entry"><span>active_orders</span><span id="sv-active">[]</span></div>
-            </div>
-        </div>`;
-
-        document.getElementById('extra-panels').innerHTML = `
-            <button class="rebuild-btn" id="btn-rebuild">${MBV.t('redis.ui.rebuild')}</button>`;
-
-        document.getElementById('send-es-prod').onclick = () => this.send();
-        document.getElementById('btn-rebuild').onclick = () => this.rebuildState();
-    },
-
-    _renderStream() {
-        const entries = MBV.redis.state.streamEntries;
-        const visible = entries.slice(-10);
-        let html = '<div class="stream-log" id="stream-log">';
-        visible.forEach(e => {
-            html += `<div class="stream-entry" id="se-${e.id}">
-                <div class="stream-entry-id">${e.id}</div>
-                <div class="stream-entry-data">${e.data}</div>
-            </div>`;
-        });
-        html += '</div>';
-        document.getElementById('broker-body').innerHTML = `
-            <div style="margin-bottom:6px;font-size:13px;font-weight:700;color:var(--mbv-accent)">Stream: events</div>
-            ${html}`;
-    },
-
-    _applyEvent(eventType, eventData) {
-        const s = MBV.redis.state.esState;
-
-        if (eventType === 'order.created') {
-            s.orders++;
-            const orderId = 'ORD-' + s.orders;
-            const amount = eventData && eventData.amount ? eventData.amount : Math.floor(50 + Math.random() * 200);
-            s.totalAmount += amount;
-            s.activeOrders.push({ id: orderId, amount });
-        } else if (eventType === 'order.paid') {
-            // Mark latest active as paid (visual state unchanged)
-        } else if (eventType === 'order.shipped') {
-            // Mark latest active as shipped
-        } else if (eventType === 'order.cancelled') {
-            if (s.activeOrders.length > 0) {
-                const cancelled = s.activeOrders.pop();
-                s.totalAmount = Math.max(0, s.totalAmount - cancelled.amount);
-                s.orders = Math.max(0, s.orders - 1);
-            }
-        }
-        s.lastEvent = eventType;
-        this._renderState();
-    },
-
-    _renderState() {
-        const s = MBV.redis.state.esState;
-        document.getElementById('sv-orders').textContent = s.orders;
-        document.getElementById('sv-total').textContent = '$' + s.totalAmount;
-        document.getElementById('sv-last').textContent = s.lastEvent;
-        const orderIds = s.activeOrders.map(o => o.id || o);
-        document.getElementById('sv-active').textContent = orderIds.length > 3 ? `[${orderIds.slice(-3).join(', ')}...]` : `[${orderIds.join(', ')}]`;
-    },
-
-    async send() {
-        const isError = MBV.state.simulateError;
-        if (isError) MBV.state.simulateError = false;
-
-        const eventType = document.getElementById('event-type-select').value;
-        const id = MBV.nextMsgId();
-        const streamId = MBV.redis.state.streamNextId++;
-        const entryId = `${streamId}`;
-
-        MBV.state.sent++;
-        const sentEl = document.getElementById('sent-es-prod');
-        sentEl.textContent = parseInt(sentEl.textContent) + 1;
-        MBV.log('SEND', MBV.t('redis.log.es_emit', { entryId: entryId, type: eventType }));
-        MBV.updateStats();
-
-        const eventData = eventType === 'order.created' ? { amount: Math.floor(50 + Math.random() * 200) } : {};
-        const entry = { id: entryId, data: eventType, type: eventType, eventData };
-        MBV.redis.state.streamEntries.push(entry);
-        this.eventLog.push(entry);
-
-        const prodPort = document.getElementById('port-es-prod');
-        const brokerBody = document.getElementById('broker-body');
-        await MBV.animateDot(prodPort, brokerBody, { label: eventType, duration: 350 });
-        this._renderStream();
-
-        MBV.state.queued++;
-        MBV.updateStats();
-
-        const deliver = async () => {
-            MBV.state.queued--;
-            MBV.updateStats();
-            const bBody = document.getElementById('broker-body');
-            const consPort = document.getElementById('port-es-cons');
-            if (!bBody || !consPort) return;
-            await MBV.animateDot(bBody, consPort, { label: eventType, duration: 350 });
-
-            if (isError) {
-                const card = document.getElementById('card-es-cons');
-                MBV.flashCard(card, 'red');
-                MBV.addBadge(card, `FAIL ${eventType}`, 'nack');
-                MBV.log('ERROR', MBV.t('redis.log.es_fail', { type: eventType }));
-                MBV.updateStats();
-                return;
-            }
-
-            MBV.state.delivered++;
-            const countEl = document.getElementById('count-es-cons');
-            if (countEl) countEl.textContent = parseInt(countEl.textContent) + 1;
-            MBV.updateStats();
-
-            this._applyEvent(eventType, entry.eventData);
-            MBV.log('RECV', MBV.t('redis.log.es_apply', { type: eventType }));
-        };
-
-        if (MBV.state.paused) {
-            MBV.enqueueDelivery(deliver);
-        } else {
-            await deliver();
-        }
-    },
-
-    async rebuildState() {
-        // Reset state
-        MBV.redis.state.esState = { orders: 0, totalAmount: 0, lastEvent: 'none', activeOrders: [] };
-        this._renderState();
-        MBV.log('SEEK', MBV.t('redis.log.es_rebuild'));
-
-        for (const entry of this.eventLog) {
-            await MBV.sleep(400);
-            this._applyEvent(entry.type, entry.eventData);
-
-            const seEl = document.getElementById('se-' + entry.id);
-            if (seEl) {
-                seEl.style.background = '#d4edda';
-                setTimeout(() => { seEl.style.background = ''; }, 600);
-            }
-        }
-
-        MBV.log('SEEK', MBV.t('redis.log.es_rebuild_done', { count: this.eventLog.length }));
-    }
-};
+            renderState() {
+                const orders = Array.from(this.projection, ([id, order]) => ({ id, ...order }));
+                const valid = orders.filter(o => o.status !== 'cancelled');
+                const active = valid.filter(o => o.status !== 'shipped').map(o => `${o.id} ${o.status}`);
+                MBV.setText('sv-orders', valid.length);
+                MBV.setText('sv-total', '$' + valid.reduce((sum, o) => sum + o.amount, 0));
+                MBV.setText('sv-last', this.lastEvent);
+                MBV.setText('sv-active', `[${active.length > 3 ? '\u2026, ' : ''}${active.slice(-3).join(', ')}]`);
+            },
+        },
+    };
+})();

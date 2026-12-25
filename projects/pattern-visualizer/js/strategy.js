@@ -1,147 +1,115 @@
 /* ===== Strategy Pattern ===== */
 
-PV['strategy'] = {};
+PV.patterns['strategy'] = {};
 
-PV['strategy'].modes = [
-    { id: 'navigation', label: 'Route Navigation', desc: 'Navigator (context) holds a reference to a RouteStrategy and delegates route calculation. DrivingStrategy, WalkingStrategy, and TransitStrategy each implement buildRoute() differently. The client can swap strategies at runtime without changing the Navigator.' }
+PV.patterns['strategy'].modes = [
+    { id: 'navigation', label: 'Navigation', desc: 'A Navigator (context) holds a reference to a RouteStrategy and delegates route calculation to it. The client can swap strategies at runtime — DrivingStrategy, WalkingStrategy, or TransitStrategy — without changing the Navigator code.' }
 ];
 
-PV['strategy'].depRules = [
-    { name: 'Navigator (Context)', role: 'Maintains a reference to the current strategy and delegates route building' },
-    { name: 'RouteStrategy (interface)', role: 'Declares the buildRoute(origin, destination) contract' },
+PV.patterns['strategy'].depRules = [
+    { name: 'Navigator (Context)', role: 'Maintains reference to current strategy and delegates route building' },
+    { name: 'RouteStrategy (interface)', role: 'Declares buildRoute(origin, destination) contract' },
     { name: 'DrivingStrategy', role: 'Calculates the fastest driving route' },
-    { name: 'WalkingStrategy', role: 'Calculates a walking route' },
-    { name: 'TransitStrategy', role: 'Calculates a public transit route' },
-    { name: 'Client', role: 'Configures the Navigator with a concrete strategy' }
+    { name: 'WalkingStrategy', role: 'Calculates pedestrian walking route' },
+    { name: 'TransitStrategy', role: 'Calculates public transit route with transfers' },
+    { name: 'Client', role: 'Configures Navigator with a chosen strategy' }
 ];
 
-/* ---------- Shared render functions ---------- */
-
-function renderStrategyNavigation() {
-    var canvas = document.getElementById('pv-canvas');
-    canvas.innerHTML =
-        '<div class="layout-pattern-hierarchy" style="gap: 50px; padding: 30px 20px;">' +
-            /* Row 1: Client + Navigator side by side */
-            '<div class="pv-hierarchy-row" style="justify-content: center; gap: 60px;">' +
-                PV.renderClass('cls-sg-client', 'Client', {
-                    methods: ['setStrategy(strategy)'],
-                    tooltip: I18N.t('strategy.tooltip.client', null, 'Client configures the Navigator with a concrete RouteStrategy at runtime')
-                }) +
-                PV.renderClass('cls-sg-context', 'Navigator', {
-                    fields: ['strategy: RouteStrategy'],
-                    methods: ['buildRoute(a, b): Route'],
-                    tooltip: I18N.t('strategy.tooltip.context', null, 'Context that holds a RouteStrategy reference and delegates buildRoute() calls to it')
-                }) +
-            '</div>' +
-            PV.renderArrowConnector(I18N.t('ui.legend.delegates', null, 'delegates')) +
-            /* Row 3: RouteStrategy interface */
-            '<div class="pv-hierarchy-row" style="justify-content: center;">' +
-                PV.renderClass('cls-sg-strategy', 'RouteStrategy', {
-                    stereotype: 'interface',
-                    methods: ['buildRoute(a, b): Route'],
-                    tooltip: I18N.t('strategy.tooltip.strategy', null, 'Strategy interface declaring buildRoute() — all concrete strategies implement this contract')
-                }) +
-            '</div>' +
-            /* Row 4: Concrete strategies */
-            '<div class="pv-hierarchy-row" style="gap: 60px; margin-top: 40px;">' +
-                PV.renderClass('cls-sg-driving', 'DrivingStrategy', {
-                    methods: ['buildRoute(a, b): Route'],
-                    tooltip: I18N.t('strategy.tooltip.driving', null, 'Concrete strategy that calculates the fastest driving route between two points')
-                }) +
-                PV.renderClass('cls-sg-walking', 'WalkingStrategy', {
-                    methods: ['buildRoute(a, b): Route'],
-                    tooltip: I18N.t('strategy.tooltip.walking', null, 'Concrete strategy that calculates a walking route between two points')
-                }) +
-                PV.renderClass('cls-sg-transit', 'TransitStrategy', {
-                    methods: ['buildRoute(a, b): Route'],
-                    tooltip: I18N.t('strategy.tooltip.transit', null, 'Concrete strategy that calculates a public transit route between two points')
-                }) +
-            '</div>' +
-            /* Row 5: Object instances */
-            '<div class="pv-hierarchy-row" style="gap: 60px; margin-top: 20px;">' +
-                PV.renderObject('obj-driving', ':DrivingStrategy', { tooltip: I18N.t('strategy.tooltip.obj-driving', null, 'Runtime instance of DrivingStrategy calculating a driving route') }) +
-                PV.renderObject('obj-walking', ':WalkingStrategy', { tooltip: I18N.t('strategy.tooltip.obj-walking', null, 'Runtime instance of WalkingStrategy calculating a walking route') }) +
-                PV.renderObject('obj-transit', ':TransitStrategy', { tooltip: I18N.t('strategy.tooltip.obj-transit', null, 'Runtime instance of TransitStrategy calculating a transit route') }) +
-            '</div>' +
-            /* Flow Legend */
-            '<div class="pv-flow-legend">' +
-                '<div class="legend-item"><span class="legend-line-sync"></span> ' + I18N.t('ui.legend.flow', null, 'Flow') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-create"></span> ' + I18N.t('ui.legend.create', null, 'Create') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-response"></span> ' + I18N.t('ui.legend.response', null, 'Response') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-inherit"></span> ' + I18N.t('ui.legend.inherit', null, 'Inherit') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-compose"></span> ' + I18N.t('ui.legend.compose', null, 'Compose') + '</div>' +
-                '<div class="legend-item"><span style="display:inline-block;width:20px;height:14px;border:2px dashed var(--pv-accent);border-radius:2px;background:var(--pv-accent-bg);"></span> ' + I18N.t('ui.legend.object', null, 'Object') + '</div>' +
-            '</div>' +
-        '</div>';
-
-    setTimeout(function() {
-        PV.renderRelation('cls-sg-client', 'cls-sg-context', 'sync');
-        PV.renderRelation('cls-sg-driving', 'cls-sg-strategy', 'inherit');
-        PV.renderRelation('cls-sg-walking', 'cls-sg-strategy', 'inherit', -6);
-        PV.renderRelation('cls-sg-transit', 'cls-sg-strategy', 'inherit');
-        PV.renderRelation('cls-sg-context', 'cls-sg-strategy', 'compose');
-    }, 50);
-}
-
-/* ---------- Details ---------- */
-
-PV['strategy'].details = {
+PV.patterns['strategy'].details = {
     navigation: {
         principles: [
-            'Strategy encapsulation: each algorithm is encapsulated in its own class behind a common interface',
-            'Open/Closed Principle: new strategies can be added without modifying the Navigator or existing strategies',
-            'Composition over inheritance: the Navigator holds a strategy reference instead of subclassing for each algorithm',
-            'Context delegation: the Navigator delegates route building entirely to the strategy object',
-            'Runtime flexibility: strategies can be swapped at runtime, allowing dynamic behavior changes'
+            'Encapsulate algorithms: each strategy encapsulates a specific route calculation algorithm',
+            'Open/Closed Principle: new strategies can be added without modifying the context',
+            'Composition over inheritance: the context delegates to a strategy object rather than using subclasses',
+            'Context delegation: the Navigator delegates route building to the current strategy',
+            'Runtime flexibility: strategies can be swapped at runtime to change behavior dynamically'
         ],
         concepts: [
-            { term: 'Context', definition: 'The Navigator class that maintains a reference to a RouteStrategy and delegates the buildRoute() call. It is agnostic to the concrete strategy being used.' },
-            { term: 'Strategy', definition: 'The RouteStrategy interface that declares the buildRoute(origin, destination) contract. All concrete strategies must implement this method.' },
-            { term: 'Concrete Strategy', definition: 'DrivingStrategy, WalkingStrategy, and TransitStrategy each implement the RouteStrategy interface with their own algorithm for calculating a route.' },
-            { term: 'Client', definition: 'The code that creates a concrete strategy and passes it to the Navigator. The client decides which strategy to use but does not implement the algorithm itself.' }
+            { term: 'Context', definition: 'The Navigator class that maintains a reference to a strategy and delegates algorithm execution to it.' },
+            { term: 'Strategy', definition: 'The RouteStrategy interface declaring the buildRoute() method. All concrete strategies implement this interface.' },
+            { term: 'Concrete Strategy', definition: 'A specific algorithm implementation (DrivingStrategy, WalkingStrategy, TransitStrategy) that can be swapped at runtime.' },
+            { term: 'Client', definition: 'Configures the context with a specific strategy and can change it at any time.' }
         ],
         tradeoffs: {
             pros: [
-                'Eliminates conditional logic — no if/else or switch for choosing algorithms',
-                'Open/Closed Principle — add new route strategies without modifying existing code',
-                'Runtime swapping — change the navigation algorithm dynamically based on user preference',
-                'Testability — each strategy can be unit tested independently of the Navigator'
+                'Eliminates conditional statements for algorithm selection',
+                'Algorithms can be swapped at runtime without modifying context code',
+                'Each strategy is independently testable and maintainable',
+                'New strategies can be added without touching existing code'
             ],
             cons: [
-                'Clients must be aware of all available strategies to choose the right one',
-                'Adds extra classes — one per algorithm, which can increase codebase size',
-                'If strategies share significant logic, duplication may arise without careful design',
-                'Overhead for simple cases where a single algorithm would suffice'
+                'Clients must be aware of different strategies to select the appropriate one',
+                'Increases the number of classes in the system',
+                'Communication overhead between context and strategy for shared data',
+                'Overkill for a small, fixed set of algorithms that rarely change'
             ],
-            whenToUse: 'Use when you have multiple algorithms for a specific task and want to switch between them at runtime, when you want to isolate algorithm logic from the code that uses it, or when a class has a large conditional that selects among behavioral variants.'
+            whenToUse: 'Use when you have multiple algorithms for a specific task and want to switch between them at runtime, when you have conditional logic selecting different behaviors, or when you want to isolate algorithm implementation details from the code that uses them.'
         }
     }
 };
 
-/* ---------- Mode: navigation ---------- */
+/* ===== Diagram & Flow ===== */
 
-PV['strategy'].navigation = {
-    init: function() {
-        renderStrategyNavigation();
-    },
-    steps: function() {
-        return [
-            { elementId: 'cls-sg-client', label: 'Client', description: 'Client sets DrivingStrategy on Navigator', descriptionKey: 'strategy.step.navigation.0', logType: 'REQUEST', badgePosition: 'right' },
-            { elementId: 'cls-sg-context', label: 'Navigator', description: 'Navigator.buildRoute("A", "B") called', descriptionKey: 'strategy.step.navigation.1', logType: 'FLOW' },
-            { elementId: 'cls-sg-strategy', label: 'RouteStrategy', description: 'Delegates to strategy.buildRoute()', descriptionKey: 'strategy.step.navigation.2', logType: 'FLOW' },
-            { elementId: 'cls-sg-driving', label: 'DrivingStrategy', description: 'DrivingStrategy calculates fastest road route', descriptionKey: 'strategy.step.navigation.3', logType: 'FLOW' },
-            { elementId: 'obj-driving', label: ':DrivingStrategy', description: 'Returns Route with 15km, 20min ETA', descriptionKey: 'strategy.step.navigation.4', logType: 'RESPONSE', spawnId: 'obj-driving' },
-            { elementId: 'cls-sg-client', label: 'Client', description: 'Client swaps to WalkingStrategy', descriptionKey: 'strategy.step.navigation.5', logType: 'REQUEST', badgePosition: 'left' },
-            { elementId: 'obj-walking', label: ':WalkingStrategy', description: 'WalkingStrategy: 2km walk, 25min ETA', descriptionKey: 'strategy.step.navigation.6', logType: 'RESPONSE', spawnId: 'obj-walking', arrowFromId: 'cls-sg-walking' }
-        ];
-    },
-    stepOptions: function() { return { requestLabel: I18N.t('strategy.stepLabel.navigation', null, 'Navigate route via Strategy pattern') }; },
-    run: function() {
-        PV.animateFlow(PV['strategy'].navigation.steps(), PV['strategy'].navigation.stepOptions());
-    }
-};
+PV.registerMode('strategy', 'navigation', {
+    request: 'Navigate route via Strategy pattern',
 
-PV['strategy'].codeExamples = {
+    view: function(v) {
+        var build = ['buildRoute(from, to): Route'];
+        return v.row([
+            v.cls('sy-client', 'Client', { methods: ['planTrip()'], tip: ['client', 'Client configures the Navigator with a chosen strategy'] }),
+            v.cls('sy-context', 'Navigator', {
+                fields: [{ text: 'strategy =', live: 'sy-val-strategy', value: 'null' }],
+                methods: ['setStrategy(strategy)', 'buildRoute(from, to): Route'],
+                tip: ['context', 'Navigator holds a strategy reference and delegates route building to it']
+            }),
+            v.cls('sy-strategy', 'RouteStrategy', { stereotype: 'interface', methods: [{ text: build[0], abstract: true }], tip: ['strategy', 'RouteStrategy interface — all concrete strategies must implement buildRoute()'] })
+        ], { gap: 100, style: 'align-items:center;margin-top:20px' }) +
+        v.row([
+            v.col([
+                v.cls('sy-driving', 'DrivingStrategy', { methods: build, tip: ['driving', 'DrivingStrategy calculates the fastest driving route'] }),
+                v.obj('sy-obj-driving', ':DrivingStrategy', { tip: ['obj-driving', 'Runtime instance of DrivingStrategy with computed route'] })
+            ]),
+            v.col([
+                v.cls('sy-walking', 'WalkingStrategy', { methods: build, tip: ['walking', 'WalkingStrategy calculates pedestrian-friendly walking route'] }),
+                v.obj('sy-obj-walking', ':WalkingStrategy', { tip: ['obj-walking', 'Runtime instance of WalkingStrategy with computed route'] })
+            ]),
+            v.cls('sy-transit', 'TransitStrategy', { methods: build, tip: ['transit', 'TransitStrategy calculates public transit route with transfers'] })
+        ], { gap: 44, style: 'margin-top:70px' });
+    },
+    relations: [
+        ['sy-client', 'sy-context', 'depend'],
+        ['sy-context', 'sy-strategy', 'aggregate'],
+        ['sy-driving', 'sy-strategy', 'implement'],
+        ['sy-walking', 'sy-strategy', 'implement'],
+        ['sy-transit', 'sy-strategy', 'implement']
+    ],
+    steps: [
+        { elementId: 'sy-context', label: 'setStrategy(new DrivingStrategy())',
+              description: 'The client chooses the algorithm and hands it to the context', logType: 'CREATE', arrowFromId: 'sy-client', spawnId: 'sy-obj-driving', values: { 'sy-val-strategy': ':DrivingStrategy' } },
+        { elementId: 'sy-context', label: 'buildRoute("Home", "Office")',
+              description: 'The client asks Navigator, not the strategy', logType: 'REQUEST', arrowFromId: 'sy-client' },
+        { elementId: 'sy-obj-driving', label: 'strategy.buildRoute("Home", "Office")',
+              description: 'Navigator does not calculate anything itself: it delegates', logType: 'FLOW' },
+        { elementId: 'sy-context', label: 'return 15 km, 20 min',
+              description: 'The strategy returns the fastest route by car', logType: 'RESPONSE' },
+        { elementId: 'sy-client', label: 'return 15 km, 20 min',
+              description: 'Navigator passes the route on to the client', logType: 'RESPONSE' },
+        { elementId: 'sy-context', label: 'setStrategy(new WalkingStrategy())',
+              description: 'The algorithm is swapped at runtime; Navigator stays the same object', logType: 'CREATE', arrowFromId: 'sy-client', spawnId: 'sy-obj-walking', values: { 'sy-val-strategy': ':WalkingStrategy' } },
+        { elementId: 'sy-context', label: 'buildRoute("Home", "Office")',
+              description: 'Exactly the same call as before', logType: 'REQUEST', arrowFromId: 'sy-client' },
+        { elementId: 'sy-obj-walking', label: 'strategy.buildRoute("Home", "Office")',
+              description: 'Now it reaches the other object', logType: 'FLOW' },
+        { elementId: 'sy-context', label: 'return 12 km, 150 min',
+              description: 'The path is shorter and far slower: another algorithm, another answer', logType: 'RESPONSE' },
+        { elementId: 'sy-client', label: 'return 12 km, 150 min',
+              description: 'TransitStrategy could be plugged in the same way, with no change to Navigator', logType: 'RESPONSE' }
+    ]
+});
+
+/* ===== Code Examples ===== */
+
+PV.patterns['strategy'].codeExamples = {
     navigation: {
         php: `<?php
 declare(strict_types=1);
@@ -175,8 +143,8 @@ readonly class WalkingStrategy implements RouteStrategy
             'mode'     => 'walking',
             'origin'   => $origin,
             'dest'     => $destination,
-            'distance' => '2km',
-            'eta'      => '25min',
+            'distance' => '12km',
+            'eta'      => '150min',
         ];
     }
 }
@@ -190,7 +158,7 @@ readonly class TransitStrategy implements RouteStrategy
             'mode'     => 'transit',
             'origin'   => $origin,
             'dest'     => $destination,
-            'distance' => '12km',
+            'distance' => '14km',
             'eta'      => '35min',
         ];
     }
@@ -219,7 +187,7 @@ $route = $navigator->buildRoute('Home', 'Office');
 echo $route['mode'] . ': ' . $route['distance'] . ', ' . $route['eta'] . PHP_EOL;
 
 $navigator->setStrategy(new WalkingStrategy());
-$route = $navigator->buildRoute('Home', 'Park');
+$route = $navigator->buildRoute('Home', 'Office');
 echo $route['mode'] . ': ' . $route['distance'] . ', ' . $route['eta'] . PHP_EOL;`,
 
         go: `package main
@@ -257,8 +225,8 @@ func (w *WalkingStrategy) BuildRoute(origin, destination string) Route {
 		Mode:     "walking",
 		Origin:   origin,
 		Dest:     destination,
-		Distance: "2km",
-		ETA:      "25min",
+		Distance: "12km",
+		ETA:      "150min",
 	}
 }
 
@@ -269,7 +237,7 @@ func (t *TransitStrategy) BuildRoute(origin, destination string) Route {
 		Mode:     "transit",
 		Origin:   origin,
 		Dest:     destination,
-		Distance: "12km",
+		Distance: "14km",
 		ETA:      "35min",
 	}
 }
@@ -294,7 +262,7 @@ func main() {
 	fmt.Printf("%s: %s, %s\\n", route.Mode, route.Distance, route.ETA)
 
 	nav.SetStrategy(&WalkingStrategy{})
-	route = nav.BuildRoute("Home", "Park")
+	route = nav.BuildRoute("Home", "Office")
 	fmt.Printf("%s: %s, %s\\n", route.Mode, route.Distance, route.ETA)
 }`,
 
@@ -336,8 +304,8 @@ class WalkingStrategy(RouteStrategy):
             mode="walking",
             origin=origin,
             dest=destination,
-            distance="2km",
-            eta="25min",
+            distance="12km",
+            eta="150min",
         )
 
 
@@ -348,7 +316,7 @@ class TransitStrategy(RouteStrategy):
             mode="transit",
             origin=origin,
             dest=destination,
-            distance="12km",
+            distance="14km",
             eta="35min",
         )
 
@@ -374,7 +342,7 @@ route = navigator.build_route("Home", "Office")
 print(f"{route.mode}: {route.distance}, {route.eta}")
 
 navigator.set_strategy(WalkingStrategy())
-route = navigator.build_route("Home", "Park")
+route = navigator.build_route("Home", "Office")
 print(f"{route.mode}: {route.distance}, {route.eta}")`,
 
         rust: `trait RouteStrategy {
@@ -411,8 +379,8 @@ impl RouteStrategy for WalkingStrategy {
             mode: "walking".into(),
             origin: origin.into(),
             dest: destination.into(),
-            distance: "2km".into(),
-            eta: "25min".into(),
+            distance: "12km".into(),
+            eta: "150min".into(),
         }
     }
 }
@@ -425,7 +393,7 @@ impl RouteStrategy for TransitStrategy {
             mode: "transit".into(),
             origin: origin.into(),
             dest: destination.into(),
-            distance: "12km".into(),
+            distance: "14km".into(),
             eta: "35min".into(),
         }
     }
@@ -460,7 +428,7 @@ fn main() {
     println!("{}: {}, {}", route.mode, route.distance, route.eta);
 
     nav.set_strategy(Box::new(WalkingStrategy));
-    let route = nav.build_route("Home", "Park");
+    let route = nav.build_route("Home", "Office");
     println!("{}: {}, {}", route.mode, route.distance, route.eta);
 }`
     }

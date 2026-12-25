@@ -4,78 +4,120 @@
 
   "mb.broker.rabbitmq": "RabbitMQ",
   "mb.broker.kafka": "Apache Kafka",
-  "mb.broker.redis": "Redis Pub/Sub",
-
-  "ui.tooltip.burst": "5 Nachrichten schnell senden",
-  "ui.tooltip.error": "Nächste Nachricht erhält NACK",
-  "ui.tooltip.pause": "Simulation pausieren/fortsetzen",
-  "ui.tooltip.reset": "Alle Zustände zurücksetzen",
+  "mb.broker.redis": "Redis",
 
   "ui.breadcrumb.home": "Startseite",
   "ui.breadcrumb.projects": "Projekte",
+
+  "ui.tooltip.burst": "Fünf Nachrichten von jedem Producer hintereinander",
+  "ui.tooltip.error": "Die nächste Nachricht schlägt fehl; erneut drücken zum Abbrechen",
+  "ui.tooltip.pause": "Konsumenten anhalten; Produzenten senden weiter",
+  "ui.tooltip.reset": "Diesen Modus von vorn beginnen",
+
   "ui.btn.run.burst": "Serie",
   "ui.simulate_error": "Fehler simulieren",
   "ui.btn.pause": "Pause",
   "ui.btn.resume": "Fortsetzen",
   "ui.btn.reset": "Zurücksetzen",
   "ui.publisher_confirms": "Publisher Confirms:",
-  "ui.stat.sent": "Gesendet",
-  "ui.stat.delivered": "Geliefert",
-  "ui.stat.in_queue": "In Warteschlange",
-  "ui.stat.msg_sec": "Nachr./Sek.",
-  "ui.details.title": "Prinzipien & Schlüsselkonzepte",
-  "ui.details.principles": "Prinzipien",
-  "ui.details.concepts": "Schlüsselkonzepte",
-  "ui.log.header": "Ereignisprotokoll",
+  "ui.btn.connect": "Verbinden",
+  "ui.btn.disconnect": "Trennen",
+  "ui.btn.send": "Senden",
+  "ui.btn.send_request": "Anfrage senden",
+  "ui.btn.emit": "Ereignis auslösen",
   "ui.btn.copy": "Kopieren",
   "ui.btn.clear": "Löschen",
   "ui.btn.copied": "Kopiert!",
+
+  "ui.stat.sent": "Gesendet",
+  "ui.stat.delivered": "Geliefert",
+  "ui.stat.in_queue": "In Warteschlange",
+  "ui.stat.lag": "Lag",
+  "ui.stat.msg_sec": "Nachr./Sek.",
+  "ui.card.sent": "Gesendet",
+  "ui.card.received": "Empfangen",
+  "ui.card.processed": "Verarbeitet",
+  "ui.card.replies": "Antworten",
+  "ui.card.ack": "ACK",
+  "ui.card.nack": "NACK",
+  "ui.card.lost": "Verloren",
+  "ui.card.dups": "Duplikate",
+  "ui.card.events": "Ereignisse",
+  "ui.card.pending": "Ausstehend",
+
   "ui.producers": "Produzenten",
   "ui.consumers": "Konsumenten",
   "ui.status.live": "live",
   "ui.status.paused": "pausiert",
   "ui.status.error": "fehler",
-  "ui.log.error_nack": "Nächste Nachricht löst Broker-Fehler aus (NACK)",
-  "ui.log.paused": "Broker pausiert — Konsumenten gestoppt",
-  "ui.log.resumed": "Broker fortgesetzt — Nachrichten aus Warteschlange werden geliefert",
+  "ui.status.ready": "bereit",
+  "ui.status.busy": "beschäftigt",
+
+  "ui.details.title": "Prinzipien & Schlüsselkonzepte",
+  "ui.details.principles": "Prinzipien",
+  "ui.details.concepts": "Schlüsselkonzepte",
+
+  "ui.log.header": "Ereignisprotokoll",
+  "ui.log.error_armed": "Die nächste Nachricht wird fehlschlagen",
+  "ui.log.error_disarmed": "Fehler abgebrochen",
+  "ui.log.paused": "Konsumenten pausiert: Produzenten senden weiter",
+  "ui.log.resumed": "Konsumenten arbeiten weiter",
   "ui.log.reset": "Zustand zurückgesetzt",
   "ui.log.confirms_on": "Publisher Confirms: AN",
   "ui.log.confirms_off": "Publisher Confirms: AUS",
-
   "ui.log.type.SEND": "SENDEN",
   "ui.log.type.ROUTE": "ROUTE",
+  "ui.log.type.QUEUE": "WARTESCHLANGE",
   "ui.log.type.RECV": "EMPFANG",
-  "ui.log.type.ERROR": "FEHLER",
-  "ui.log.type.DRAIN": "DRAIN",
+  "ui.log.type.ACK": "ACK",
   "ui.log.type.REPLY": "ANTWORT",
   "ui.log.type.CONFIRM": "BESTÄTIGEN",
-  "ui.log.type.ACK": "ACK",
+  "ui.log.type.DRAIN": "DRAIN",
   "ui.log.type.SEEK": "SEEK",
   "ui.log.type.PMATCH": "PMATCH",
-  "ui.log.type.QUEUE": "WARTESCHLANGE",
+  "ui.log.type.ERROR": "FEHLER",
 
-  "rabbitmq.name": "RabbitMQ",
+  "rabbitmq.log.send": "msg_id={id} → {target}",
+  "rabbitmq.log.send_key": "msg_id={id} routing_key=\"{key}\" → {target}",
+  "rabbitmq.log.route": "msg_id={id} geroutet an {queues}",
+  "rabbitmq.log.unroutable": "msg_id={id}: keine Queue für „{key}“ gebunden, der Exchange verwirft die Nachricht",
+  "rabbitmq.log.enqueue": "msg_id={id} in {queue} gespeichert (wartend: {count})",
+  "rabbitmq.log.recv": "msg_id={id} → {worker}",
+  "rabbitmq.log.redelivered": "msg_id={id} → {worker} (erneute Zustellung, redelivered=true)",
+  "rabbitmq.log.ack": "msg_id={id} basic.ack von {worker}: aus der Queue entfernt",
+  "rabbitmq.log.nack_requeue": "msg_id={id} Fehler bei {worker}: basic.nack, requeue=true, zurück in die Queue",
+  "rabbitmq.log.nack_discard": "msg_id={id} Fehler bei {worker}: basic.nack, requeue=false, Nachricht verworfen",
+  "rabbitmq.log.conn_lost": "msg_id={id} {worker} vor dem Ack getrennt: Nachricht geht zurück in die Queue",
+  "rabbitmq.log.drain": "{worker} ist zurück, wartende Nachrichten: {count}",
+  "rabbitmq.log.confirm_ack": "msg_id={id} basic.ack vom Broker: angenommen",
+  "rabbitmq.log.confirm_nack": "msg_id={id} basic.nack vom Broker: nicht gespeichert, erneut senden",
+  "rabbitmq.log.rpc_req": "msg_id={id} correlation_id={corrId} reply_to=amq.gen-reply → rpc_queue",
+  "rabbitmq.log.rpc_reply": "Der Server antwortet an amq.gen-reply, correlation_id={corrId}",
+  "rabbitmq.log.rpc_res": "Der Client hat die Antwort seiner Anfrage zugeordnet, correlation_id={corrId}",
+  "rabbitmq.log.rpc_timeout": "Keine Antwort: der Client gibt correlation_id={corrId} auf",
+  "rabbitmq.log.invalid_key": "„{key}“ ist ungültig: erwartet werden durch Punkte getrennte Wörter",
+
+  "rabbitmq.ui.add_pattern": "Bindung hinzufügen",
+  "rabbitmq.ui.remove_pattern": "Bindung entfernen",
+  "rabbitmq.ui.rpc_waiting": "wartet in rpc_queue",
+  "rabbitmq.ui.rpc_processing": "der Server arbeitet daran",
+  "rabbitmq.ui.rpc_replied": "Antwort erhalten",
+  "rabbitmq.ui.rpc_timeout": "Timeout: keine Antwort",
 
   "rabbitmq.modes.hello.label": "1. Direct Queue",
   "rabbitmq.modes.hello.desc": "P → Queue → C. Der Producer schreibt in eine benannte Queue, der Consumer liest daraus. Eins zu eins.",
-
   "rabbitmq.modes.work.label": "2. Round-Robin",
-  "rabbitmq.modes.work.desc": "Die Queue verteilt Aufgaben per Round-Robin an Worker. Jede Nachricht wird von genau einem Worker verarbeitet. Wird für die parallele Verarbeitung aufwändiger Aufgaben verwendet.",
-
+  "rabbitmq.modes.work.desc": "Die Queue verteilt Aufgaben reihum an die Worker, und mit prefetch_count=1 kommt die nächste erst nach dem Ack. Jede Aufgabe erledigt ein Worker; fällt er aus oder trennt sich, kehrt sie in die Queue zurück. Wird für die parallele Verarbeitung aufwändiger Aufgaben verwendet.",
   "rabbitmq.modes.pubsub.label": "3. Pub/Sub",
   "rabbitmq.modes.pubsub.desc": "Fanout Exchange sendет jede Nachricht gleichzeitig an alle Abonnenten. Wird für Logging, Cache-Invalidierung und Echtzeit-Updates verwendet.",
-
   "rabbitmq.modes.routing.label": "4. Routing",
   "rabbitmq.modes.routing.desc": "Direct Exchange liefert Nachrichten nur an Queues mit exakter Binding-Key-Übereinstimmung. Der Routing Key wird vom Producer festgelegt.",
-
   "rabbitmq.modes.topics.label": "5. Topics",
   "rabbitmq.modes.topics.desc": "Topic Exchange gleicht den Routing Key anhand von Mustern ab: * — genau ein Wort, # — beliebig viele Wörter. Flexible Ereignisfilterung nach Hierarchie.",
-
   "rabbitmq.modes.rpc.label": "6. RPC",
   "rabbitmq.modes.rpc.desc": "RPC über Queue: Der Client sendet eine Anfrage mit correlation_id und reply_to-Queue. Der Server verarbeitet und antwortet. Der Client wartet auf die Antwort in seiner temporären Queue.",
-
   "rabbitmq.modes.confirms.label": "7. Confirms",
-  "rabbitmq.modes.confirms.desc": "Publisher Confirms — der Broker bestätigt jeden Nachrichtenschreibvorgang per ACK/NACK. Garantiert At-Least-Once-Zustellung auf Produzentenseite.",
+  "rabbitmq.modes.confirms.desc": "Publisher Confirms: Der Broker beantwortet jede Nachricht mit ACK, sobald er sie übernommen hat, oder mit NACK, wenn er sie nicht speichern konnte. Unbestätigte Nachrichten sendet der Producer erneut, das ergibt At-Least-Once auf seiner Seite.",
 
   "rabbitmq.details.hello.principles": [
     "Einfachstes Messaging-Muster: Ein Producer sendet direkt an eine benannte Queue, ein Consumer liest daraus",
@@ -119,7 +161,7 @@
     { "term": "Binding", "definition": "Verbindung zwischen einem Exchange und einer Queue. Bei Fanout Exchanges wird der Binding Key ignoriert." },
     { "term": "Exclusive Queue", "definition": "Queue, die nur von einer Verbindung genutzt werden kann. Wird beim Schließen der Verbindung automatisch gelöscht. Ideal für temporäre Abonnenten." },
     { "term": "Exchange", "definition": "Empfängt Nachrichten von Producern und leitet sie basierend auf dem Typ (fanout, direct, topic, headers) an Queues weiter." },
-    { "term": "Auto-Delete", "definition": "Queue oder Exchange, die automatisch gelöscht werden, wenn der letzte Consumer die Verbindung trennt." }
+    { "term": "Auto-Delete", "definition": "Eine Queue wird gelöscht, wenn ihr letzter Consumer sich abmeldet, ein Exchange, wenn die letzte Queue von ihm gelöst wird." }
   ],
 
   "rabbitmq.details.routing.principles": [
@@ -142,7 +184,7 @@
     "Der Routing Key muss eine punktgetrennte Zeichenkette sein (z. B. \"order.created.eu\") — maximal 255 Bytes",
     "Muster * ersetzt genau ein Wort; # ersetzt null oder mehr Wörter — leistungsstarke hierarchische Filterung",
     "Ein Topic Exchange mit \"#\"-Binding verhält sich wie Fanout; ohne Wildcards verhält er sich wie Direct",
-    "Topic Exchanges ermöglichen Ereignishierarchien: \"order.*\" erhält alle Bestellereignisse, \"*.created.*\" alle Erstellungsereignisse"
+    "Topic Exchanges ermöglichen Ereignishierarchien: \"order.#\" erhält alle Bestellereignisse, \"*.created.#\" alle Erstellungsereignisse"
   ],
   "rabbitmq.details.topics.concepts": [
     { "term": "Topic Exchange", "definition": "Leitet Nachrichten per Musterabgleich auf punktgetrennten Routing Keys weiter. Unterstützt die Wildcards * und #." },
@@ -168,10 +210,10 @@
   ],
 
   "rabbitmq.details.confirms.principles": [
-    "Publisher Confirms: Der Broker bestätigt (ACK/NACK) jede Nachricht nach dem Schreiben auf die Festplatte oder der Zustellung",
+    "Publisher Confirms: Der Broker bestätigt eine Nachricht, sobald er für sie verantwortlich ist — eine transiente, wenn alle Queues sie haben, eine persistente, wenn sie auf der Festplatte liegt, eine nicht routbare sofort",
     "Ohne Confirms hat der Producer keine Möglichkeit zu wissen, ob der Broker die Nachricht empfangen und persistiert hat",
-    "Nachrichten werden der Reihe nach bestätigt; ein einzelnes ACK mit multiple=true kann alle Nachrichten bis zu dieser Sequenznummer bestätigen",
-    "NACK zeigt an, dass der Broker die Nachricht nicht verarbeiten konnte (z. B. Festplatte voll, interner Fehler)",
+    "Bestätigungen sind asynchron und können in anderer Reihenfolge eintreffen; ein einzelnes ACK mit multiple=true bestätigt alle Nachrichten bis zu dieser Sequenznummer",
+    "NACK bedeutet, dass der Broker die Nachricht nicht annehmen konnte: ein interner Fehler der Queue oder eine volle Queue mit overflow=reject-publish",
     "Publisher Confirms + Consumer ACK + Durable Queues + Persistent Messages = durchgängige At-Least-Once-Zustellung"
   ],
   "rabbitmq.details.confirms.concepts": [
@@ -182,37 +224,61 @@
     { "term": "At-Least-Once", "definition": "Zustellungsgarantie: Die Nachricht wird mindestens einmal zugestellt (kann dupliziert werden). Erreicht durch Confirms + Persistent Messages + Durable Queues." }
   ],
 
-  "kafka.name": "Apache Kafka",
+  "kafka.log.send": "msg_id={id} {label} → P{part}",
+  "kafka.log.route": "msg_id={id} an P{part} angehängt, offset={offset}",
+  "kafka.log.replicated": "P{part}:{offset} auf die Follower kopiert: {brokers}",
+  "kafka.log.recv": "msg_id={id} P{part}:{offset} → {group}/{consumer}, Offset committet",
+  "kafka.log.error": "msg_id={id} P{part}:{offset} Fehler bei {group}/{consumer}: Offset nicht committet, der Datensatz wird erneut gelesen",
+  "kafka.log.rebalance": "[REBALANCE] {group} liest nicht weiter, bis die Partitionen neu verteilt sind",
+  "kafka.log.rebalance_done": "[REBALANCE] {group}: {assignment}",
+  "kafka.log.recreated": "Das Topic wird neu angelegt, Partitionen: {count}. Ein bestehendes Topic kann nur Partitionen dazubekommen",
+  "kafka.log.retention_deleted": "Retention hat die ältesten Datensätze gelöscht: {count}",
+  "kafka.log.seek": "{group} seek → {positions}",
+  "kafka.log.replay_complete": "{group} hat bis zum Ende des Logs erneut gelesen",
+  "kafka.log.out_of_range": "{group} P{part}: Offset {offset} ist durch Retention bereits gelöscht, auto.offset.reset=earliest → {start}",
+  "kafka.log.lost": "msg_id={id} unterwegs verloren: mit acks=0 erfährt der Producer nichts davon",
+  "kafka.log.acked": "msg_id={id} der Producer hat sein Ack erhalten",
+  "kafka.log.ack_lost": "msg_id={id} ist gespeichert, aber das Ack ging verloren: der Producer sendet erneut",
+  "kafka.log.dedup": "msg_id={id} seq={seq} liegt schon in P{part}:{offset}: der Broker verwirft die Wiederholung",
+  "kafka.log.dup": "msg_id={id} ist jetzt zweimal gespeichert: P{part}:{offset} und P{part}:{copy}",
+
+  "kafka.ui.partitions": "Partitionen",
+  "kafka.ui.replication": "Replikationsfaktor",
+  "kafka.ui.leader": "Leader: nimmt Schreibvorgänge an",
+  "kafka.ui.follower": "Follower: hält eine Kopie",
+  "kafka.ui.rebalance": "Rebalance",
+  "kafka.ui.rebalancing": "Rebalance läuft…",
+  "kafka.ui.idle": "untätig: keine Partition",
+  "kafka.ui.replay": "Replay",
+  "kafka.ui.from_offset": "Ab diesem Offset erneut lesen",
+  "kafka.ui.retention": "Retention, Datensätze pro Partition",
 
   "kafka.modes.partitions.label": "Partitions",
   "kafka.modes.partitions.desc": "Kafka verteilt Nachrichten auf Partitions. Strategien: Round-Robin (ohne Key), Key-Based (Hash) oder Manual. Nachrichten innerhalb einer Partition sind strikt geordnet.",
-
   "kafka.modes.consumer-groups.label": "Consumer Groups",
   "kafka.modes.consumer-groups.desc": "Jede Partition wird von genau einem Consumer in einer Gruppe konsumiert. Gruppen sind unabhängig. Der Offset wird pro Gruppe verfolgt.",
-
   "kafka.modes.retention.label": "Retention & Replay",
-  "kafka.modes.retention.desc": "Kafka speichert Nachrichten in einem geordneten Log. Eine Consumer Group liest unabhängig und kann den Offset zur Wiedergabe zurücksetzen. Nachrichten werden nach dem Lesen nicht gelöscht.",
-
+  "kafka.modes.retention.desc": "Kafka hält Nachrichten in einem geordneten Log, und Lesen löscht sie nicht: Nur Retention entfernt die ältesten. Eine Consumer Group kann ihren Offset zurücksetzen und alles noch Gespeicherte erneut lesen.",
   "kafka.modes.exactly-once.label": "Exactly-Once",
-  "kafka.modes.exactly-once.desc": "Zustellungsgarantien: At-Most-Once (acks=0, möglicher Verlust), At-Least-Once (acks=1, mögliche Duplikate), Exactly-Once (idempotenter Producer, kein Verlust oder Duplikate).",
+  "kafka.modes.exactly-once.desc": "Zustellgarantien bei Netzwerkfehlern: At-Most-Once (acks=0) kann eine Nachricht verlieren, At-Least-Once (acks=all mit Wiederholungen) kann sie doppelt schreiben, Exactly-Once (idempotenter Producer plus Transaktionen) erkennt die Wiederholung an der Sequenznummer.",
 
   "kafka.details.partitions.principles": [
     "Ein Kafka-Topic wird in Partitions aufgeteilt — jede Partition ist ein geordnetes, unveränderliches Nachrichtenlog",
     "Nachrichten innerhalb einer einzelnen Partition sind strikt geordnet; keine globale Ordnungsgarantie über Partitions hinweg",
-    "Partitions-Zuweisungsstrategien: Round-Robin (ohne Key), Key-Based (Hash des Keys mod Partitionsanzahl), Manual",
+    "Wahl der Partition: per Key (murmur2-Hash modulo Partitionsanzahl), manuell oder ohne Key — hier reihum, während echte Producer seit Kafka 2.4 erst einen Batch für eine Partition füllen (sticky)",
     "Partitions sind die Einheit der Parallelität — mehr Partitions ermöglichen mehr Consumern, parallel zu lesen",
     "Jede Partition wird über Broker hinweg repliziert (Replication Factor) für Fehlertoleranz"
   ],
   "kafka.details.partitions.concepts": [
     { "term": "Partition", "definition": "Ein geordnetes, nur anfügendes Log innerhalb eines Topics. Jede Nachricht erhält einen sequenziellen Offset. Partitions ermöglichen Parallelität." },
     { "term": "Offset", "definition": "Sequenzielle Position einer Nachricht innerhalb einer Partition. Consumer verfolgen ihre Position anhand des Offsets." },
-    { "term": "Key-Based Routing", "definition": "Nachrichten mit demselben Key landen immer in derselben Partition (hash(key) mod N). Garantiert Reihenfolge pro Key." },
+    { "term": "Key-Based Routing", "definition": "Nachrichten mit demselben Key landen in derselben Partition (hash(key) mod N), solange N gleich bleibt. Garantiert die Reihenfolge pro Key." },
     { "term": "Leader/Follower", "definition": "Jede Partition hat einen Leader (verarbeitet Lesen/Schreiben) und N-1 Follower (replizieren Daten). Leader-Wahl bei Ausfall." },
     { "term": "ISR", "definition": "In-Sync Replicas — Follower, die mit dem Leader synchron sind. Nur ISR-Mitglieder können der neue Leader werden." }
   ],
 
   "kafka.details.consumer-groups.principles": [
-    "Jede Partition wird von genau einem Consumer innerhalb einer Consumer Group konsumiert — keine doppelte Verarbeitung",
+    "Innerhalb einer Gruppe liest genau ein Consumer jede Partition — zwei Mitglieder teilen sich nie eine Partition",
     "Verschiedene Consumer Groups sind unabhängig — jede Gruppe verarbeitet den vollständigen Stream eigenständig",
     "Wenn ein Consumer beitritt oder ausscheidet, werden Partitions unter den verbleibenden Gruppenmitgliedern neu verteilt",
     "Gibt es mehr Consumer als Partitions in einer Gruppe, sind überschüssige Consumer untätig",
@@ -222,8 +288,8 @@
     { "term": "Consumer Group", "definition": "Benannte Gruppe von Consumern, die gemeinsam ein Topic lesen. Jede Partition wird genau einem Mitglied zugewiesen." },
     { "term": "Rebalance", "definition": "Partitions-Neuzuweisung, ausgelöst wenn ein Consumer beitritt, ausscheidet oder abstürzt. Verursacht eine kurze Verarbeitungspause." },
     { "term": "Group Coordinator", "definition": "Broker, der für die Verwaltung der Consumer-Group-Mitgliedschaft und Partitionszuweisung verantwortlich ist." },
-    { "term": "Committed Offset", "definition": "Letzter verarbeiteter Offset pro Partition, gespeichert im Topic __consumer_offsets. Ermöglicht Wiederaufnahme nach Neustart." },
-    { "term": "Lag", "definition": "Differenz zwischen dem neuesten Nachrichten-Offset und dem Committed Offset des Consumers. Hoher Lag = Consumer fällt zurück." }
+    { "term": "Committed Offset", "definition": "Offset des nächsten zu lesenden Datensatzes, pro Partition im Topic __consumer_offsets gespeichert. Ein Fehler vor dem Commit führt zu erneutem Lesen." },
+    { "term": "Lag", "definition": "Abstand zwischen dem Committed Offset und dem Ende des Partitionslogs. Hoher Lag = der Consumer fällt zurück." }
   ],
 
   "kafka.details.retention.principles": [
@@ -256,24 +322,45 @@
     { "term": "read_committed", "definition": "Consumer-Isolationsstufe, die nur committete (nicht-transaktionale oder committete transaktionale) Nachrichten liest." }
   ],
 
-  "redis.name": "Redis",
+  "redis.log.publish": "msg_id={id} PUBLISH \"{channel}\"",
+  "redis.log.publish_reply": "msg_id={id} PUBLISH gab (integer) {count} zurück: so viele Abonnenten",
+  "redis.log.no_subs": "msg_id={id} PUBLISH gab (integer) 0 zurück: niemand hört „{channel}“, die Nachricht ist weg",
+  "redis.log.pmatch": "„{channel}“ passt zum Muster „{pattern}“ von {worker}",
+  "redis.log.recv": "msg_id={id} → {worker} ({channel})",
+  "redis.log.missed": "msg_id={id} {worker} vor der Zustellung getrennt: für ihn ist die Nachricht verloren",
+  "redis.log.crash": "msg_id={id} {worker} abgestürzt: Pub/Sub kennt weder Ack noch Wiederholung, Nachricht verloren",
+  "redis.log.xadd": "XADD events * msg \"#{id}\"",
+  "redis.log.xadd_reply": "#{id} ist als {entryId} gespeichert",
+  "redis.log.xread_recv": "XREADGROUP {group} {consumer} → {entryId}, wartet auf XACK",
+  "redis.log.xread_fail": "Fehler bei {group}/{consumer} an {entryId}: der Eintrag bleibt in seiner PEL",
+  "redis.log.xread_pel": "XREADGROUP {group} {consumer} … 0 → {entryId}: liest die eigene PEL erneut",
+  "redis.log.xack": "XACK events {group} {entryId}: {consumer} ist damit fertig",
+  "redis.log.setid": "XGROUP SETID events {group} 0: die Gruppe liest den Stream von vorn",
+  "redis.log.es_emit": "XADD events * {event}",
+  "redis.log.es_reject": "{type} abgelehnt: keine Bestellung im Status {statuses}",
+  "redis.log.es_fail": "{event} steht im Log, wurde aber nicht angewendet: der Neuaufbau holt es nach",
+  "redis.log.es_apply": "{event} auf den Zustand angewendet",
+  "redis.log.es_rebuild": "Der Zustand wird verworfen und aus dem Ereignislog neu aufgebaut",
+  "redis.log.es_rebuild_done": "Zustand neu aufgebaut, wiedergegebene Ereignisse: {count}",
+
+  "redis.ui.subs": "Abonnenten: {count}",
+  "redis.ui.current_state": "Aktueller Zustand",
+  "redis.ui.rebuild": "Zustand aus Ereignissen neu aufbauen",
+  "redis.ui.setid": "Gruppe an den Anfang des Streams zurücksetzen",
 
   "redis.modes.pubsub.label": "Pub/Sub",
   "redis.modes.pubsub.desc": "Redis Pub/Sub — Fire-and-Forget. Nachrichten werden nicht gespeichert. Wenn ein Abonnent zum Zeitpunkt des Sendens getrennt ist, erhält er die Nachricht nicht. Geeignet für Echtzeit-Ereignisse ohne Garantien.",
-
   "redis.modes.pattern.label": "Pattern Sub",
   "redis.modes.pattern.desc": "Redis PSUBSCRIBE gleicht Kanäle anhand von Glob-Mustern ab: * (beliebige Zeichen), ? (ein Zeichen), [abc] (eines davon). Ermöglicht das gleichzeitige Abonnieren mehrerer Kanäle.",
-
   "redis.modes.streams.label": "Streams",
   "redis.modes.streams.desc": "Redis Streams — persistentes Ereignislog mit Consumer Groups. Im Gegensatz zu Pub/Sub werden Nachrichten gespeichert und sind zum erneuten Lesen verfügbar. Unterstützt XACK für At-Least-Once-Garantien.",
-
   "redis.modes.eventsourcing.label": "Event Sourcing",
   "redis.modes.eventsourcing.desc": "Event Sourcing: Der Systemzustand wird nicht direkt gespeichert — er wird durch Wiedergabe von Ereignissen rekonstruiert. Redis Stream speichert ein unveränderliches Log. Die Wiederherstellung gibt die gesamte Historie wieder.",
 
   "redis.details.pubsub.principles": [
     "Redis Pub/Sub ist Fire-and-Forget: Nachrichten werden NICHT gespeichert und NICHT auf die Festplatte geschrieben",
     "Wenn ein Abonnent zum Zeitpunkt der Veröffentlichung getrennt ist, erhält er diese Nachricht niemals",
-    "Es gibt keinen Bestätigungsmechanismus — der Publisher weiß nicht, ob jemand die Nachricht erhalten hat",
+    "PUBLISH liefert nur die Anzahl der erreichten Abonnenten; ob sie die Nachricht verarbeitet haben, erfährt der Publisher nie",
     "Nachrichten werden gleichzeitig an alle aktuell verbundenen Abonnenten des Kanals zugestellt",
     "Pub/Sub operiert außerhalb des Schlüsselraums — SUBSCRIBE/PUBLISH interagieren nicht mit normalen Redis-Schlüsseln"
   ],
@@ -282,7 +369,7 @@
     { "term": "SUBSCRIBE", "definition": "Blockiert die Verbindung und lauscht auf Nachrichten auf einem oder mehreren Kanälen. Die Verbindung wird zum reinen Abonnement-Modus." },
     { "term": "PUBLISH", "definition": "Sendet eine Nachricht an einen Kanal. Gibt die Anzahl der Abonnenten zurück, die sie erhalten haben (0 wenn keine)." },
     { "term": "Fire-and-Forget", "definition": "Nachrichten werden sofort an aktuelle Abonnenten gesendet und dann verworfen. Keine Wiederholung, keine Speicherung." },
-    { "term": "Client State", "definition": "Ein abonnierter Client geht in einen speziellen Modus — er kann nur SUBSCRIBE, UNSUBSCRIBE, PSUBSCRIBE, PUNSUBSCRIBE, PING, RESET ausführen." }
+    { "term": "Client State", "definition": "Mit RESP2 kann ein abonnierter Client nur SUBSCRIBE, UNSUBSCRIBE, PSUBSCRIBE, PUNSUBSCRIBE, PING, RESET, QUIT ausführen. Mit RESP3 sind alle Befehle erlaubt." }
   ],
 
   "redis.details.pattern.principles": [

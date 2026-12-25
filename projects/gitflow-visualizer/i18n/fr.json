@@ -1,8 +1,34 @@
 {
   "gf.title": "Visualiseur GitFlow",
   "article-title": "Visualiseur GitFlow",
+  "gfv.rule.via_pr": "via une Pull Request",
+  "gfv.rule.auto_deploy": "déploiement automatique",
+  "gfv.rule.through_main": "intégration par main",
+  "gfv.rule.only_pr": "uniquement via une Pull Request",
+  "gfv.rule.under_day": "vit moins d'une journée",
+  "gfv.rule.fixes_by_pick": "les corrections arrivent par cherry-pick",
+  "gfv.rule.fix_trunk_first": "corriger d'abord sur le trunk",
+  "gfv.rule.rebase_ff": "rebase, puis fast-forward",
+  "gfv.rule.tag_then_merge": "taguer le sommet, puis fusionner",
+  "gfv.rule.cut_from_tag": "créée depuis le dernier tag",
+  "gfv.rule.fixes_only": "une release n'accepte que des corrections",
+  "gfv.rule.sync_only": "uniquement le retour d'un hotfix ou d'un revert",
+  "gfv.rule.stabilization": "branche pour la stabilisation",
+  "gfv.rule.merge_after_release": "fusion retour après la release",
+  "gfv.rule.fixes_through_main": "les corrections passent par main",
+  "gfv.rule.development": "nouvelles fonctionnalités et développement",
+  "gfv.rule.push_to_fork": "push vers son propre fork",
+  "gfv.rule.sync_fork": "synchronisation du fork",
+  "gfv.rule.contributors": "interdit aux contributeurs",
+  "gfv.rule.ship": "Ship : ni branche ni PR",
+  "gfv.rule.show": "Show : PR pour information, fusion immédiate",
+  "gfv.rule.ask": "Ask : PR, fusion après approbation",
+  "gfv.rule.stabilized_on_develop": "si la stabilisation a eu lieu sur develop",
+  "gfv.rule.pick_backport": "cherry-pick (backport)",
+  "gfv.rule.pick_forward": "cherry-pick (forward port)",
+  "gfv.rule.pick_only": "uniquement par cherry-pick",
+  "gfv.rule.no_merge": "jamais de fusion de la branche entière",
 
-  "classic.name": "Classic GitFlow",
   "classic.modes.feature.label": "Feature Flow",
   "classic.modes.feature.desc": "Une branche feature est creee a partir de develop, le travail est effectue de maniere isolee, puis fusionne dans develop via une pull request. Les branches feature ne touchent jamais main directement.",
   "classic.modes.release.label": "Release Flow",
@@ -82,7 +108,6 @@
   ],
   "classic.details.hotfix.tradeoffs.whenToUse": "Bogues critiques en production ne pouvant attendre le prochain cycle de release. Vulnerabilites de securite, problemes de corruption de donnees ou pannes de service necessitant un deploiement de correctif immediat.",
 
-  "github.name": "GitHub Flow",
   "github.modes.feature.label": "Feature + PR",
   "github.modes.feature.desc": "Creer une branche depuis main, ouvrir une Pull Request, fusionner et deployer -- le cycle standard du GitHub Flow",
   "github.modes.deploy.label": "Deploy from Main",
@@ -162,7 +187,6 @@
   ],
   "github.details.hotfix.tradeoffs.whenToUse": "Petites equipes, applications web, produits SaaS et projets pratiquant le deploiement continu ou main doit toujours etre pret pour la production.",
 
-  "gitlab.name": "GitLab Flow",
   "gitlab.modes.feature.label": "Feature to Main",
   "gitlab.modes.feature.desc": "Une branche feature est creee depuis main, developpee, revue via une merge request, et fusionnee. La branche feature est supprimee apres la fusion.",
   "gitlab.modes.staging.label": "Promote to Staging",
@@ -236,7 +260,6 @@
   ],
   "gitlab.details.production.tradeoffs.whenToUse": "Equipes maintenant plusieurs environnements de deploiement (staging, QA, production) et ayant besoin d'un chemin de promotion clair et auditable avec des deploiements progressifs.",
 
-  "trunk.name": "Trunk-Based Development",
   "trunk.modes.direct.label": "Direct to Trunk",
   "trunk.modes.direct.desc": "Tous les developpeurs commitent directement sur main. Pas de branches, pas de PRs -- juste des commits frequents et petits avec la CI executee a chaque push. Les deploiements se font en continu depuis le trunk.",
   "trunk.modes.short-lived.label": "Short-lived Branch",
@@ -313,61 +336,60 @@
   ],
   "trunk.details.flags.tradeoffs.whenToUse": "Equipes experimentees avec des pipelines CI/CD solides, une confiance elevee et des tests automatises rapides. Utilise chez Google, Facebook et d'autres grandes organisations d'ingenierie.",
 
-  "oneflow.name": "OneFlow",
-  "oneflow.modes.release.label": "Release via Rebase",
-  "oneflow.modes.release.desc": "Une branche release est creee depuis main, stabilisee avec des corrections, puis rebasee sur main et fusionnee en fast-forward pour conserver un historique lineaire. La branche release est supprimee apres le tagging.",
-  "oneflow.modes.hotfix.label": "Hotfix Cherry-pick",
-  "oneflow.modes.hotfix.desc": "Un hotfix est commite sur main et cherry-picke vers la branche release active. Cela permet le retro-portage cible de corrections critiques sans fusionner des changements non lies.",
+  "oneflow.modes.release.label": "Release Branch",
+  "oneflow.modes.release.desc": "Une branche release est créée depuis main et stabilisée pendant que main continue d'avancer. Le tag est posé au sommet de la branche, puis elle est fusionnée dans main et supprimée. C'est le tag, et non une seconde branche permanente, qui garde la trace de ce qui a été publié.",
+  "oneflow.modes.hotfix.label": "Hotfix from Tag",
+  "oneflow.modes.hotfix.desc": "Une branche hotfix est créée depuis le dernier tag de release, ainsi le travail non publié de main n'entre pas dans le correctif. La correction est taguée sur la branche, fusionnée dans main, puis la branche est supprimée.",
   "oneflow.modes.feature.label": "Feature Rebase",
   "oneflow.modes.feature.desc": "Une branche feature est creee depuis main, developpee de maniere isolee, puis rebasee sur main et fusionnee en fast-forward. Cela garde l'historique des commits lineaire et evite les commits de fusion.",
   "oneflow.details.release.principles": [
-    "Branche main unique -- la seule branche a longue duree de vie",
-    "Pas de branche develop -- la simplicite avant la ceremonie",
-    "Rebase au lieu de commits de fusion -- garder l'historique lineaire",
-    "Les branches release sont des branches de stabilisation ephemeres",
-    "L'historique lineaire est l'objectif principal"
+    "Une seule branche main — la seule branche permanente",
+    "Pas de branche develop — la simplicité avant la cérémonie",
+    "Une branche release part d'un commit de main, et main reste ouverte au nouveau travail",
+    "Le tag de release est posé au sommet de la branche release, avant la fusion",
+    "Après la fusion, la branche release est supprimée — le tag reste"
   ],
   "oneflow.details.release.concepts": [
-    { "term": "main", "definition": "La seule branche a longue duree de vie ; toujours deployable" },
-    { "term": "release/*", "definition": "Branche ephemere pour la stabilisation de release ; rebasee sur main avant la fusion fast-forward" },
-    { "term": "rebase", "definition": "Rejouer les commits au-dessus d'un autre sommet de branche pour maintenir un historique lineaire" },
-    { "term": "fast-forward merge", "definition": "Avance le pointeur de branche sans commit de fusion -- preserve l'historique lineaire" }
+    { "term": "main", "definition": "La seule branche permanente ; fonctionnalités, releases et hotfixes y arrivent tous" },
+    { "term": "release/*", "definition": "Branche de courte durée pour la stabilisation ; n'accepte que des corrections et est fusionnée dans main après le tag" },
+    { "term": "version tag", "definition": "Désigne le commit exact publié ; entre dans l'historique de main par la fusion" },
+    { "term": "merge back", "definition": "La fusion après le tag, qui apporte à main les corrections de stabilisation" }
   ],
   "oneflow.details.release.tradeoffs.pros": [
-    "Historique de commits propre et lineaire",
-    "Plus simple que le Classic GitFlow -- moins de branches a longue duree de vie",
-    "Moins de branches a gerer et a comprendre"
+    "Plus simple que Classic GitFlow — une branche permanente au lieu de deux",
+    "Le nouveau travail sur main ne bloque pas la release et ne s'y glisse pas",
+    "Moins de branches à gérer et à comprendre"
   ],
   "oneflow.details.release.tradeoffs.cons": [
-    "Le rebase necessite de la discipline et de la comprehension",
-    "Le force-push est necessaire apres un rebase sur des branches partagees",
-    "Plus difficile pour les debutants par rapport aux flux bases sur le merge"
+    "La dernière release se trouve par son tag, et non au sommet d'une branche",
+    "La fusion dans main peut provoquer des conflits",
+    "Déroutant pour les équipes qui attendent uniquement du code publié sur main"
   ],
-  "oneflow.details.release.tradeoffs.whenToUse": "Equipes souhaitant un historique propre et lineaire avec une seule branche deployable et la discipline pour rebaser de maniere coherente.",
+  "oneflow.details.release.tradeoffs.whenToUse": "Les équipes qui publient leurs versions l'une après l'autre et n'ont pas besoin d'une branche develop séparée.",
   "oneflow.details.hotfix.principles": [
-    "Branche main unique -- la seule branche a longue duree de vie",
-    "Les hotfixes sont commites sur main et cherry-pickes vers les branches release",
-    "Le cherry-pick permet un retro-portage selectif sans fusions completes",
-    "Les branches release ne recoivent que des corrections ciblees",
-    "L'historique lineaire est l'objectif principal"
+    "Une seule branche main — la seule branche permanente",
+    "Une branche hotfix part du dernier tag de release, et non du sommet de main",
+    "Le correctif, c'est la release plus la correction — rien de non publié",
+    "Le tag du correctif est posé au sommet de la branche hotfix, avant la fusion",
+    "La correction est fusionnée dans main, la prochaine release la contiendra donc aussi"
   ],
   "oneflow.details.hotfix.concepts": [
-    { "term": "main", "definition": "La seule branche a longue duree de vie ; tout nouveau travail y atterrit d'abord" },
-    { "term": "cherry-pick", "definition": "Retro-portage selectif de commits individuels entre branches sans fusionner les historiques entiers" },
-    { "term": "release/*", "definition": "Branche de stabilisation qui recoit les hotfixes cherry-pickes depuis main" },
-    { "term": "version tag", "definition": "Un tag git marquant une version de correctif sur la branche release apres un hotfix" }
+    { "term": "main", "definition": "La seule branche permanente ; peut déjà contenir du travail non publié" },
+    { "term": "hotfix/*", "definition": "Branche de courte durée créée depuis un tag de release pour une correction urgente" },
+    { "term": "release tag", "definition": "Le point de départ du hotfix — exactement le code qui tourne en production" },
+    { "term": "patch tag", "definition": "Marque le sommet de la branche hotfix comme nouvelle version, par exemple v1.0.1" }
   ],
   "oneflow.details.hotfix.tradeoffs.pros": [
-    "Les hotfixes atterrissent d'abord sur main -- source de verite unique",
-    "Le cherry-pick evite d'integrer des changements non lies dans la release",
-    "Les versions de correctif sont directes et isolees"
+    "Un correctif peut sortir alors que main contient du travail inachevé",
+    "La production ne reçoit que la correction",
+    "La correction revient dans main par une fusion et ne peut pas se perdre"
   ],
   "oneflow.details.hotfix.tradeoffs.cons": [
-    "Le cherry-pick peut causer des conflits si les commits dependent d'autres changements",
-    "Necessite un suivi attentif des corrections retro-portees",
-    "Le processus manuel de cherry-pick ne passe pas a l'echelle avec de nombreuses branches release"
+    "La fusion dans main peut créer un conflit si le même code y a changé",
+    "Conçu pour la dernière release — maintenir plusieurs versions demande des branches supplémentaires",
+    "Chaque release doit être taguée, sinon il n'y a pas de point de départ"
   ],
-  "oneflow.details.hotfix.tradeoffs.whenToUse": "Equipes maintenant une ou plusieurs branches release necessitant des hotfixes cibles sans fusionner tout le developpement recent de main.",
+  "oneflow.details.hotfix.tradeoffs.whenToUse": "Les équipes qui ont une seule version en production et doivent la corriger sans publier tout ce qui est arrivé sur main depuis.",
   "oneflow.details.feature.principles": [
     "Branche main unique -- la seule branche a longue duree de vie",
     "Pas de branche develop -- la simplicite avant la ceremonie",
@@ -393,7 +415,6 @@
   ],
   "oneflow.details.feature.tradeoffs.whenToUse": "Petites et moyennes equipes qui valorisent un historique de commits lineaire et sont a l'aise avec les workflows de rebase interactif.",
 
-  "environment.name": "Environment Branching",
   "environment.modes.promote.label": "Full Promotion",
   "environment.modes.promote.desc": "Le code est promu a travers les branches d'environnement : develop vers qa vers staging vers production. Chaque environnement a sa propre branche a longue duree de vie. Les deploiements se font quand le code est fusionne dans une branche d'environnement.",
   "environment.modes.hotfix.label": "Production Hotfix",
@@ -468,7 +489,7 @@
   "environment.details.rollback.tradeoffs.pros": [
     "Recuperation rapide sans reecriture d'historique",
     "Piste d'audit complete de l'incident et du rollback",
-    "La branche production reste lineaire et propre",
+    "L'historique de production est conservé : le rollback est un nouveau commit, pas une réécriture",
     "Facile de re-promouvoir une fois le probleme corrige"
   ],
   "environment.details.rollback.tradeoffs.cons": [
@@ -479,11 +500,10 @@
   ],
   "environment.details.rollback.tradeoffs.whenToUse": "Deploiements echoues causant des problemes visibles pour les utilisateurs, regressions de performance detectees apres la mise en production, ou toute situation necessitant un retour immediat a un etat stable connu.",
 
-  "release.name": "Release Branching",
   "release.modes.create.label": "Create Release",
-  "release.modes.create.desc": "Developper sur main, creer une branche release/1.0 pour la stabilisation, corriger les bogues, fusionner, taguer et nettoyer. La branche release isole la stabilisation du travail en cours sur les fonctionnalites.",
+  "release.modes.create.desc": "Développer sur main, créer une branche release/1.0 pour la stabilisation, corriger les bogues, taguer la release, fusionner et nettoyer. La branche release isole la stabilisation du travail en cours sur les fonctionnalités.",
   "release.modes.patch.label": "Patch Release",
-  "release.modes.patch.desc": "Partir d'une version taguee, creer une branche release pour une correction ciblee, fusionner dans main, taguer la version de correctif et nettoyer.",
+  "release.modes.patch.desc": "Partir d'une version taguée, créer une branche release pour une correction ciblée, taguer la version corrective, fusionner dans main et nettoyer.",
   "release.modes.parallel.label": "Parallel Releases",
   "release.modes.parallel.desc": "Maintenir deux branches release simultanement depuis main. Chaque release se stabilise independamment, fusionne et est taguee selon son propre calendrier.",
   "release.details.create.principles": [
@@ -495,7 +515,7 @@
   "release.details.create.concepts": [
     { "term": "Release branch", "definition": "Une branche creee depuis main pour stabiliser une version specifique avant la livraison. Seules les corrections de bogues et les commits de stabilisation sont autorises." },
     { "term": "Stabilization", "definition": "Le processus de renforcement d'un candidat a la release en corrigeant les bogues et en executant l'assurance qualite finale, sans travail sur de nouvelles fonctionnalites." },
-    { "term": "Version tag", "definition": "Un tag git (ex. v1.0) applique sur main apres la fusion de la branche release. Marque le commit exact pret pour la production." },
+    { "term": "Version tag", "definition": "Un tag git (ex. v1.0) posé au sommet de la branche release avant sa fusion dans main. Marque le commit exact prêt pour la production." },
     { "term": "Merge back", "definition": "Apres la release, la branche release est fusionnee dans main pour que les corrections de stabilisation soient incluses dans le developpement futur." }
   ],
   "release.details.create.tradeoffs.pros": [
@@ -513,8 +533,8 @@
   "release.details.patch.principles": [
     "Les correctifs sont appliques a une branche release creee depuis la version taguee",
     "Seules les corrections de bogues ciblees vont dans le patch -- pas de nouvelles fonctionnalites",
-    "Le patch est fusionne dans main et tague avec une nouvelle version de correctif (ex. v1.0.1)",
-    "La branche release est supprimee apres la fusion et le tagging du patch"
+    "Le tag de la version corrective (ex. v1.0.1) est posé sur la branche release, puis le correctif est fusionné dans main",
+    "La branche release est supprimée une fois le correctif tagué et fusionné"
   ],
   "release.details.patch.concepts": [
     { "term": "Patch", "definition": "Une correction de bogue appliquee a une release existante apres la livraison de la version initiale. Resulte en un nouveau tag de version de correctif." },
@@ -560,7 +580,6 @@
   ],
   "release.details.parallel.tradeoffs.whenToUse": "Bibliotheques, frameworks et logiciels d'entreprise devant maintenir plusieurs versions majeures simultanement -- par exemple, supporter les clients v1.x et v2.x en parallele.",
 
-  "forking.name": "Forking Workflow",
   "forking.modes.contribute.label": "Fork + PR",
   "forking.modes.contribute.desc": "Forker le upstream, synchroniser origin, creer une branche feature, commiter, ouvrir une PR vers upstream, fusionner, synchroniser et nettoyer.",
   "forking.modes.sync.label": "Sync Fork",
@@ -638,21 +657,20 @@
   ],
   "forking.details.review.tradeoffs.whenToUse": "Tous les projets open source et toute equipe ou des portes de qualite de code et l'approbation du mainteneur sont requises avant la fusion.",
 
-  "ship-show-ask.name": "Ship / Show / Ask",
-  "ship-show-ask.modes.ship.label": "Ship (Direct Merge)",
-  "ship-show-ask.modes.ship.desc": "Changement a faible risque : creer une branche depuis main, commiter la correction, fusionner directement (pas de PR), deployer.",
+  "ship-show-ask.modes.ship.label": "Ship (Direct to Main)",
+  "ship-show-ask.modes.ship.desc": "Changement à faible risque : commit direct sur main (ni branche ni PR), CI au vert, déploiement.",
   "ship-show-ask.modes.show.label": "Show (PR, No Block)",
   "ship-show-ask.modes.show.desc": "Changement a risque moyen : creer une branche depuis main, travailler sur la fonctionnalite, ouvrir une PR non-bloquante pour la visibilite, fusionner, deployer.",
   "ship-show-ask.modes.ask.label": "Ask (PR + Review)",
   "ship-show-ask.modes.ask.desc": "Changement a haut risque : creer une branche depuis main, travailler sur la fonctionnalite, ouvrir une PR bloquante, traiter les retours de revue, fusionner, deployer.",
   "ship-show-ask.details.ship.principles": [
-    "Les changements a faible risque et triviaux sont fusionnes directement dans main",
+    "Les changements triviaux à faible risque sont commités directement sur main",
     "Pas de PR requise -- faire confiance au jugement du developpeur",
     "Chemin le plus rapide vers la production pour les changements surs"
   ],
   "ship-show-ask.details.ship.concepts": [
-    { "term": "Ship", "definition": "Changements triviaux ou a faible risque fusionnes directement dans main sans PR" },
-    { "term": "Direct merge", "definition": "Pousser ou fusionner dans main sans ouvrir de pull request" },
+    { "term": "Ship", "definition": "Changements triviaux ou à faible risque commités directement sur main sans PR" },
+    { "term": "Direct commit", "definition": "Commit poussé sur main sans branche ni pull request" },
     { "term": "Trust-based workflow", "definition": "Les ingenieurs classifient leurs propres changements ; l'equipe fait confiance au jugement individuel" }
   ],
   "ship-show-ask.details.ship.tradeoffs.pros": [
@@ -709,7 +727,6 @@
   ],
   "ship-show-ask.details.ask.tradeoffs.whenToUse": "Changements a haut risque comme les reecritures d'authentification, les migrations de base de donnees, les modifications de contrats d'API, ou tout travail pouvant impacter significativement les utilisateurs ou la stabilite du systeme.",
 
-  "scaled.name": "Scaled GitFlow",
   "scaled.modes.team.label": "Team Branch Flow",
   "scaled.modes.team.desc": "Une branche d'equipe est creee depuis develop pour le travail isole au niveau de l'equipe. Plusieurs commits sont effectues sur la branche d'equipe, puis elle est fusionnee dans develop. Develop est finalement fusionne dans main et tague pour la release.",
   "scaled.modes.program.label": "Program Integration",
@@ -789,7 +806,6 @@
   ],
   "scaled.details.release.tradeoffs.whenToUse": "Grandes entreprises adoptant SAFe ou des frameworks agiles a l'echelle, organisations avec plus de 5 equipes contribuant au meme produit, et systemes necessitant des trains de release coordonnes.",
 
-  "cherrypick.name": "Cherry-pick Flow",
   "cherrypick.modes.backport.label": "Backport Fix",
   "cherrypick.modes.backport.desc": "Une correction de bogue est commitee sur main et cherry-pickee vers les anciennes branches release. Chaque release recoit un tag de patch. Cela maintient toutes les versions supportees synchronisees sans fusionner des branches entieres.",
   "cherrypick.modes.forward.label": "Forward Port",

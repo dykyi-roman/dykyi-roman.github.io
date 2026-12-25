@@ -1,6 +1,6 @@
-/* ===== Bubble Sort Algorithm ===== */
+/* ===== Bubble Sort ===== */
 
-AV['bubble-sort'] = {};
+AV['bubble-sort'] = { name: 'Bubble Sort' };
 
 AV['bubble-sort'].modes = [
     { id: 'standard', label: 'Standard', desc: 'Classic Bubble Sort: repeatedly steps through the array, compares adjacent elements, and swaps them if they are in the wrong order. Each pass bubbles the largest unsorted element to its correct position.' }
@@ -8,8 +8,8 @@ AV['bubble-sort'].modes = [
 
 AV['bubble-sort'].depRules = [
     { name: 'Time (Best)', role: 'O(n) — already sorted array', type: 'good' },
-    { name: 'Time (Average)', role: 'O(n\u00B2) — quadratic', type: 'bad' },
-    { name: 'Time (Worst)', role: 'O(n\u00B2) — reverse sorted', type: 'bad' },
+    { name: 'Time (Average)', role: 'O(n²) — quadratic', type: 'bad' },
+    { name: 'Time (Worst)', role: 'O(n²) — reverse sorted', type: 'bad' },
     { name: 'Space', role: 'O(1) — in-place sorting', type: 'good' },
     { name: 'Stable', role: 'Yes — equal elements maintain relative order', type: 'good' },
     { name: 'Adaptive', role: 'Yes — faster on nearly sorted data', type: 'good' }
@@ -39,80 +39,57 @@ AV['bubble-sort'].details = {
                 'Good for educational purposes and small datasets'
             ],
             cons: [
-                'O(n\u00B2) average and worst case — very slow for large arrays',
+                'O(n²) average and worst case — very slow for large arrays',
                 'Significantly slower than O(n log n) algorithms like Merge Sort or Quick Sort',
                 'Many unnecessary comparisons even when elements are far from their target position',
-                'Poor cache performance due to sequential access pattern with many swaps'
+                'Moves the elements slowly — a swap costs two writes and shifts an element by only one position'
             ],
             whenToUse: 'Best for educational purposes, very small arrays (< 50 elements), or nearly sorted data where early termination provides a real benefit. For production use with large datasets, prefer Quick Sort, Merge Sort, or Tim Sort.'
         }
     }
 };
 
-/* ---------- Mode: standard ---------- */
+/* ===== Steps ===== */
+AV.defineSteps({
+    /* A pass without swaps: everything it went through is in order */
+    NO_SWAPS: {
+        label: 'SORTED',
+        say: ['av.log.no_swaps', 'No swaps in this pass: arr[0..{to}] is already sorted, stop early'],
+        apply: function(frame, step) {
+            Object.assign(frame.state, AV.mark(AV.range(0, step.to), 'sorted'));
+        }
+    }
+});
 
-AV['bubble-sort'].standard = {
-    init: function() {
-        var arr = AV.generateRandomArray(20, 5, 99);
-        AV.state._initialArray = arr.slice();
-        AV.renderArray(arr);
+AV['bubble-sort'].standard = AV.sorting({
+    say: {
+        PASS: ['av.log.pass_bubble', 'Pass {pass}: compare the neighbors in arr[0..{to}]']
     },
 
-    steps: function() {
-        var arr = AV.state._initialArray.slice();
-        var n = arr.length;
+    steps: function(data) {
+        var arr = data.arr.slice();
         var steps = [];
 
-        for (var i = 0; i < n - 1; i++) {
-            steps.push({ type: 'PASS', pass: i + 1 });
+        for (var end = arr.length - 1; end > 0; end--) {
             var swapped = false;
+            steps.push({ type: 'PASS', pass: arr.length - end, to: end });
 
-            for (var j = 0; j < n - 1 - i; j++) {
-                steps.push({
-                    type: 'COMPARE',
-                    indices: [j, j + 1],
-                    values: [arr[j], arr[j + 1]]
-                });
-
+            for (var j = 0; j < end; j++) {
+                steps.push(AV.compare(arr, j, j + 1));
                 if (arr[j] > arr[j + 1]) {
-                    var tmp = arr[j];
-                    arr[j] = arr[j + 1];
-                    arr[j + 1] = tmp;
+                    steps.push(AV.swap(arr, j, j + 1));
                     swapped = true;
-
-                    steps.push({
-                        type: 'SWAP',
-                        indices: [j, j + 1],
-                        values: [arr[j], arr[j + 1]]
-                    });
                 }
             }
 
-            steps.push({
-                type: 'SORTED',
-                index: n - 1 - i,
-                value: arr[n - 1 - i]
-            });
-
-            if (!swapped) break;
+            if (!swapped) {
+                steps.push({ type: 'NO_SWAPS', to: end }, { type: 'DONE' });
+                return steps;
+            }
+            steps.push(AV.sorted(arr, end, end));
         }
 
-        /* Mark first element as sorted too */
-        steps.push({ type: 'SORTED', index: 0, value: arr[0] });
-        steps.push({ type: 'DONE' });
+        steps.push(AV.sorted(arr, 0, 0), { type: 'DONE' });
         return steps;
-    },
-
-    stepOptions: function() {
-        return { requestLabel: I18N.t('bubble-sort.stepLabel', null, 'Bubble Sort — Standard') };
-    },
-
-    run: function() {
-        /* Re-render from initial array before running */
-        AV.renderArray(AV.state._initialArray.slice());
-        AV.animateFlow(
-            AV['bubble-sort'].standard.steps(),
-            AV['bubble-sort'].standard.stepOptions()
-        );
     }
-};
+});

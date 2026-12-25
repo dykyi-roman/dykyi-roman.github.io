@@ -1,229 +1,123 @@
 /* ===== Visitor Pattern ===== */
 
-PV['visitor'] = {};
+PV.patterns['visitor'] = {};
 
-PV['visitor'].modes = [
-    { id: 'export', label: 'Export', desc: 'Shape export to different formats: XMLExportVisitor and JSONExportVisitor traverse shapes (Circle, Rectangle) via accept(visitor), producing XML or JSON output without modifying shape classes.' }
+PV.patterns['visitor'].modes = [
+    { id: 'export', label: 'Shape Export', desc: 'An XMLExportVisitor and JSONExportVisitor traverse a collection of shapes (Circle, Rectangle) via double dispatch. Each shape\'s accept(visitor) method calls the appropriate visit method, allowing new export formats to be added without modifying shape classes.' }
 ];
 
-PV['visitor'].depRules = [
+PV.patterns['visitor'].depRules = [
     { name: 'Client', role: 'Creates visitors, iterates shapes, and calls accept(visitor) on each' },
-    { name: 'Visitor (interface)', role: 'Declares visit methods for each concrete element type (visitCircle, visitRectangle)' },
-    { name: 'XMLExportVisitor', role: 'Exports shapes to XML format by implementing each visit method' },
-    { name: 'JSONExportVisitor', role: 'Exports shapes to JSON format by implementing each visit method' },
-    { name: 'Shape (interface)', role: 'Declares accept(visitor) method — entry point for double dispatch' },
-    { name: 'Circle', role: 'Concrete shape with radius; delegates to visitor.visitCircle(this) in accept()' },
-    { name: 'Rectangle', role: 'Concrete shape with width and height; delegates to visitor.visitRectangle(this) in accept()' }
+    { name: 'ExportVisitor (interface)', role: 'Declares visit methods for each shape type' },
+    { name: 'XMLExportVisitor', role: 'Exports shapes to XML format' },
+    { name: 'JSONExportVisitor', role: 'Exports shapes to JSON format' },
+    { name: 'Shape (interface)', role: 'Declares accept(visitor) for double dispatch' },
+    { name: 'Circle', role: 'Concrete shape with radius' },
+    { name: 'Rectangle', role: 'Concrete shape with width and height' }
 ];
 
-/* ---------- Shared render functions ---------- */
-
-function renderVisitorExport() {
-    var canvas = document.getElementById('pv-canvas');
-    canvas.innerHTML =
-        '<div class="layout-pattern-hierarchy" style="gap: 50px; padding: 30px 20px;">' +
-            /* Row 1: Client + Visitor interface + Shape interface */
-            '<div class="pv-hierarchy-row" style="gap: 80px;">' +
-                PV.renderClass('cls-vs-client', 'Client', {
-                    methods: ['exportShapes(shapes)'],
-                    tooltip: I18N.t('visitor.tooltip.client', null, 'Client — creates visitors, iterates shapes, and calls accept(visitor) on each')
-                }) +
-                PV.renderClass('cls-vs-visitor', 'Visitor', {
-                    stereotype: 'interface',
-                    methods: ['visitCircle(c)', 'visitRectangle(r)'],
-                    tooltip: I18N.t('visitor.tooltip.visitor', null, 'Visitor interface — declares a visit method per concrete element type, enabling double dispatch')
-                }) +
-                PV.renderClass('cls-vs-shape', 'Shape', {
-                    stereotype: 'interface',
-                    methods: ['accept(visitor)'],
-                    tooltip: I18N.t('visitor.tooltip.shape', null, 'Element interface — each shape accepts a visitor and calls the appropriate visit method on it')
-                }) +
-            '</div>' +
-            /* Row 2: Concrete visitors + Concrete shapes */
-            '<div class="pv-hierarchy-row" style="gap: 60px; margin-top: 40px;">' +
-                PV.renderClass('cls-vs-xml', 'XMLExportVisitor', {
-                    methods: ['visitCircle(c)', 'visitRectangle(r)'],
-                    tooltip: I18N.t('visitor.tooltip.xml', null, 'Concrete Visitor that serializes each shape to XML format')
-                }) +
-                PV.renderClass('cls-vs-json', 'JSONExportVisitor', {
-                    methods: ['visitCircle(c)', 'visitRectangle(r)'],
-                    tooltip: I18N.t('visitor.tooltip.json', null, 'Concrete Visitor that serializes each shape to JSON format')
-                }) +
-                PV.renderClass('cls-vs-circle', 'Circle', {
-                    fields: ['radius: float'],
-                    methods: ['accept(v)'],
-                    tooltip: I18N.t('visitor.tooltip.circle', null, 'Concrete element — accept(v) calls v.visitCircle(this), enabling the visitor to access radius')
-                }) +
-                PV.renderClass('cls-vs-rect', 'Rectangle', {
-                    fields: ['width: float', 'height: float'],
-                    methods: ['accept(v)'],
-                    tooltip: I18N.t('visitor.tooltip.rect', null, 'Concrete element — accept(v) calls v.visitRectangle(this), enabling the visitor to access width and height')
-                }) +
-            '</div>' +
-            /* Row 3: Object instances */
-            '<div class="pv-hierarchy-row" style="gap: 80px; margin-top: 20px;">' +
-                PV.renderObject('obj-xml', ':XMLExportVisitor', { tooltip: I18N.t('visitor.tooltip.obj-xml', null, 'Instance of XMLExportVisitor — visits shapes and produces XML output') }) +
-                PV.renderObject('obj-json', ':JSONExportVisitor', { tooltip: I18N.t('visitor.tooltip.obj-json', null, 'Instance of JSONExportVisitor — visits shapes and produces JSON output') }) +
-                PV.renderObject('obj-circle', ':Circle', { tooltip: I18N.t('visitor.tooltip.obj-circle', null, 'Circle instance exported by the visitor') }) +
-                PV.renderObject('obj-rect', ':Rectangle', { tooltip: I18N.t('visitor.tooltip.obj-rect', null, 'Rectangle instance exported by the visitor') }) +
-            '</div>' +
-            '<div class="pv-flow-legend">' +
-                '<div class="legend-item"><span class="legend-line-sync"></span> ' + I18N.t('ui.legend.flow', null, 'Flow') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-create"></span> ' + I18N.t('ui.legend.create', null, 'Create') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-response"></span> ' + I18N.t('ui.legend.response', null, 'Response') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-inherit"></span> ' + I18N.t('ui.legend.inherit', null, 'Inherit') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-depend"></span> ' + I18N.t('ui.legend.uses', null, 'Uses') + '</div>' +
-                '<div class="legend-item"><span style="display:inline-block;width:20px;height:14px;border:2px dashed var(--pv-accent);border-radius:2px;background:var(--pv-accent-bg);"></span> ' + I18N.t('ui.legend.object', null, 'Object') + '</div>' +
-            '</div>' +
-        '</div>';
-
-    setTimeout(function() {
-        PV.renderRelation('cls-vs-xml', 'cls-vs-visitor', 'inherit');
-        PV.renderRelation('cls-vs-json', 'cls-vs-visitor', 'inherit');
-        PV.renderRelation('cls-vs-circle', 'cls-vs-shape', 'inherit');
-        PV.renderRelation('cls-vs-rect', 'cls-vs-shape', 'inherit');
-        PV.renderRelation('cls-vs-shape', 'cls-vs-visitor', 'depend');
-        PV.renderRelation('cls-vs-client', 'cls-vs-shape', 'depend');
-    }, 100);
-}
-
-/* ---------- Details ---------- */
-
-PV['visitor'].details = {
+PV.patterns['visitor'].details = {
     export: {
         principles: [
-            'Separate algorithms from the objects they operate on — adding new export formats requires no changes to shape classes',
-            'Double Dispatch: the element calls the correct visit method on the visitor, resolving both the element and visitor types at runtime',
-            'Open/Closed Principle: new visitors (e.g., SVGExportVisitor) can be added without modifying existing elements or visitors',
-            'Single Responsibility: each visitor encapsulates one operation (XML export, JSON export) across all element types',
-            'Element stability assumption: the pattern works best when the element hierarchy changes rarely, since adding a new element requires updating all visitors'
+            'Double dispatch: accept() calls the visitor\'s type-specific method, enabling polymorphism on both sides',
+            'Open/Closed Principle: new operations (visitors) can be added without modifying element classes',
+            'Single Responsibility: each visitor encapsulates one operation across all element types',
+            'Separation of concerns: algorithms are separated from the objects they operate on',
+            'Accumulation: visitors can gather state as they traverse the object structure'
         ],
         concepts: [
             { term: 'Client / Object Structure', definition: 'The client creates a visitor, holds a collection of elements (shapes), and iterates them calling accept(visitor) on each — driving the double dispatch process.' },
-            { term: 'Visitor', definition: 'An interface declaring a visit method for each concrete element type. Each concrete visitor implements these methods with operation-specific logic.' },
-            { term: 'Element', definition: 'An object (Shape) that exposes an accept(visitor) method. Inside accept(), it calls the visitor\'s type-specific method (e.g., visitor.visitCircle(this)).' },
-            { term: 'Double Dispatch', definition: 'The technique where accept() delegates to the visitor, which then calls back the correct visit method — resolving both the element type and the visitor type dynamically.' }
+            { term: 'Visitor', definition: 'An interface declaring visit methods for each element type (visitCircle, visitRectangle). Each concrete visitor implements a specific operation.' },
+            { term: 'Element', definition: 'Shape interface with accept(visitor) method. Each concrete element calls the appropriate visit method on the visitor.' },
+            { term: 'Double Dispatch', definition: 'Two polymorphic calls: first on the element (accept), then on the visitor (visitX). This selects the correct method based on both types.' }
         ],
         tradeoffs: {
             pros: [
-                'New operations can be added without modifying element classes — just create a new visitor',
-                'Related behaviors are gathered in one visitor class instead of scattered across element classes',
-                'A visitor can accumulate state as it traverses the object structure (e.g., building an XML document)',
-                'Works well with Composite: visitors can walk tree structures and process each node'
+                'Easy to add new operations — just create a new visitor class',
+                'Related operations are grouped in one visitor, not scattered across element classes',
+                'Visitors can accumulate state while traversing the object structure',
+                'Follows Single Responsibility — each visitor handles one concern'
             ],
             cons: [
-                'Adding a new element type (e.g., Triangle) requires updating every visitor implementation',
-                'Visitors may need access to element internals, potentially breaking encapsulation',
-                'Double dispatch adds indirection that can be confusing for developers unfamiliar with the pattern',
-                'Overkill when the element hierarchy changes frequently or when only one or two operations are needed'
+                'Adding new element types requires updating all visitors',
+                'Visitors may break encapsulation if they need access to element internals',
+                'Double dispatch can be confusing and hard to debug',
+                'Not suitable when element classes change frequently'
             ],
-            whenToUse: 'Use when you need to perform many unrelated operations on a stable set of element types, and you want to keep those operations separate from the element classes — for example, exporting, rendering, validation, or analysis passes over a document or AST.'
+            whenToUse: 'Use when you need to perform many unrelated operations on objects in a structure and want to avoid polluting their classes, when the object structure rarely changes but new operations are added frequently, or when you want to accumulate state across a complex object structure.'
         }
     }
 };
 
-/* =================================================================
-   MODE: export
-   ================================================================= */
+/* ===== Diagram & Flow ===== */
 
-PV['visitor'].export = {
-    init: function() {
-        renderVisitorExport();
-    },
-    steps: function() {
-        return [
-            {
-                elementId: 'cls-vs-client',
-                label: 'Client',
-                description: 'Client creates XMLExportVisitor',
-                descriptionKey: 'visitor.step.export.0',
-                logType: 'REQUEST'
-            },
-            {
-                elementId: 'obj-xml',
-                label: ':XMLExportVisitor',
-                description: 'XMLExportVisitor instantiated',
-                descriptionKey: 'visitor.step.export.1',
-                logType: 'CREATE',
-                spawnId: 'obj-xml'
-            },
-            {
-                elementId: 'cls-vs-circle',
-                label: 'Circle',
-                description: 'circle.accept(xmlVisitor)',
-                descriptionKey: 'visitor.step.export.2',
-                logType: 'FLOW',
-                arrowFromId: 'cls-vs-client'
-            },
-            {
-                elementId: 'cls-vs-xml',
-                label: 'XMLExportVisitor',
-                description: 'visitCircle(circle) \u2192 "<circle r=5/>"',
-                descriptionKey: 'visitor.step.export.3',
-                logType: 'FLOW',
-                badgePosition: 'right'
-            },
-            {
-                elementId: 'cls-vs-rect',
-                label: 'Rectangle',
-                description: 'rectangle.accept(xmlVisitor)',
-                descriptionKey: 'visitor.step.export.4',
-                logType: 'FLOW',
-                arrowFromId: 'cls-vs-client'
-            },
-            {
-                elementId: 'cls-vs-xml',
-                label: 'XMLExportVisitor',
-                description: 'visitRectangle(rect) \u2192 "<rect w=10 h=5/>"',
-                descriptionKey: 'visitor.step.export.5',
-                logType: 'FLOW',
-                badgePosition: 'left'
-            },
-            {
-                elementId: 'obj-circle',
-                label: ':Circle',
-                description: 'Circle exported to XML',
-                descriptionKey: 'visitor.step.export.6',
-                logType: 'CREATE',
-                spawnId: 'obj-circle',
-                arrowFromId: 'cls-vs-circle'
-            },
-            {
-                elementId: 'obj-rect',
-                label: ':Rectangle',
-                description: 'Rectangle exported to XML',
-                descriptionKey: 'visitor.step.export.7',
-                logType: 'CREATE',
-                spawnId: 'obj-rect',
-                arrowFromId: 'cls-vs-rect'
-            },
-            {
-                elementId: 'cls-vs-json',
-                label: 'JSONExportVisitor',
-                description: 'Client swaps to JSONExportVisitor',
-                descriptionKey: 'visitor.step.export.8',
-                logType: 'FLOW',
-                arrowFromId: 'cls-vs-client'
-            },
-            {
-                elementId: 'obj-json',
-                label: ':JSONExportVisitor',
-                description: 'All shapes exported \u2014 no shape code changed',
-                descriptionKey: 'visitor.step.export.9',
-                logType: 'RESPONSE',
-                spawnId: 'obj-json'
-            }
-        ];
-    },
-    stepOptions: function() {
-        return { requestLabel: I18N.t('visitor.stepLabel.export', null, 'Export shapes to XML and JSON via Visitor') };
-    },
-    run: function() {
-        PV.animateFlow(PV['visitor'].export.steps(), PV['visitor'].export.stepOptions());
-    }
-};
+PV.registerMode('visitor', 'export', {
+    request: 'Export shapes via Visitor pattern',
 
-PV['visitor'].codeExamples = {
+    view: function(v) {
+        var visit = ['visitCircle(circle)', 'visitRectangle(rect)'];
+        var declare = visit.map(function(text) { return { text: text, abstract: true }; });
+        return v.row([
+            v.cls('vi-shape', 'Shape', { stereotype: 'interface', methods: [{ text: 'accept(visitor)', abstract: true }], tip: ['shape', 'Shape interface — declares accept(visitor) for double dispatch'] }),
+            v.cls('vi-client', 'Client', { methods: ['export(shapes)'], tip: ['client', 'Client — creates visitors, iterates shapes, and calls accept(visitor) on each'] }),
+            v.cls('vi-visitor', 'ExportVisitor', { stereotype: 'interface', methods: declare, tip: ['visitor', 'ExportVisitor interface — one visit method for every type of shape'] })
+        ], { gap: 170, style: 'align-items:center' }) +
+        v.row([
+            v.col([
+                v.cls('vi-circle', 'Circle', { fields: ['+radius: float'], methods: ['accept(visitor)'], tip: ['circle', 'Circle shape with radius, implements accept(visitor)'] }),
+                v.obj('vi-obj-circle', ':Circle(5)', { visible: true, tip: ['obj-circle', 'Circle instance after export'] })
+            ], { gap: 81 }),
+            v.col([
+                v.cls('vi-rect', 'Rectangle', { fields: ['+width: float', '+height: float'], methods: ['accept(visitor)'], tip: ['rect', 'Rectangle shape with width and height, implements accept(visitor)'] }),
+                v.obj('vi-obj-rect', ':Rectangle(10, 5)', { visible: true, tip: ['obj-rect', 'Rectangle instance after export'] })
+            ], { gap: 60 }),
+            v.col([
+                v.cls('vi-xml', 'XMLExportVisitor', { methods: visit, tip: ['xml', 'XMLExportVisitor exports shapes to XML format'] }),
+                v.obj('vi-obj-xml', ':XMLExportVisitor', { tip: ['obj-xml', 'Runtime XMLExportVisitor instance processing shapes'] })
+            ], { gap: 94 }),
+            v.col([
+                v.cls('vi-json', 'JSONExportVisitor', { methods: visit, tip: ['json', 'JSONExportVisitor exports shapes to JSON format'] }),
+                v.obj('vi-obj-json', ':JSONExportVisitor', { tip: ['obj-json', 'Runtime JSONExportVisitor instance — same traversal, different output'] })
+            ], { gap: 94 })
+        ], { gap: 46, style: 'margin:40px 0 34px' });
+    },
+    relations: [
+        ['vi-client', 'vi-shape', 'depend'],
+        ['vi-client', 'vi-visitor', 'depend'],
+        ['vi-circle', 'vi-shape', 'implement'],
+        ['vi-rect', 'vi-shape', 'implement'],
+        ['vi-xml', 'vi-visitor', 'implement'],
+        ['vi-json', 'vi-visitor', 'implement']
+    ],
+    steps: [
+        { elementId: 'vi-obj-xml', label: 'new XMLExportVisitor()',
+              description: 'The operation "export to XML" is an object of its own', logType: 'CREATE', arrowFromId: 'vi-client', spawnId: 'vi-obj-xml' },
+        { elementId: 'vi-obj-circle', label: 'circle.accept(xml)',
+              description: 'First dispatch: the call depends on the type of the shape', logType: 'REQUEST', arrowFromId: 'vi-client' },
+        { elementId: 'vi-obj-xml', label: 'xml.visitCircle(this)',
+              description: 'Second dispatch: the circle picks visitCircle() and passes itself', logType: 'FLOW' },
+        { elementId: 'vi-client', label: 'return <circle r="5"/>',
+              description: 'The circle returns what the visitor produced', logType: 'RESPONSE' },
+        { elementId: 'vi-obj-rect', label: 'rectangle.accept(xml)',
+              description: 'The same accept() on another shape', logType: 'REQUEST', arrowFromId: 'vi-client' },
+        { elementId: 'vi-obj-xml', label: 'xml.visitRectangle(this)',
+              description: 'The rectangle picks its own method: no instanceof anywhere', logType: 'FLOW' },
+        { elementId: 'vi-client', label: 'return <rect w="10" h="5"/>',
+              description: 'The XML export is complete', logType: 'RESPONSE' },
+        { elementId: 'vi-obj-json', label: 'new JSONExportVisitor()',
+              description: 'A new format is a new visitor; the shapes stay as they are', logType: 'CREATE', arrowFromId: 'vi-client', spawnId: 'vi-obj-json' },
+        { elementId: 'vi-obj-circle', label: 'circle.accept(json)',
+              description: 'The circle is asked with the same method', logType: 'REQUEST', arrowFromId: 'vi-client' },
+        { elementId: 'vi-obj-json', label: 'json.visitCircle(this)',
+              description: 'But it now reaches the JSON visitor', logType: 'FLOW' },
+        { elementId: 'vi-client', label: 'return {"type":"circle","radius":5}',
+              description: 'The result is JSON; the rectangle is exported in the same way', logType: 'RESPONSE' }
+    ]
+});
+
+/* ===== Code Examples ===== */
+
+PV.patterns['visitor'].codeExamples = {
     export: {
         php: `<?php
 declare(strict_types=1);

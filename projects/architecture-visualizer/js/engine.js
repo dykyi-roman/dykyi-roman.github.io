@@ -1,908 +1,794 @@
 /* ===== Architecture Visualizer Engine ===== */
 
-const ARCHV = window.ARCHV || {};
-window.ARCHV = ARCHV;
+(function() {
+    'use strict';
 
-ARCHV.state = {
-    arch: 'layered',
-    mode: null,
-    running: false,
-    paused: false,
-    _pauseResolve: null,
-    stepIndex: 0,
+    var ARCHV = window.ARCHV = window.ARCHV || {};
 
-    requestId: 0,
-    stepDelay: 600,
-    layersTraversed: 0,
-    componentsHit: 0,
-    depsUsed: 0
-};
+    var SVG_NS = 'http://www.w3.org/2000/svg';
 
-/* ===== Log Translation Helpers ===== */
-ARCHV._logTextKey = function(text) {
-    if (!text) return '';
-    var hash = 0;
-    for (var i = 0; i < text.length; i++) {
-        hash = (hash * 31 + text.charCodeAt(i)) >>> 0;
-    }
-    return 'arch.logtext.' + hash.toString(16);
-};
-
-ARCHV.translateLogText = function(text) {
-    if (!text) return text;
-    var key = ARCHV._logTextKey(text);
-    return I18N.t(key, null, text);
-};
-
-/* ===== Event Log ===== */
-ARCHV.log = function(type, text) {
-    var logEl = document.getElementById('event-log');
-    if (!logEl) return;
-    var now = new Date();
-    var ts = now.toTimeString().slice(0, 8) + '.' + String(now.getMilliseconds()).padStart(3, '0');
-    var entry = document.createElement('div');
-    entry.className = 'log-entry';
-
-    var timeSpan = document.createElement('span');
-    timeSpan.className = 'log-time';
-    timeSpan.textContent = ts;
-
-    var typeSpan = document.createElement('span');
-    typeSpan.className = 'log-type ' + type;
-    var typeKey = typeof type === 'string' ? type.toUpperCase() : '';
-    var typeLabel = typeKey ? I18N.t('ui.log.type.' + typeKey, null, typeKey.replace(/_/g, ' ')) : '';
-    typeSpan.textContent = typeLabel || '';
-
-    var textSpan = document.createElement('span');
-    textSpan.className = 'log-text';
-    textSpan.textContent = text;
-
-    entry.appendChild(timeSpan);
-    entry.appendChild(typeSpan);
-    entry.appendChild(textSpan);
-    logEl.appendChild(entry);
-    logEl.scrollTop = logEl.scrollHeight;
-};
-
-ARCHV.clearLog = function() {
-    var logEl = document.getElementById('event-log');
-    if (logEl) logEl.innerHTML = '';
-};
-
-ARCHV.copyLog = function() {
-    var logEl = document.getElementById('event-log');
-    if (!logEl) return;
-    var entries = logEl.querySelectorAll('.log-entry');
-    var lines = Array.from(entries).map(function(e) {
-        var time = e.querySelector('.log-time');
-        var type = e.querySelector('.log-type');
-        var text = e.querySelector('.log-text');
-        return (time ? time.textContent : '') + ' ' + (type ? type.textContent : '') + ' ' + (text ? text.textContent : '');
-    });
-    navigator.clipboard.writeText(lines.join('\n')).then(function() {
-        var btn = document.getElementById('btn-copy-log');
-        if (!btn) return;
-        btn.textContent = I18N.t('ui.btn.copied', null, 'Copied!');
-        setTimeout(function() { btn.textContent = I18N.t('ui.btn.copy', null, 'Copy'); }, 1500);
-    });
-};
-
-/* ===== Stats ===== */
-ARCHV.updateStats = function() {
-    var s = ARCHV.state;
-    document.getElementById('stat-layers').textContent = s.layersTraversed;
-    document.getElementById('stat-components').textContent = s.componentsHit;
-};
-
-ARCHV.resetStats = function() {
-    var s = ARCHV.state;
-    s.layersTraversed = 0;
-    s.componentsHit = 0;
-    s.requestId = 0;
-    s.stepIndex = 0;
-    s.running = false;
-    ARCHV.updateStats();
-};
-
-ARCHV.addStats = function(layers, components, deps, time) {
-    ARCHV.state.layersTraversed += layers;
-    ARCHV.state.componentsHit += components;
-    ARCHV.state.depsUsed += deps;
-    ARCHV.updateStats();
-};
-
-/* ===== Helpers ===== */
-ARCHV.sleep = async function(ms) {
-    await new Promise(function(r) { setTimeout(r, ms); });
-    while (ARCHV.state.paused) {
-        await new Promise(function(r) { ARCHV.state._pauseResolve = r; });
-    }
-};
-
-ARCHV.pause = function() {
-    ARCHV.state.paused = true;
-};
-
-ARCHV.resume = function() {
-    ARCHV.state.paused = false;
-    if (ARCHV.state._pauseResolve) {
-        ARCHV.state._pauseResolve();
-        ARCHV.state._pauseResolve = null;
-    }
-};
-
-ARCHV.nextRequestId = function() {
-    return ++ARCHV.state.requestId;
-};
-
-/* ===== Accent Colors ===== */
-ARCHV.setAccentColors = function(archId) {
-    var root = document.documentElement.style;
-    var themes = {
-        layered:        { accent: '#6366F1', bg: '#161830', light: '#1e2248' },
-        clean:          { accent: '#8B5CF6', bg: '#1a1630', light: '#241e48' },
-        hexagonal:      { accent: '#3B82F6', bg: '#0d1630', light: '#152048' },
-        ddd:            { accent: '#F59E0B', bg: '#1f1a0d', light: '#302615' },
-        cqrs:           { accent: '#10B981', bg: '#0d1f18', light: '#153024' },
-        eventsourcing:  { accent: '#EC4899', bg: '#1f0d1a', light: '#301524' },
-        eda:            { accent: '#F97316', bg: '#1f150d', light: '#302015' },
-        microservices:  { accent: '#84CC16', bg: '#1a1f0d', light: '#283015' },
-        mvc:            { accent: '#EF4444', bg: '#1f0d0d', light: '#301515' }
+    /* How a step looks on the canvas follows from its log type; a step may override it with `arrowKind` */
+    var KIND_BY_LOG_TYPE = {
+        RESPONSE: 'response',
+        REPLAY: 'replay',
+        WRITE_EVENT: 'write',
+        EVENT: 'async',
+        ASYNC: 'async',
+        COMPENSATE: 'compensate',
+        ERROR: 'error'
     };
-    var t = themes[archId] || themes.layered;
-    root.setProperty('--archv-accent', t.accent);
-    root.setProperty('--archv-accent-bg', t.bg);
-    root.setProperty('--archv-accent-light', t.light);
-};
 
-/* ===== Clear Animations ===== */
-ARCHV.clearAnimations = function() {
-    var svg = document.getElementById('archv-svg-layer');
-    if (svg) svg.innerHTML = '';
-    ARCHV.state.running = false;
-    document.querySelectorAll('.archv-active, .archv-visited, .archv-layer-active, .archv-ring-active').forEach(function(el) {
-        el.classList.remove('archv-active', 'archv-visited', 'archv-layer-active', 'archv-ring-active');
-    });
-    document.querySelectorAll('.archv-step-indicator').forEach(function(el) {
-        el.remove();
-    });
-};
+    /* Legend labels in the order they are listed; a mode may rename any of them through `legend` */
+    var LEGEND = {
+        sync: ['arch.legend.sync', 'Sync'],
+        replay: ['arch.legend.read_replay', 'Read (replay)'],
+        write: ['arch.legend.write_append', 'Write (append)'],
+        async: ['arch.legend.async_event', 'Async (Event)'],
+        response: ['arch.legend.response', 'Response'],
+        error: ['arch.legend.failure', 'Failure'],
+        compensate: ['arch.legend.compensate', 'Compensate']
+    };
 
-/* ===== Tooltip Attribute Helper ===== */
-ARCHV._resolveTooltip = function(id, tooltip) {
-    if (!tooltip) return '';
-    if (typeof tooltip === 'object') {
-        var key = tooltip.key || ('arch.tooltip.' + id);
-        var params = tooltip.params || null;
-        var fallback = tooltip.fallback !== undefined ? tooltip.fallback : '';
-        return I18N.t(key, params, fallback);
-    }
-    return I18N.t('arch.tooltip.' + id, null, tooltip);
-};
+    var BAR_WIDTH = 480;     // an element this wide is a bar (bus, ACL): arrows meet it level with their other end
+    var ARROW_PAD = 2;
+    var BADGE_RADIUS = 10;
+    var BADGE_CLEARANCE = 22;
 
-ARCHV.tooltipAttr = function(id, tooltip) {
-    if (!tooltip) return '';
-    var text = ARCHV._resolveTooltip(id, tooltip);
-    return text ? ' data-tooltip="' + text.replace(/"/g, '&quot;') + '"' : '';
-};
+    ARCHV.state = {
+        arch: 'mvc',
+        mode: null,
+        running: false,
+        paused: false,
+        runToken: 0,         // bumped whenever the canvas changes hands: a loop holding an older token retires
+        pauseWaiters: [],
+        flow: null,          // what is on the canvas: { steps, frames, options, painted, requestId }
+        requestId: 0,
+        stepDelay: 600
+    };
 
-/* ===== Render Component ===== */
-ARCHV.renderComponent = function(id, name, icon, tooltip) {
-    return '<span class="archv-component" id="' + id + '"' +
-        ARCHV.tooltipAttr(id, tooltip) +
-        '>' +
-        (icon ? '<span class="comp-icon">' + icon + '</span>' : '') +
-        name + '</span>';
-};
+    ARCHV.stepMode = { active: false };
 
-/* ===== Tooltip System ===== */
-ARCHV._initTooltips = function() {
-    document.addEventListener('mouseover', function(e) {
-        var target = e.target.closest('[data-tooltip]');
-        if (!target || target.querySelector('.archv-tooltip')) return;
-        var tip = document.createElement('div');
-        tip.className = 'archv-tooltip';
-        tip.textContent = target.getAttribute('data-tooltip');
-        target.appendChild(tip);
-    });
-    document.addEventListener('mouseout', function(e) {
-        var target = e.target.closest('[data-tooltip]');
-        if (!target) return;
-        var tip = target.querySelector('.archv-tooltip');
-        if (tip) tip.remove();
-    });
-};
-
-ARCHV._tooltipsInitialized = false;
-ARCHV.ensureTooltips = function() {
-    if (!ARCHV._tooltipsInitialized) {
-        ARCHV._initTooltips();
-        ARCHV._tooltipsInitialized = true;
-    }
-};
-
-/* ===== Render Arrow Connector ===== */
-ARCHV.renderArrowConnector = function(label) {
-    return '<div class="archv-arrow-connector">' +
-        '<span>&#x25BC;</span>' +
-        (label ? '<span class="archv-arrow-label">' + label + '</span>' : '') +
-        '</div>';
-};
-
-/* ===== Show Step Label ===== */
-ARCHV._showStepLabel = function(el, stepNum, label) {
-    if (!el) return;
-    document.querySelectorAll('.archv-step-indicator').forEach(function(s) { s.remove(); });
-    var indicator = document.createElement('div');
-    indicator.className = 'archv-step-indicator';
-    indicator.textContent = stepNum + '. ' + label;
-    el.appendChild(indicator);
-};
-
-/* ===== Animate Flow ===== */
-ARCHV.animateFlow = async function(steps, options) {
-    if (ARCHV.state.running) return;
-
-    if (ARCHV.stepMode.active) {
-        ARCHV.exitStepMode();
-        ARCHV.clearAnimations();
-        ARCHV.resetStats();
-        ARCHV.clearLog();
+    function byId(id) {
+        return document.getElementById(id);
     }
 
-    ARCHV.state.layersTraversed = 0;
-    ARCHV.state.componentsHit = 0;
-    ARCHV.state.depsUsed = 0;
-    ARCHV.updateStats();
+    /* ===== Texts ===== */
+    ARCHV.text = function(key, fallback, params) {
+        return I18N.t(key, params || null, fallback);
+    };
 
-    ARCHV.state.running = true;
-    ARCHV.state.stepIndex = 0;
-    ARCHV.state._flowSteps = steps;
-    ARCHV.state._flowOptions = options;
-
-    var svg = document.getElementById('archv-svg-layer');
-    if (svg) svg.innerHTML = '';
-    document.querySelectorAll('.archv-visited').forEach(function(el) {
-        el.classList.remove('archv-visited');
-    });
-
-    var customDelay = options && options.delay ? options.delay : 0;
-    var reqId = ARCHV.nextRequestId();
-    var startTime = performance.now();
-    var layersSet = new Set();
-    var depsCount = 0;
-
-    var requestStart = options && options.requestLabel ? options.requestLabel : I18N.t('ui.log.request_start', null, 'Request initiated');
-    ARCHV.log('REQUEST', 'R' + reqId + ': ' + requestStart);
-
-    var displayStep = 0;
-    var parallelSuffix = 0;
-    var inParallelGroup = false;
-
-    for (var i = 0; i < steps.length; i++) {
-        if (!ARCHV.state.running) break;
-
-        var step = steps[i];
-        var el = document.getElementById(step.elementId);
-        var nextIsParallel = i + 1 < steps.length && steps[i + 1].parallel;
-        if (!step.parallel) {
-            displayStep++;
-            if (nextIsParallel) {
-                inParallelGroup = true;
-                parallelSuffix = 1;
-            } else {
-                inParallelGroup = false;
-                parallelSuffix = 0;
-            }
-        } else {
-            parallelSuffix++;
+    /* Step descriptions are keyed by a hash of their English text: verify.js lists the ones left untranslated */
+    ARCHV.logTextKey = function(text) {
+        var hash = 0;
+        for (var i = 0; i < text.length; i++) {
+            hash = (hash * 31 + text.charCodeAt(i)) >>> 0;
         }
-        var stepLabel = (inParallelGroup || step.parallel)
-            ? displayStep + String.fromCharCode(96 + parallelSuffix)
-            : String(displayStep);
-        ARCHV.state.stepIndex = i + 1;
+        return 'arch.logtext.' + hash.toString(16);
+    };
 
-        if (step.layerId) {
-            var layerEl = document.getElementById(step.layerId);
-            if (layerEl) {
-                layerEl.classList.add('archv-layer-active');
-                layersSet.add(step.layerId);
-            }
+    ARCHV.translateLogText = function(text) {
+        return text ? ARCHV.text(ARCHV.logTextKey(text), text) : '';
+    };
+
+    /* ===== Mode Registration =====
+     * spec: { render() -> html, steps: [], requestLabel, legend? }
+     * step: { elementId, label, description, logType, layerId?, alsoIds?, texts?, parallel?,
+     *         arrowFromId?, arrowToId?, arrowAlignId?, arrowFromOffset?, arrowToOffset?, arrowBow?,
+     *         arrowKind?, arrowBoth?, noArrowFromPrev?, badgePosition? }
+     */
+    ARCHV.defineMode = function(archId, modeId, spec) {
+        var mode = {
+            init: function() {
+                byId('archv-canvas').innerHTML = spec.render() +
+                    (spec.legend === false ? '' : ARCHV.renderLegend(spec.steps, spec.legend));
+            },
+            steps: function() { return spec.steps; },
+            stepOptions: function() {
+                return { requestLabel: ARCHV.text(archId + '.requestLabel.' + modeId, spec.requestLabel) };
+            },
+            run: function() { return ARCHV.animateFlow(mode.steps(), mode.stepOptions()); }
+        };
+        ARCHV[archId][modeId] = mode;
+    };
+
+    /* ===== Event Log ===== */
+    ARCHV.log = function(type, text) {
+        var logEl = byId('event-log');
+        if (!logEl) return;
+        var now = new Date();
+        var parts = [
+            ['log-time', now.toTimeString().slice(0, 8) + '.' + String(now.getMilliseconds()).padStart(3, '0')],
+            ['log-type ' + type, ARCHV._logTypeLabel(type)],
+            ['log-text', text]
+        ];
+        var entry = document.createElement('div');
+        entry.className = 'log-entry';
+        parts.forEach(function(part) {
+            var span = document.createElement('span');
+            span.className = part[0];
+            span.textContent = part[1];
+            entry.appendChild(span);
+        });
+        logEl.appendChild(entry);
+        logEl.scrollTop = logEl.scrollHeight;
+    };
+
+    ARCHV._logTypeLabel = function(type) {
+        return ARCHV.text('ui.log.type.' + type, type.replace(/_/g, ' '));
+    };
+
+    ARCHV.clearLog = function() {
+        ARCHV._truncateLog(0);
+    };
+
+    ARCHV._logLength = function() {
+        return byId('event-log').children.length;
+    };
+
+    ARCHV._truncateLog = function(length) {
+        var logEl = byId('event-log');
+        while (logEl.children.length > length) logEl.lastElementChild.remove();
+    };
+
+    ARCHV.copyLog = function() {
+        var lines = Array.from(document.querySelectorAll('#event-log .log-entry')).map(function(entry) {
+            return Array.from(entry.children).map(function(span) { return span.textContent; }).join(' ');
+        });
+        navigator.clipboard.writeText(lines.join('\n')).then(function() {
+            var btn = byId('btn-copy-log');
+            btn.textContent = ARCHV.text('ui.btn.copied', 'Copied!');
+            setTimeout(function() { btn.textContent = ARCHV.text('ui.btn.copy', 'Copy'); }, 1500);
+        });
+    };
+
+    /* ===== Stats: always derived from the part of the flow already painted ===== */
+    ARCHV.updateStats = function() {
+        var flow = ARCHV.state.flow;
+        var zones = new Set();
+        var steps = 0;
+        if (flow) {
+            flow.frames.slice(0, flow.painted).forEach(function(frame) {
+                frame.forEach(function(entry) {
+                    steps++;
+                    if (entry.step.layerId) zones.add(entry.step.layerId);
+                });
+            });
         }
-
-        if (el) {
-            el.classList.add('archv-active');
-            var logType = (step.logType || 'FLOW').toUpperCase();
-            var typeLabel = I18N.t('ui.log.type.' + logType, null, logType);
-            ARCHV._showStepLabel(el, stepLabel, typeLabel + ': ' + step.label);
-        }
-
-        var logDesc = step.descriptionKey ? I18N.t(step.descriptionKey, null, step.description) : ARCHV.translateLogText(step.description || '');
-        var stepPrefix = I18N.t('ui.log.step', { n: stepLabel }, 'Step ' + stepLabel);
-        var stepMessage = stepPrefix + ': ' + step.label + (logDesc ? ' — ' + logDesc : '');
-        ARCHV.log(step.logType || 'FLOW', stepMessage);
-
-        if (i > 0 && el) {
-            if (step.noArrowFromPrev) {
-                ARCHV._drawStepBadge(el, stepLabel, step.badgePosition);
-            } else {
-                var sourceEl = step.arrowFromId
-                    ? document.getElementById(step.arrowFromId)
-                    : document.getElementById(steps[i - 1].elementId);
-                if (sourceEl) {
-                    ARCHV._drawArrow(sourceEl, el, step.logType, stepLabel, step.arrowFromOffset, step.arrowToOffset);
-                    depsCount++;
-                }
-            }
-        } else if (el) {
-            ARCHV._drawStepBadge(el, stepLabel, step.badgePosition);
-        }
-
-        var stepDelay = step.delay !== undefined ? step.delay : (customDelay || ARCHV.state.stepDelay);
-        await ARCHV.sleep(stepDelay);
-
-        if (el) {
-            el.classList.remove('archv-active');
-            el.classList.add('archv-visited');
-        }
-        document.querySelectorAll('.archv-step-indicator').forEach(function(s) { s.remove(); });
-    }
-
-    var elapsed = Math.round(performance.now() - startTime);
-    if (ARCHV.state.running) {
-        ARCHV.addStats(layersSet.size, steps.length, depsCount, elapsed);
-        var completionText = I18N.t('ui.log.flow_completed', { time: elapsed, steps: steps.length }, 'Flow completed in ' + elapsed + 'ms (' + steps.length + ' steps)');
-        ARCHV.log('RESPONSE', 'R' + reqId + ': ' + completionText);
-    }
-    ARCHV.state.running = false;
-    ARCHV.state.paused = false;
-    ARCHV.state._flowSteps = null;
-    ARCHV.state._flowOptions = null;
-    var pauseBtn = document.getElementById('btn-pause');
-    if (pauseBtn) {
-        pauseBtn.disabled = true;
-        pauseBtn.innerHTML = '&#x23F8; ' + I18N.t('ui.btn.pause', null, 'Pause');
-    }
-};
-
-/* ===== Ensure Shared Arrow Markers ===== */
-ARCHV._ensureArrowMarker = function(svg) {
-    if (svg.querySelector('#archv-arrowhead')) return;
-    var defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
-
-    var marker = document.createElementNS('http://www.w3.org/2000/svg', 'marker');
-    marker.setAttribute('id', 'archv-arrowhead');
-    marker.setAttribute('markerWidth', '8');
-    marker.setAttribute('markerHeight', '6');
-    marker.setAttribute('refX', '8');
-    marker.setAttribute('refY', '3');
-    marker.setAttribute('orient', 'auto');
-    var polygon = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
-    polygon.setAttribute('points', '0 0, 8 3, 0 6');
-    polygon.setAttribute('class', 'flow-arrow-head');
-    marker.appendChild(polygon);
-    defs.appendChild(marker);
-
-    var markerResp = document.createElementNS('http://www.w3.org/2000/svg', 'marker');
-    markerResp.setAttribute('id', 'archv-arrowhead-response');
-    markerResp.setAttribute('markerWidth', '8');
-    markerResp.setAttribute('markerHeight', '6');
-    markerResp.setAttribute('refX', '8');
-    markerResp.setAttribute('refY', '3');
-    markerResp.setAttribute('orient', 'auto');
-    var polygonResp = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
-    polygonResp.setAttribute('points', '0 0, 8 3, 0 6');
-    polygonResp.setAttribute('class', 'flow-arrow-head-response');
-    markerResp.appendChild(polygonResp);
-    defs.appendChild(markerResp);
-
-    var markerAsync = document.createElementNS('http://www.w3.org/2000/svg', 'marker');
-    markerAsync.setAttribute('id', 'archv-arrowhead-async');
-    markerAsync.setAttribute('markerWidth', '8');
-    markerAsync.setAttribute('markerHeight', '6');
-    markerAsync.setAttribute('refX', '8');
-    markerAsync.setAttribute('refY', '3');
-    markerAsync.setAttribute('orient', 'auto');
-    var polygonAsync = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
-    polygonAsync.setAttribute('points', '0 0, 8 3, 0 6');
-    polygonAsync.setAttribute('class', 'flow-arrow-head-async');
-    markerAsync.appendChild(polygonAsync);
-    defs.appendChild(markerAsync);
-
-    var markerReplay = document.createElementNS('http://www.w3.org/2000/svg', 'marker');
-    markerReplay.setAttribute('id', 'archv-arrowhead-replay');
-    markerReplay.setAttribute('markerWidth', '8');
-    markerReplay.setAttribute('markerHeight', '6');
-    markerReplay.setAttribute('refX', '8');
-    markerReplay.setAttribute('refY', '3');
-    markerReplay.setAttribute('orient', 'auto');
-    var polygonReplay = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
-    polygonReplay.setAttribute('points', '0 0, 8 3, 0 6');
-    polygonReplay.setAttribute('class', 'flow-arrow-head-replay');
-    markerReplay.appendChild(polygonReplay);
-    defs.appendChild(markerReplay);
-
-    var markerCompensate = document.createElementNS('http://www.w3.org/2000/svg', 'marker');
-    markerCompensate.setAttribute('id', 'archv-arrowhead-compensate');
-    markerCompensate.setAttribute('markerWidth', '8');
-    markerCompensate.setAttribute('markerHeight', '6');
-    markerCompensate.setAttribute('refX', '8');
-    markerCompensate.setAttribute('refY', '3');
-    markerCompensate.setAttribute('orient', 'auto');
-    var polygonCompensate = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
-    polygonCompensate.setAttribute('points', '0 0, 8 3, 0 6');
-    polygonCompensate.setAttribute('class', 'flow-arrow-head-compensate');
-    markerCompensate.appendChild(polygonCompensate);
-    defs.appendChild(markerCompensate);
-
-    var markerWrite = document.createElementNS('http://www.w3.org/2000/svg', 'marker');
-    markerWrite.setAttribute('id', 'archv-arrowhead-write');
-    markerWrite.setAttribute('markerWidth', '8');
-    markerWrite.setAttribute('markerHeight', '6');
-    markerWrite.setAttribute('refX', '8');
-    markerWrite.setAttribute('refY', '3');
-    markerWrite.setAttribute('orient', 'auto');
-    var polygonWrite = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
-    polygonWrite.setAttribute('points', '0 0, 8 3, 0 6');
-    polygonWrite.setAttribute('class', 'flow-arrow-head-write');
-    markerWrite.appendChild(polygonWrite);
-    defs.appendChild(markerWrite);
-
-    svg.appendChild(defs);
-};
-
-/* ===== Edge Point: find where a line from rect center toward target exits the rect ===== */
-ARCHV._edgePoint = function(rect, areaRect, targetX, targetY, padding) {
-    var cx = rect.left + rect.width / 2 - areaRect.left;
-    var cy = rect.top + rect.height / 2 - areaRect.top;
-    var hw = rect.width / 2 + (padding || 0);
-    var hh = rect.height / 2 + (padding || 0);
-
-    var dx = targetX - cx;
-    var dy = targetY - cy;
-    if (dx === 0 && dy === 0) return { x: cx, y: cy };
-
-    var absDx = Math.abs(dx);
-    var absDy = Math.abs(dy);
-
-    if (absDx * hh > absDy * hw) {
-        var sign = dx > 0 ? 1 : -1;
-        return { x: cx + sign * hw, y: cy + dy * (hw / absDx) };
-    } else {
-        var sign = dy > 0 ? 1 : -1;
-        return { x: cx + dx * (hh / absDy), y: cy + sign * hh };
-    }
-};
-
-/* ===== Draw Step Badge on Element ===== */
-ARCHV._drawStepBadge = function(el, stepNum, position) {
-    var svg = document.getElementById('archv-svg-layer');
-    if (!svg || !el) return;
-
-    var vizArea = document.getElementById('viz-area');
-    var areaRect = vizArea.getBoundingClientRect();
-    var elRect = el.getBoundingClientRect();
-
-    var x, y;
-    if (position === 'top') {
-        x = elRect.left - areaRect.left + elRect.width / 2;
-        y = elRect.top - areaRect.top - 14;
-    } else if (position === 'right') {
-        x = elRect.left - areaRect.left + elRect.width + 14;
-        y = elRect.top - areaRect.top + elRect.height / 2;
-    } else {
-        x = elRect.left - areaRect.left - 14;
-        y = elRect.top - areaRect.top + elRect.height / 2;
-    }
-
-    var circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-    circle.setAttribute('cx', x);
-    circle.setAttribute('cy', y);
-    circle.setAttribute('r', '10');
-    circle.setAttribute('class', 'flow-step-bg');
-    svg.appendChild(circle);
-
-    var text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-    text.setAttribute('x', x);
-    text.setAttribute('y', y);
-    text.setAttribute('class', 'flow-step-num');
-    text.textContent = stepNum;
-    svg.appendChild(text);
-};
-
-/* ===== Draw Arrow Between Elements ===== */
-ARCHV._drawArrow = function(fromEl, toEl, flowType, stepNum, sourceOffset, targetOffset) {
-    var svg = document.getElementById('archv-svg-layer');
-    if (!svg || !fromEl || !toEl) return;
-
-    ARCHV._ensureArrowMarker(svg);
-
-    var vizArea = document.getElementById('viz-area');
-    var areaRect = vizArea.getBoundingClientRect();
-    var fromRect = fromEl.getBoundingClientRect();
-    var toRect = toEl.getBoundingClientRect();
-
-    var srcOffPx = sourceOffset ? sourceOffset * fromRect.width : 0;
-    var tgtOffPx = targetOffset ? targetOffset * toRect.width : 0;
-    var cx1 = fromRect.left + fromRect.width / 2 + srcOffPx - areaRect.left;
-    var cy1 = fromRect.top + fromRect.height / 2 - areaRect.top;
-    var cx2 = toRect.left + toRect.width / 2 + tgtOffPx - areaRect.left;
-    var cy2 = toRect.top + toRect.height / 2 - areaRect.top;
-
-    var from = ARCHV._edgePoint(fromRect, areaRect, cx2, cy2, 2);
-    var to = ARCHV._edgePoint(toRect, areaRect, cx1, cy1, 2);
-
-    var x1 = from.x, y1 = from.y;
-    var x2 = to.x, y2 = to.y;
-
-    var isResponse = flowType === 'RESPONSE';
-    var isReplay = flowType === 'REPLAY';
-    var isWrite = flowType === 'WRITE_EVENT';
-    var isAsync = flowType === 'ASYNC';
-    var isCompensate = flowType === 'COMPENSATE';
-    var dx = x2 - x1;
-    var dy = y2 - y1;
-    var dist = Math.sqrt(dx * dx + dy * dy);
-
-    var baseCurve = dist > 50 ? Math.min(dist * 0.25, 80) : 0;
-    var curvature = isCompensate ? -baseCurve * 1.8 : baseCurve;
-    var mx = (x1 + x2) / 2;
-    var my = (y1 + y2) / 2;
-    var nx = dist > 0 ? -dy / dist : 0;
-    var ny = dist > 0 ? dx / dist : 0;
-    var cpx = mx + nx * curvature;
-    var cpy = my + ny * curvature;
-
-    var arrowClass = 'flow-arrow';
-    var markerId = 'archv-arrowhead';
-    var badgeClass = 'flow-step-bg';
-    if (isResponse) {
-        arrowClass = 'flow-arrow flow-arrow-response';
-        markerId = 'archv-arrowhead-response';
-        badgeClass = 'flow-step-bg flow-step-bg-response';
-    } else if (isReplay) {
-        arrowClass = 'flow-arrow flow-arrow-replay';
-        markerId = 'archv-arrowhead-replay';
-        badgeClass = 'flow-step-bg flow-step-bg-replay';
-    } else if (isWrite) {
-        arrowClass = 'flow-arrow flow-arrow-write';
-        markerId = 'archv-arrowhead-write';
-        badgeClass = 'flow-step-bg flow-step-bg-write';
-    } else if (isCompensate) {
-        arrowClass = 'flow-arrow flow-arrow-compensate';
-        markerId = 'archv-arrowhead-compensate';
-        badgeClass = 'flow-step-bg flow-step-bg-compensate';
-    } else if (isAsync) {
-        arrowClass = 'flow-arrow flow-arrow-async';
-        markerId = 'archv-arrowhead-async';
-        badgeClass = 'flow-step-bg flow-step-bg-async';
-    }
-
-    var path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    var d = 'M ' + x1 + ' ' + y1 + ' Q ' + cpx + ' ' + cpy + ' ' + x2 + ' ' + y2;
-    path.setAttribute('d', d);
-    path.setAttribute('class', arrowClass);
-    path.setAttribute('marker-end', 'url(#' + markerId + ')');
-    svg.appendChild(path);
-
-    if (stepNum) {
-        var t = 0.75;
-        var labelX = (1 - t) * (1 - t) * x1 + 2 * (1 - t) * t * cpx + t * t * x2;
-        var labelY = (1 - t) * (1 - t) * y1 + 2 * (1 - t) * t * cpy + t * t * y2;
-
-        var circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-        circle.setAttribute('cx', labelX);
-        circle.setAttribute('cy', labelY);
-        circle.setAttribute('r', '10');
-        circle.setAttribute('class', badgeClass);
-        svg.appendChild(circle);
-
-        var text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-        text.setAttribute('x', labelX);
-        text.setAttribute('y', labelY);
-        text.setAttribute('class', 'flow-step-num');
-        text.textContent = stepNum;
-        svg.appendChild(text);
-    }
-};
-
-/* ===== Trade-offs Rendering ===== */
-ARCHV.showTradeoffs = function(tradeoffs, i18nPrefix) {
-    var container = document.getElementById('tradeoffs-panel');
-    var body = document.getElementById('tradeoffs-body');
-    var toggle = document.getElementById('tradeoffs-toggle');
-    if (!container || !body || !toggle) return;
-
-    if (!tradeoffs) {
-        container.style.display = 'none';
-        body.classList.remove('expanded');
-        toggle.setAttribute('aria-expanded', 'false');
-        return;
-    }
-
-    var pros = i18nPrefix ? I18N.ta(i18nPrefix + '.tradeoffs.pros', tradeoffs.pros || []) : (tradeoffs.pros || []);
-    var cons = i18nPrefix ? I18N.ta(i18nPrefix + '.tradeoffs.cons', tradeoffs.cons || []) : (tradeoffs.cons || []);
-    var whenToUse = i18nPrefix ? I18N.t(i18nPrefix + '.tradeoffs.whenToUse', null, tradeoffs.whenToUse || '') : (tradeoffs.whenToUse || '');
-
-    var html = '<div class="tradeoffs-grid">';
-    html += '<div class="tradeoffs-col"><div class="tradeoffs-col-title pros">&#x2705; ' + I18N.t('ui.tradeoffs.pros', null, 'Pros') + '</div>';
-    pros.forEach(function(p) {
-        html += '<div class="tradeoffs-item pro">' + p + '</div>';
-    });
-    html += '</div>';
-    html += '<div class="tradeoffs-col"><div class="tradeoffs-col-title cons">&#x274C; ' + I18N.t('ui.tradeoffs.cons', null, 'Cons') + '</div>';
-    cons.forEach(function(c) {
-        html += '<div class="tradeoffs-item con">' + c + '</div>';
-    });
-    html += '</div></div>';
-
-    if (whenToUse) {
-        html += '<div class="tradeoffs-when">' +
-            '<div class="tradeoffs-when-title">' + I18N.t('ui.tradeoffs.when', null, 'When to Use') + '</div>' +
-            whenToUse + '</div>';
-    }
-
-    body.innerHTML = html;
-    body.classList.remove('expanded');
-    toggle.setAttribute('aria-expanded', 'false');
-    container.style.display = 'block';
-};
-
-/* ===== Step Mode ===== */
-ARCHV.stepMode = {
-    active: false,
-    steps: null,
-    index: 0,
-    options: null
-};
-
-ARCHV.startStepMode = function(steps, options, resumeFromIndex) {
-    if (resumeFromIndex > 0) {
-        ARCHV.state.running = false;
-        ARCHV.stepMode.active = true;
-        ARCHV.stepMode.steps = steps;
-        ARCHV.stepMode.index = resumeFromIndex;
-        ARCHV.stepMode.options = options || {};
-        ARCHV.stepMode._reqId = ARCHV.state.requestId;
-
-        var layersSet = new Set();
-        var componentsCount = 0;
-        var depsCount = 0;
-        for (var i = 0; i < resumeFromIndex; i++) {
-            if (steps[i].layerId) layersSet.add(steps[i].layerId);
-            componentsCount++;
-            if (i > 0) depsCount++;
-        }
-        ARCHV.state.layersTraversed = layersSet.size;
-        ARCHV.state.componentsHit = componentsCount;
-        ARCHV.state.depsUsed = depsCount;
-        ARCHV.updateStats();
-
-        ARCHV.log('FLOW', I18N.t('ui.log.step_mode', { step: resumeFromIndex }, 'Switched to step mode at step ' + resumeFromIndex));
-    } else {
-        ARCHV.clearAnimations();
-        ARCHV.resetStats();
-        ARCHV.clearLog();
-        ARCHV.stepMode.active = true;
-        ARCHV.stepMode.steps = steps;
-        ARCHV.stepMode.index = 0;
-        ARCHV.stepMode.options = options || {};
-
-        var svg = document.getElementById('archv-svg-layer');
-        if (svg) svg.innerHTML = '';
-
-        var reqId = ARCHV.nextRequestId();
-        ARCHV.stepMode._reqId = reqId;
-        var stepStart = options && options.requestLabel ? options.requestLabel : I18N.t('ui.log.step_mode_start', null, 'Step mode started');
-        ARCHV.log('REQUEST', 'R' + reqId + ': ' + stepStart);
-    }
-
-    ARCHV._updateStepButtons();
-};
-
-ARCHV.switchToStepMode = function() {
-    if (!ARCHV.state.running || !ARCHV.state.paused || !ARCHV.state._flowSteps) return;
-
-    var steps = ARCHV.state._flowSteps;
-    var options = ARCHV.state._flowOptions || {};
-    var currentIndex = ARCHV.state.stepIndex;
-
-    ARCHV.state._flowSteps = null;
-    ARCHV.state._flowOptions = null;
-
-    ARCHV.state.running = false;
-    ARCHV.resume();
-
-    var pauseBtn = document.getElementById('btn-pause');
-    if (pauseBtn) {
-        pauseBtn.disabled = true;
-        pauseBtn.innerHTML = '&#x23F8; ' + I18N.t('ui.btn.pause', null, 'Pause');
-    }
-
-    ARCHV.startStepMode(steps, options, currentIndex);
-};
-
-ARCHV._displayStepLabel = function(steps, index) {
-    var num = 0;
-    var suffix = 0;
-    var inGroup = false;
-    for (var j = 0; j <= index; j++) {
-        var nextIsParallel = j + 1 < steps.length && steps[j + 1].parallel;
-        if (!steps[j].parallel) {
-            num++;
-            if (nextIsParallel) {
-                inGroup = true;
-                suffix = 1;
-            } else {
-                inGroup = false;
-                suffix = 0;
-            }
-        } else {
-            suffix++;
-        }
-    }
-    return (inGroup || steps[index].parallel)
-        ? num + String.fromCharCode(96 + suffix)
-        : String(num);
-};
-
-ARCHV.stepForward = function() {
-    var sm = ARCHV.stepMode;
-    if (!sm.active || sm.index >= sm.steps.length) return;
-
-    var step = sm.steps[sm.index];
-    var el = document.getElementById(step.elementId);
-    var stepLabel = ARCHV._displayStepLabel(sm.steps, sm.index);
-
-    if (step.layerId) {
-        var layerEl = document.getElementById(step.layerId);
-        if (layerEl) layerEl.classList.add('archv-layer-active');
-    }
-
-    if (el) {
-        el.classList.remove('archv-visited');
-        el.classList.add('archv-active');
-        var logType = (step.logType || 'FLOW').toUpperCase();
-        var typeLabel = I18N.t('ui.log.type.' + logType, null, logType);
-        ARCHV._showStepLabel(el, stepLabel, typeLabel + ': ' + step.label);
-    }
-
-    var logDesc = step.descriptionKey ? I18N.t(step.descriptionKey, null, step.description) : ARCHV.translateLogText(step.description || '');
-    var stepPrefix = I18N.t('ui.log.step', { n: stepLabel }, 'Step ' + stepLabel);
-    var stepMessage = stepPrefix + ': ' + step.label + (logDesc ? ' — ' + logDesc : '');
-    ARCHV.log(step.logType || 'FLOW', stepMessage);
-
-    if (sm.index > 0 && el) {
-        if (step.noArrowFromPrev) {
-            ARCHV._drawStepBadge(el, stepLabel, step.badgePosition);
-        } else {
-            var sourceEl = step.arrowFromId
-                ? document.getElementById(step.arrowFromId)
-                : document.getElementById(sm.steps[sm.index - 1].elementId);
-            if (sourceEl) ARCHV._drawArrow(sourceEl, el, step.logType, stepLabel, step.arrowFromOffset);
-        }
-    } else if (el) {
-        ARCHV._drawStepBadge(el, stepLabel, step.badgePosition);
-    }
-
-    sm.index++;
-    ARCHV.state.stepIndex = sm.index;
-
-    var layersSet = new Set();
-    for (var j = 0; j < sm.index; j++) {
-        if (sm.steps[j].layerId) layersSet.add(sm.steps[j].layerId);
-    }
-    ARCHV.state.layersTraversed = layersSet.size;
-    ARCHV.state.componentsHit = sm.index;
-    ARCHV.updateStats();
-
-    if (sm.index >= sm.steps.length) {
-        var doneText = I18N.t('ui.log.flow_completed_steps', { steps: sm.steps.length }, 'Flow completed (' + sm.steps.length + ' steps)');
-        ARCHV.log('RESPONSE', 'R' + sm._reqId + ': ' + doneText);
-    }
-
-    ARCHV._updateStepButtons();
-};
-
-ARCHV.stepBack = function() {
-    var sm = ARCHV.stepMode;
-    if (!sm.active || sm.index <= 0) return;
-
-    sm.index--;
-    ARCHV.state.stepIndex = sm.index;
-
-    var step = sm.steps[sm.index];
-    var el = document.getElementById(step.elementId);
-    if (el) {
-        el.classList.remove('archv-active', 'archv-visited');
-    }
-    document.querySelectorAll('.archv-step-indicator').forEach(function(s) { s.remove(); });
-
-    var svg = document.getElementById('archv-svg-layer');
-    if (svg) svg.innerHTML = '';
-    document.querySelectorAll('.archv-layer-active').forEach(function(el) {
-        el.classList.remove('archv-layer-active');
-    });
-
-    var layersSet = new Set();
-    var componentsCount = 0;
-    for (var i = 0; i < sm.index; i++) {
-        var s = sm.steps[i];
-        var e = document.getElementById(s.elementId);
-        if (e) {
-            e.classList.remove('archv-active');
-            e.classList.add('archv-visited');
-        }
-        if (s.layerId) {
-            var layerEl = document.getElementById(s.layerId);
-            if (layerEl) layerEl.classList.add('archv-layer-active');
-            layersSet.add(s.layerId);
-        }
-        componentsCount++;
-        if (i > 0) {
-            if (s.noArrowFromPrev) {
-                if (e) ARCHV._drawStepBadge(e, i + 1, s.badgePosition);
-            } else {
-                var sourceE = s.arrowFromId
-                    ? document.getElementById(s.arrowFromId)
-                    : document.getElementById(sm.steps[i - 1].elementId);
-                if (sourceE && e) ARCHV._drawArrow(sourceE, e, s.logType, i + 1, s.arrowFromOffset, s.arrowToOffset);
-            }
-        } else if (e) {
-            ARCHV._drawStepBadge(e, 1, s.badgePosition);
-        }
-    }
-
-    ARCHV.state.layersTraversed = layersSet.size;
-    ARCHV.state.componentsHit = componentsCount;
-    ARCHV.updateStats();
-
-    ARCHV._updateStepButtons();
-};
-
-ARCHV.exitStepMode = function() {
-    ARCHV.stepMode.active = false;
-    ARCHV.stepMode.steps = null;
-    ARCHV.stepMode.index = 0;
-    ARCHV._updateStepButtons();
-};
-
-ARCHV._updateStepButtons = function() {
-    var sm = ARCHV.stepMode;
-    var btnBack = document.getElementById('btn-step-back');
-    var btnFwd = document.getElementById('btn-step-fwd');
-    var btnStep = document.getElementById('btn-step-mode');
-    if (!btnBack || !btnFwd || !btnStep) return;
-
-    if (sm.active) {
-        btnBack.disabled = sm.index <= 0;
-        btnFwd.disabled = sm.index >= (sm.steps ? sm.steps.length : 0);
-        btnBack.style.display = '';
-        btnFwd.style.display = '';
-        btnStep.classList.add('active');
-        btnStep.innerHTML = '&#x23F9; ' + I18N.t('ui.btn.exit_steps', null, 'Exit Steps');
-    } else {
-        btnBack.style.display = 'none';
-        btnFwd.style.display = 'none';
-        btnStep.classList.remove('active');
-        btnStep.innerHTML = '&#x23ED; ' + I18N.t('ui.btn.step_mode', null, 'Step Mode');
-    }
-};
-
-/* ===== Dependency Rules ===== */
-ARCHV.showDependencyRules = function(rules) {
-    var body = document.getElementById('dep-rules-body');
-    if (!body) return;
-
-    var html = '';
-    rules.forEach(function(rule) {
-        var cls = rule.allowed ? 'allowed' : 'forbidden';
-        var icon = rule.allowed ? '&#x2705;' : '&#x274C;';
-        html += '<div class="dep-rule ' + cls + '">' +
-            '<span class="dep-rule-icon">' + icon + '</span>' +
-            '<span>' + rule.from + ' &#x2192; ' + rule.to + '</span>' +
+        byId('stat-zones').textContent = zones.size;
+        byId('stat-steps').textContent = steps;
+    };
+
+    /* What a highlighted zone is called depends on the architecture; a mode without zones shows no counter */
+    ARCHV.showZoneStat = function(archId, steps) {
+        var label = ARCHV[archId].zoneStat || ['arch.stat.zones', 'Zones'];
+        byId('stat-zones-label').textContent = ARCHV.text(label[0], label[1]);
+        byId('stat-zones-item').hidden = !steps.some(function(step) { return step.layerId; });
+    };
+
+    /* ===== Accent Colors ===== */
+    ARCHV.setAccentColors = function(archId) {
+        var DARK_INK = '#141922';
+        var themes = {
+            layered:        { accent: '#6366F1', bg: '#161830', light: '#1e2248' },
+            clean:          { accent: '#8B5CF6', bg: '#1a1630', light: '#241e48' },
+            hexagonal:      { accent: '#3B82F6', bg: '#0d1630', light: '#152048' },
+            ddd:            { accent: '#F59E0B', bg: '#1f1a0d', light: '#302615', ink: DARK_INK },
+            cqrs:           { accent: '#10B981', bg: '#0d1f18', light: '#153024', ink: DARK_INK },
+            eventsourcing:  { accent: '#EC4899', bg: '#1f0d1a', light: '#301524' },
+            eda:            { accent: '#F97316', bg: '#1f150d', light: '#302015', ink: DARK_INK },
+            microservices:  { accent: '#84CC16', bg: '#1a1f0d', light: '#283015', ink: DARK_INK },
+            mvc:            { accent: '#EF4444', bg: '#1f0d0d', light: '#301515' }
+        };
+        var theme = themes[archId];
+        var root = document.documentElement.style;
+        root.setProperty('--archv-accent', theme.accent);
+        root.setProperty('--archv-accent-bg', theme.bg);
+        root.setProperty('--archv-accent-light', theme.light);
+        root.setProperty('--archv-accent-ink', theme.ink || '#fff');
+    };
+
+    /* ===== Tooltips ===== */
+    /* tooltip: an English text, keyed by the component id, or { key, fallback } when one id needs several */
+    ARCHV.tooltipAttr = function(id, tooltip) {
+        if (!tooltip) return '';
+        var text = typeof tooltip === 'object'
+            ? ARCHV.text(tooltip.key, tooltip.fallback)
+            : ARCHV.text('arch.tooltip.' + id, tooltip);
+        return ' data-tooltip="' + text.replace(/&/g, '&amp;').replace(/"/g, '&quot;') + '"';
+    };
+
+    ARCHV.initTooltips = function() {
+        document.addEventListener('mouseover', function(e) {
+            var target = e.target.closest('[data-tooltip]');
+            if (!target || target.querySelector('.archv-tooltip')) return;
+            var tip = document.createElement('div');
+            tip.className = 'archv-tooltip';
+            tip.textContent = target.getAttribute('data-tooltip');
+            target.appendChild(tip);
+            /* The area clips what leaves it: with no room above the component the tooltip opens below it */
+            var area = byId('viz-area');
+            if (restingRect(tip).top < area.getBoundingClientRect().top + area.clientTop) tip.classList.add('is-below');
+            ARCHV._keepInside(tip, area);
+        });
+        document.addEventListener('mouseout', function(e) {
+            var target = e.target.closest('[data-tooltip]');
+            if (!target || target.contains(e.relatedTarget)) return;
+            var tip = target.querySelector('.archv-tooltip');
+            if (tip) tip.remove();
+        });
+    };
+
+    /* ===== Markup Builders ===== */
+    ARCHV.renderComponent = function(id, name, icon, tooltip, attrs) {
+        return '<span class="archv-component' + (attrs && attrs.cls ? ' ' + attrs.cls : '') + '" id="' + id + '"' +
+            (attrs && attrs.style ? ' style="' + attrs.style + '"' : '') +
+            ARCHV.tooltipAttr(id, tooltip) + '>' +
+            '<span class="comp-icon">' + icon + '</span>' + name + '</span>';
+    };
+
+    /* list: [[id, name, icon, tooltip], ...] */
+    ARCHV.renderComponents = function(list, cls) {
+        return '<div class="archv-components' + (cls ? ' ' + cls : '') + '">' +
+            list.map(function(args) { return ARCHV.renderComponent.apply(null, args); }).join('') +
             '</div>';
-    });
+    };
 
-    body.innerHTML = html;
-};
+    /* Every argument after the title is a row of components */
+    ARCHV.renderLayer = function(id, title) {
+        var rows = Array.prototype.slice.call(arguments, 2);
+        return '<div class="archv-layer" id="' + id + '">' +
+            (title ? '<div class="archv-layer-name">' + title + '</div>' : '') +
+            rows.map(function(row) { return ARCHV.renderComponents(row); }).join('') + '</div>';
+    };
+
+    /* The connector shows which way a dependency points, not which way the call goes */
+    ARCHV.renderArrowConnector = function(label, up) {
+        return '<div class="archv-arrow-connector">' +
+            '<span>' + (up ? '&#x25B2;' : '&#x25BC;') + '</span>' +
+            (label ? '<span class="archv-arrow-label">' + label + '</span>' : '') +
+            '</div>';
+    };
+
+    ARCHV.renderContext = function(id, label, body, cls) {
+        return '<div class="archv-bounded-context' + (cls ? ' ' + cls : '') + '" id="' + id + '">' +
+            '<span class="archv-context-label">' + label + '</span>' + body + '</div>';
+    };
+
+    /* A full-width band: event bus, ACL, open host, saga */
+    ARCHV.renderBar = function(cls, id, icon, label, tooltip, extra) {
+        return '<div class="' + cls + '" id="' + id + '"' + ARCHV.tooltipAttr(id, tooltip) + '>' +
+            icon + ' ' + label + (extra || '') + '</div>';
+    };
+
+    /* An icon over a name: a service, a consumer, a projection */
+    ARCHV.renderCard = function(id, icon, name, tooltip, extra) {
+        return '<div class="archv-card" id="' + id + '"' + ARCHV.tooltipAttr(id, tooltip) + '>' +
+            '<span>' + icon + '</span><span>' + name + '</span>' + (extra || '') + '</div>';
+    };
+
+    /* The legend lists the arrows this flow really draws, so it cannot drift from the steps */
+    ARCHV.renderLegend = function(steps, labels) {
+        var used = new Set();
+        ARCHV._buildFrames(steps).forEach(function(frame) {
+            frame.forEach(function(entry) { if (entry.fromId) used.add(entry.kind); });
+        });
+        return '<div class="archv-flow-legend">' +
+            Object.keys(LEGEND).filter(function(kind) { return used.has(kind); }).map(function(kind) {
+                var label = (labels && labels[kind]) || LEGEND[kind];
+                return '<div class="legend-item"><span class="legend-line flow-kind-' + kind + '"></span> ' +
+                    ARCHV.text(label[0], label[1]) + '</div>';
+            }).join('') +
+            '</div>';
+    };
+
+    /* ===== Flow Model =====
+     * A frame is what happens at one moment: a step and the `parallel` steps right after it (3a, 3b, 3c).
+     */
+    ARCHV._buildFrames = function(steps) {
+        var frames = [];
+        steps.forEach(function(step) {
+            if (step.parallel && frames.length) frames[frames.length - 1].push(step);
+            else frames.push([step]);
+        });
+        return frames.map(function(frame, f) {
+            var previous = f > 0 ? frames[f - 1][frames[f - 1].length - 1].elementId : null;
+            return frame.map(function(step, k) {
+                return {
+                    step: step,
+                    label: (f + 1) + (frame.length > 1 ? String.fromCharCode(97 + k) : ''),
+                    kind: step.arrowKind || KIND_BY_LOG_TYPE[step.logType] || 'sync',
+                    fromId: step.noArrowFromPrev ? null : (step.arrowFromId || previous)
+                };
+            });
+        });
+    };
+
+    ARCHV._openFlow = function(steps, options) {
+        ARCHV.clearCanvas();
+        ARCHV.state.flow = {
+            steps: steps,
+            frames: ARCHV._buildFrames(steps),
+            options: options,
+            painted: 0,
+            logMarks: [],
+            requestId: ++ARCHV.state.requestId
+        };
+        ARCHV.updateStats();
+        ARCHV.log('REQUEST', 'R' + ARCHV.state.flow.requestId + ': ' + options.requestLabel);
+    };
+
+    /* ===== Painting ===== */
+    function removeAll(selector) {
+        document.querySelectorAll(selector).forEach(function(el) { el.remove(); });
+    }
+
+    /* The steps lit a moment ago become visited */
+    ARCHV._settle = function() {
+        document.querySelectorAll('#archv-canvas .archv-active').forEach(function(el) {
+            el.classList.replace('archv-active', 'archv-visited');
+        });
+        removeAll('.archv-step-indicator');
+    };
+
+    ARCHV._paintFrame = function(index, silent) {
+        var flow = ARCHV.state.flow;
+        ARCHV._settle();
+        /* A silent repaint writes nothing to the log, so the mark of the frame stays where its lines begin */
+        if (!silent) flow.logMarks[index] = ARCHV._logLength();
+        flow.frames[index].forEach(function(entry) {
+            var step = entry.step;
+            [step.elementId].concat(step.alsoIds || []).forEach(function(id) {
+                byId(id).classList.remove('archv-visited');
+                byId(id).classList.add('archv-active');
+            });
+            if (step.layerId) byId(step.layerId).classList.add('archv-layer-active');
+            Object.keys(step.texts || {}).forEach(function(id) { setText(byId(id), step.texts[id]); });
+            ARCHV._drawMark(entry);
+            ARCHV._showIndicator(entry);
+            if (!silent) {
+                ARCHV.log(step.logType, ARCHV.text('ui.log.step', 'Step ' + entry.label, { n: entry.label }) +
+                    ': ' + step.label + ' — ' + ARCHV.translateLogText(step.description));
+            }
+        });
+        flow.painted = index + 1;
+        ARCHV.updateStats();
+        ARCHV._followActive(byId(flow.frames[index][0].step.elementId));
+    };
+
+    /* A step may change a label on the diagram (the state of a saga); clearing the canvas puts it back */
+    function setText(el, text) {
+        if (!el.hasAttribute('data-initial-text')) el.setAttribute('data-initial-text', el.textContent);
+        el.textContent = text;
+    }
+
+    ARCHV._showIndicator = function(entry) {
+        var indicator = document.createElement('div');
+        indicator.className = 'archv-step-indicator';
+        indicator.textContent = entry.label + '. ' + ARCHV._logTypeLabel(entry.step.logType) + ': ' + entry.step.label;
+        byId(entry.step.elementId).appendChild(indicator);
+        ARCHV._keepInside(indicator, byId('viz-stage'));
+    };
+
+    /* A label hangs centred over its component. One that would stick out of a side edge of the box is moved
+     * back inside, its pointer staying over the component: the area clips what leaves it and scrolls sideways
+     * for what is wider than the stage. */
+    ARCHV._keepInside = function(label, box) {
+        label.style.removeProperty('--archv-shift');
+        var rect = restingRect(label);
+        var bounds = box.getBoundingClientRect();
+        var gap = 4;
+        var shift = Math.max(bounds.left + gap - rect.left, 0) || Math.min(bounds.right - gap - rect.right, 0);
+        if (shift) label.style.setProperty('--archv-shift', Math.round(shift / rect.scale) + 'px');
+    };
+
+    /* Where a label comes to rest. A component that has just been lit is still growing to its scale,
+     * and its label grows with it: what is measured now is not where the label ends up. */
+    function restingRect(label) {
+        var host = label.parentElement;
+        var box = host.getBoundingClientRect();
+        var cx = (box.left + box.right) / 2;
+        var cy = (box.top + box.bottom) / 2;
+        var rect = label.getBoundingClientRect();
+        var scale = restingScale(host);
+        var grow = scale / scaleOf(getComputedStyle(host).transform);
+        return {
+            left: cx + (rect.left - cx) * grow,
+            right: cx + (rect.right - cx) * grow,
+            top: cy + (rect.top - cy) * grow,
+            scale: scale
+        };
+    }
+
+    /* The scale an element is heading for: the last frame of its transition, or what it has when none is running */
+    function restingScale(el) {
+        var growing = el.getAnimations().filter(function(a) { return a.transitionProperty === 'transform'; })[0];
+        var frames = growing ? growing.effect.getKeyframes() : [];
+        return scaleOf(frames.length ? frames[frames.length - 1].transform : getComputedStyle(el).transform);
+    }
+
+    function scaleOf(transform) {
+        return transform && transform !== 'none' ? new DOMMatrix(transform).a : 1;
+    }
+
+    /* On a narrow screen the diagram scrolls sideways: keep the active step in sight */
+    ARCHV._followActive = function(el) {
+        var area = byId('viz-area');
+        if (area.scrollWidth <= area.clientWidth) return;
+        var rect = el.getBoundingClientRect();
+        var areaRect = area.getBoundingClientRect();
+        area.scrollLeft += rect.left + rect.width / 2 - areaRect.left - areaRect.width / 2;
+    };
+
+    ARCHV._clearMarks = function() {
+        byId('archv-svg-layer').replaceChildren();
+        ARCHV._ink = { badges: [], lanes: {}, nodes: null };
+    };
+
+    ARCHV._clearPaint = function() {
+        ARCHV._clearMarks();
+        removeAll('.archv-step-indicator');
+        document.querySelectorAll('.archv-active, .archv-visited, .archv-layer-active').forEach(function(el) {
+            el.classList.remove('archv-active', 'archv-visited', 'archv-layer-active');
+        });
+        document.querySelectorAll('[data-initial-text]').forEach(function(el) {
+            el.textContent = el.getAttribute('data-initial-text');
+            el.removeAttribute('data-initial-text');
+        });
+    };
+
+    /* Stops whatever is playing and wipes its traces off the diagram */
+    ARCHV.clearCanvas = function() {
+        ARCHV._stopRun();
+        ARCHV.state.flow = null;
+        ARCHV._clearPaint();
+        ARCHV.updateStats();
+    };
+
+    /* Arrows are drawn in pixels, so a resized diagram needs them again */
+    ARCHV.redrawMarks = function() {
+        var flow = ARCHV.state.flow;
+        if (!flow) return;
+        ARCHV._clearMarks();
+        flow.frames.slice(0, flow.painted).forEach(function(frame) { frame.forEach(ARCHV._drawMark); });
+        document.querySelectorAll('.archv-step-indicator').forEach(function(indicator) {
+            ARCHV._keepInside(indicator, byId('viz-stage'));
+        });
+    };
+
+    /* ===== Arrows and Badges ===== */
+    function svgNode(name, attrs, parent) {
+        var node = document.createElementNS(SVG_NS, name);
+        Object.keys(attrs).forEach(function(key) { node.setAttribute(key, attrs[key]); });
+        parent.appendChild(node);
+        return node;
+    }
+
+    /* Layout box relative to the stage; built from the centre, so a scaled (active) element measures as usual */
+    ARCHV._box = function(el) {
+        var stage = byId('viz-stage').getBoundingClientRect();
+        var rect = el.getBoundingClientRect();
+        var x = rect.left + rect.width / 2 - stage.left;
+        var y = rect.top + rect.height / 2 - stage.top;
+        var hw = el.offsetWidth / 2;
+        var hh = el.offsetHeight / 2;
+        return { x: x, y: y, width: hw * 2, left: x - hw, right: x + hw, top: y - hh, bottom: y + hh };
+    };
+
+    /* The point inside a box an arrow aims at: its centre, or for a bar the spot level with `level` */
+    ARCHV._anchor = function(box, level, offset) {
+        if (offset) return { x: box.x + offset * box.width, y: box.y };
+        if (box.width < BAR_WIDTH) return { x: box.x, y: box.y };
+        return { x: Math.min(Math.max(level, box.left + 24), box.right - 24), y: box.y };
+    };
+
+    /* Where the line from `start` (inside the box) towards `end` leaves the box */
+    ARCHV._exitPoint = function(box, start, end) {
+        var dx = end.x - start.x;
+        var dy = end.y - start.y;
+        var t = 1;
+        if (dx) t = Math.min(t, ((dx > 0 ? box.right + ARROW_PAD : box.left - ARROW_PAD) - start.x) / dx);
+        if (dy) t = Math.min(t, ((dy > 0 ? box.bottom + ARROW_PAD : box.top - ARROW_PAD) - start.y) / dy);
+        return { x: start.x + dx * t, y: start.y + dy * t };
+    };
+
+    ARCHV._drawMark = function(entry) {
+        var step = entry.step;
+        if (entry.fromId) ARCHV._drawArrow(entry);
+        else ARCHV._drawBadge(ARCHV._besideElement(byId(step.elementId), step.badgePosition), entry);
+    };
+
+    ARCHV._drawArrow = function(entry) {
+        var step = entry.step;
+        var toId = step.arrowToId || step.elementId;
+        var fromBox = ARCHV._box(byId(entry.fromId));
+        var toBox = ARCHV._box(byId(toId));
+        var align = step.arrowAlignId ? ARCHV._box(byId(step.arrowAlignId)).x : null;
+        var start = ARCHV._anchor(fromBox, align === null ? toBox.x : align, step.arrowFromOffset);
+        var end = ARCHV._anchor(toBox, align === null ? fromBox.x : align, step.arrowToOffset);
+        var a = ARCHV._exitPoint(fromBox, start, end);
+        var b = ARCHV._exitPoint(toBox, end, start);
+        var dx = b.x - a.x;
+        var dy = b.y - a.y;
+        var dist = Math.hypot(dx, dy) || 1;
+
+        /* Repeated calls along one lane fan out instead of covering each other */
+        var lane = [entry.fromId, toId, Math.round(start.x / 30), Math.round(end.x / 30)].join('>');
+        var repeat = ARCHV._ink.lanes[lane] = (ARCHV._ink.lanes[lane] || 0) + 1;
+        var bend = step.arrowBow !== undefined
+            ? step.arrowBow * 2
+            : Math.min(Math.max(dist * 0.25, 22), 80) * (1 + 0.8 * (repeat - 1));
+        var control = { x: (a.x + b.x) / 2 - dy / dist * bend, y: (a.y + b.y) / 2 + dx / dist * bend };
+
+        var attrs = {
+            d: ['M', a.x, a.y, 'Q', control.x, control.y, b.x, b.y].join(' '),
+            'class': 'flow-arrow flow-kind-' + entry.kind,
+            'marker-end': 'url(#' + ARCHV._marker(entry.kind) + ')'
+        };
+        if (step.arrowBoth) attrs['marker-start'] = attrs['marker-end'];
+        svgNode('path', attrs, byId('archv-svg-layer'));
+
+        ARCHV._drawBadge(dist < 28
+            ? ARCHV._besideElement(byId(step.elementId), step.badgePosition)
+            : ARCHV._freeSpot(a, control, b), entry);
+    };
+
+    ARCHV._marker = function(kind) {
+        var id = 'archv-arrowhead-' + kind;
+        if (!byId(id)) {
+            var marker = svgNode('marker', {
+                id: id, markerWidth: 8, markerHeight: 6, refX: 8, refY: 3, orient: 'auto-start-reverse'
+            }, svgNode('defs', {}, byId('archv-svg-layer')));
+            svgNode('polygon', { points: '0 0, 8 3, 0 6', 'class': 'flow-arrow-head flow-kind-' + kind }, marker);
+        }
+        return id;
+    };
+
+    ARCHV._besideElement = function(el, position) {
+        var box = ARCHV._box(el);
+        var gap = BADGE_RADIUS + 4;
+        if (position === 'top') return { x: box.x, y: box.top - gap };
+        if (position === 'right') return { x: box.right + gap, y: box.y };
+        return { x: box.left - gap, y: box.y };
+    };
+
+    /* Near the arrowhead when there is room, otherwise the spot on the curve furthest from the other badges.
+     * A spot over a component or a title is the last resort
+     */
+    ARCHV._freeSpot = function(a, control, b) {
+        var ink = ARCHV._ink;
+        if (!ink.nodes) {
+            ink.nodes = Array.from(document.querySelectorAll('#archv-canvas [data-tooltip], .archv-split-title, .archv-layer-name, .archv-ms-mesh-label, .archv-context-label')).map(ARCHV._box);
+        }
+        var best = null;
+        [0.7, 0.6, 0.5, 0.4, 0.3, 0.8, 0.2].some(function(t) {
+            var spot = {
+                x: (1 - t) * (1 - t) * a.x + 2 * (1 - t) * t * control.x + t * t * b.x,
+                y: (1 - t) * (1 - t) * a.y + 2 * (1 - t) * t * control.y + t * t * b.y
+            };
+            spot.room = ink.badges.reduce(function(room, badge) {
+                return Math.min(room, Math.hypot(badge.x - spot.x, badge.y - spot.y));
+            }, Math.hypot(b.x - spot.x, b.y - spot.y));
+            var covers = ink.nodes.some(function(box) {
+                return spot.x > box.left - 4 && spot.x < box.right + 4 && spot.y > box.top - 4 && spot.y < box.bottom + 4;
+            });
+            if (covers) spot.room = Math.min(spot.room / 10, 1);
+            if (!best || spot.room > best.room) best = spot;
+            return spot.room >= BADGE_CLEARANCE;
+        });
+        return best;
+    };
+
+    ARCHV._drawBadge = function(spot, entry) {
+        var svg = byId('archv-svg-layer');
+        ARCHV._ink.badges.push(spot);
+        svgNode('circle', {
+            cx: spot.x, cy: spot.y, r: BADGE_RADIUS, 'class': 'flow-step-bg flow-kind-' + entry.kind
+        }, svg);
+        svgNode('text', {
+            x: spot.x, y: spot.y, 'class': 'flow-step-num flow-kind-' + entry.kind + (String(entry.label).length > 2 ? ' is-long' : '')
+        }, svg).textContent = entry.label;
+    };
+
+    /* ===== Running a Flow ===== */
+    ARCHV.sleep = async function(ms, token) {
+        await new Promise(function(resolve) { setTimeout(resolve, ms); });
+        while (ARCHV.state.paused && token === ARCHV.state.runToken) {
+            await new Promise(function(resolve) { ARCHV.state.pauseWaiters.push(resolve); });
+        }
+    };
+
+    ARCHV._wake = function() {
+        ARCHV.state.pauseWaiters.splice(0).forEach(function(resolve) { resolve(); });
+    };
+
+    ARCHV.pause = function() {
+        ARCHV.state.paused = true;
+        ARCHV.syncControls();
+    };
+
+    ARCHV.resume = function() {
+        ARCHV.state.paused = false;
+        ARCHV._wake();
+        ARCHV.syncControls();
+    };
+
+    /* Whatever loop is still sleeping wakes up to a newer token and leaves without touching the canvas */
+    ARCHV._stopRun = function() {
+        ARCHV.state.runToken++;
+        ARCHV.state.running = false;
+        ARCHV.resume();
+    };
+
+    ARCHV.animateFlow = async function(steps, options) {
+        if (ARCHV.state.running) {
+            ARCHV.resume();
+            return;
+        }
+        if (ARCHV.stepMode.active) {
+            ARCHV.exitStepMode();
+            ARCHV.clearLog();
+        }
+        ARCHV._openFlow(steps, options);
+
+        var state = ARCHV.state;
+        var token = state.runToken;
+        var flow = state.flow;
+        var startTime = performance.now();
+        state.running = true;
+        ARCHV.syncControls();
+
+        for (var i = 0; i < flow.frames.length; i++) {
+            ARCHV._paintFrame(i);
+            await ARCHV.sleep(state.stepDelay, token);
+            if (token !== state.runToken) return;
+        }
+
+        ARCHV._settle();
+        var elapsed = Math.round(performance.now() - startTime);
+        ARCHV.log('RESPONSE', 'R' + flow.requestId + ': ' + ARCHV.text('ui.log.flow_completed',
+            'Flow completed in ' + elapsed + 'ms (' + steps.length + ' steps)', { time: elapsed, steps: steps.length }));
+        state.running = false;
+        ARCHV.syncControls();
+    };
+
+    /* ===== Step Mode ===== */
+    ARCHV.startStepMode = function(steps, options) {
+        ARCHV.clearLog();
+        ARCHV._openFlow(steps, options);
+        ARCHV.stepMode.active = true;
+        ARCHV.syncControls();
+    };
+
+    /* A paused animation goes on by hand from the frame it stopped at */
+    ARCHV.switchToStepMode = function() {
+        ARCHV._stopRun();
+        ARCHV.stepMode.active = true;
+        ARCHV.log('FLOW', ARCHV.text('ui.log.step_mode', 'Switched to step mode at step ' + ARCHV.state.flow.painted,
+            { step: ARCHV.state.flow.painted }));
+        ARCHV.syncControls();
+    };
+
+    ARCHV.stepForward = function() {
+        var flow = ARCHV.state.flow;
+        if (!ARCHV.stepMode.active || flow.painted >= flow.frames.length) return;
+        ARCHV._paintFrame(flow.painted);
+        if (flow.painted === flow.frames.length) {
+            ARCHV.log('RESPONSE', 'R' + flow.requestId + ': ' + ARCHV.text('ui.log.flow_completed_steps',
+                'Flow completed (' + flow.steps.length + ' steps)', { steps: flow.steps.length }));
+        }
+        ARCHV.syncControls();
+    };
+
+    ARCHV.stepBack = function() {
+        var flow = ARCHV.state.flow;
+        if (!ARCHV.stepMode.active || !flow.painted) return;
+        var target = flow.painted - 1;
+        ARCHV._truncateLog(flow.logMarks[target]);
+        ARCHV._clearPaint();
+        flow.painted = 0;
+        for (var i = 0; i < target; i++) ARCHV._paintFrame(i, true);
+        ARCHV.updateStats();
+        ARCHV.syncControls();
+    };
+
+    ARCHV.exitStepMode = function() {
+        ARCHV.stepMode.active = false;
+        ARCHV.clearCanvas();
+    };
+
+    /* ===== Controls: one place that knows how the buttons look in every state ===== */
+    /* The label keeps its data-i18n, so switching the language relabels the button too */
+    function setButton(btn, icon, key, fallback) {
+        btn.innerHTML = icon + ' <span data-i18n="' + key + '">' + ARCHV.text(key, fallback) + '</span>';
+    }
+
+    ARCHV.syncControls = function() {
+        var state = ARCHV.state;
+        var stepping = ARCHV.stepMode.active;
+        var pauseBtn = byId('btn-pause');
+        var stepBtn = byId('btn-step-mode');
+        var backBtn = byId('btn-step-back');
+        var fwdBtn = byId('btn-step-fwd');
+
+        pauseBtn.disabled = !state.running;
+        if (state.paused) setButton(pauseBtn, '&#x25B6;', 'ui.btn.resume', 'Resume');
+        else setButton(pauseBtn, '&#x23F8;', 'ui.btn.pause', 'Pause');
+
+        stepBtn.classList.toggle('active', stepping);
+        if (stepping) setButton(stepBtn, '&#x23F9;', 'ui.btn.exit_steps', 'Exit Steps');
+        else setButton(stepBtn, '&#x23ED;', 'ui.btn.step_mode', 'Step Mode');
+
+        backBtn.hidden = fwdBtn.hidden = !stepping;
+        backBtn.disabled = !stepping || !state.flow.painted;
+        fwdBtn.disabled = !stepping || state.flow.painted >= state.flow.frames.length;
+    };
+
+    /* ===== Panels ===== */
+    function setCollapsible(panelId, html) {
+        var panel = byId(panelId);
+        panel.hidden = !html;
+        byId(panelId + '-body').innerHTML = html;
+        byId(panelId + '-body').classList.remove('expanded');
+        byId(panelId + '-toggle').setAttribute('aria-expanded', 'false');
+    }
+
+    function renderList(tag, cls, items) {
+        return items.map(function(item) { return '<' + tag + ' class="' + cls + '">' + item + '</' + tag + '>'; }).join('');
+    }
+
+    ARCHV.showDetails = function(archId, modeId) {
+        var details = ARCHV[archId].details[modeId];
+        var prefix = archId + '.details.' + modeId;
+
+        setCollapsible('pattern-details',
+            '<div class="pattern-details-section">' +
+                '<div class="pattern-details-section-title">' + ARCHV.text('ui.details.principles', 'Principles') + '</div>' +
+                '<ul class="pattern-details-list">' +
+                    renderList('li', 'pattern-principle', I18N.ta(prefix + '.principles', details.principles)) +
+                '</ul>' +
+            '</div>' +
+            '<div class="pattern-details-section">' +
+                '<div class="pattern-details-section-title">' + ARCHV.text('ui.details.concepts', 'Key Concepts') + '</div>' +
+                '<div class="pattern-concepts-grid">' +
+                    I18N.to(prefix + '.concepts', details.concepts).map(function(concept) {
+                        return '<div class="pattern-concept">' +
+                            '<span class="pattern-concept-term">' + concept.term + '</span>' +
+                            '<span class="pattern-concept-def">' + concept.definition + '</span>' +
+                            '</div>';
+                    }).join('') +
+                '</div>' +
+            '</div>');
+
+        var tradeoffs = details.tradeoffs;
+        setCollapsible('pattern-tradeoffs',
+            '<div class="tradeoffs-grid">' +
+                '<div class="tradeoffs-col">' +
+                    '<div class="tradeoffs-col-title pros">&#x2705; ' + ARCHV.text('ui.tradeoffs.pros', 'Pros') + '</div>' +
+                    renderList('div', 'tradeoffs-item pro', I18N.ta(prefix + '.tradeoffs.pros', tradeoffs.pros)) +
+                '</div>' +
+                '<div class="tradeoffs-col">' +
+                    '<div class="tradeoffs-col-title cons">&#x274C; ' + ARCHV.text('ui.tradeoffs.cons', 'Cons') + '</div>' +
+                    renderList('div', 'tradeoffs-item con', I18N.ta(prefix + '.tradeoffs.cons', tradeoffs.cons)) +
+                '</div>' +
+            '</div>' +
+            '<div class="tradeoffs-when">' +
+                '<div class="tradeoffs-when-title">' + ARCHV.text('ui.tradeoffs.when', 'When to Use') + '</div>' +
+                ARCHV.text(prefix + '.tradeoffs.whenToUse', tradeoffs.whenToUse) +
+            '</div>');
+    };
+
+    /* depRules is one list for the whole architecture, or an object of lists keyed by mode */
+    ARCHV.rulesFor = function(archId, modeId) {
+        var rules = ARCHV[archId].depRules;
+        return Array.isArray(rules) ? rules : rules[modeId];
+    };
+
+    ARCHV.showDependencyRules = function(rules) {
+        byId('dep-rules-body').innerHTML = rules.map(function(rule) {
+            return '<div class="dep-rule ' + (rule.allowed ? 'allowed' : 'forbidden') + '">' +
+                '<span class="dep-rule-icon">' + (rule.allowed ? '&#x2705;' : '&#x274C;') + '</span>' +
+                '<span>' + rule.from + ' &#x2192; ' + rule.to + '</span>' +
+                '</div>';
+        }).join('');
+    };
+})();

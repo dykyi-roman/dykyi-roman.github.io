@@ -3,47 +3,51 @@
 var GFV = window.GFV || {};
 window.GFV = GFV;
 
-/* ===== Helpers ===== */
-GFV.jira = function() { return 'JIRA-' + (Math.floor(Math.random() * 900) + 100); };
-
 /* ===== State ===== */
 GFV.state = {
     flow: 'classic',
     mode: null,
     running: false,
     paused: false,
-    _pauseResolve: null,
-    stepIndex: 0,
     stepDelay: 600,
+    stepIndex: 0,
 
     branches: 0,
     commits: 0,
     merges: 0,
     prs: 0,
 
+    _runId: 0,
+    _pauseResolve: null,
     _flowSteps: null,
     _flowOptions: null
 };
 
+/* ===== Text Helpers ===== */
+
+/* Random ticket id; never the same twice in a row, so one scenario can use two. */
+GFV.jira = function() {
+    var id;
+    do { id = 'JIRA-' + (Math.floor(Math.random() * 900) + 100); } while (id === GFV._lastJira);
+    GFV._lastJira = id;
+    return id;
+};
+
+/* Replace {name} placeholders with values from params. */
+GFV.fill = function(text, params) {
+    return String(text).replace(/\{(\w+)\}/g, function(match, name) {
+        return params && params[name] !== undefined ? params[name] : match;
+    });
+};
+
+/* Translate a key; params are applied to the English fallback as well. */
 GFV._t = function(key, params, fallback) {
-    return (window.I18N && I18N.t) ? I18N.t(key, params, fallback) : (fallback !== undefined ? fallback : '');
+    var text = window.I18N ? I18N.t(key, null, fallback) : fallback;
+    return GFV.fill(text === undefined ? '' : text, params);
 };
 
-GFV._stepPrefix = function(n) {
-    return GFV._t('ui.log.step', { n: n }, 'Step ' + n);
-};
-
-/* ===== Graph State (tracks SVG positions) ===== */
-GFV.graph = {
-    branches: {},
-    commitX: 0,
-    nextY: 40,
-    svgWidth: 1100,
-    svgHeight: 500,
-    labelWidth: 150,
-    branchSpacing: 100,
-    commitSpacing: 70,
-    commitRadius: 8
+GFV.stepText = function(step) {
+    return GFV._t(step.descriptionKey, step.params, step.description);
 };
 
 /* ===== Event Log ===== */
@@ -93,67 +97,203 @@ GFV.copyLog = function() {
     navigator.clipboard.writeText(lines.join('\n')).then(function() {
         var btn = document.getElementById('btn-copy-log');
         if (!btn) return;
-        btn.textContent = I18N.t('ui.btn.copied', null, 'Copied!');
-        setTimeout(function() { btn.textContent = I18N.t('ui.btn.copy', null, 'Copy'); }, 1500);
+        btn.textContent = GFV._t('ui.btn.copied', null, 'Copied!');
+        setTimeout(function() { btn.textContent = GFV._t('ui.btn.copy', null, 'Copy'); }, 1500);
     });
 };
 
 /* ===== Stats ===== */
 GFV.updateStats = function() {
-    var s = GFV.state;
-    var el;
-    el = document.getElementById('stat-branches');
-    if (el) el.textContent = s.branches;
-    el = document.getElementById('stat-commits');
-    if (el) el.textContent = s.commits;
-    el = document.getElementById('stat-merges');
-    if (el) el.textContent = s.merges;
-    el = document.getElementById('stat-prs');
-    if (el) el.textContent = s.prs;
+    ['branches', 'commits', 'merges', 'prs'].forEach(function(name) {
+        var el = document.getElementById('stat-' + name);
+        if (el) el.textContent = GFV.state[name];
+    });
 };
 
 GFV.resetStats = function() {
     var s = GFV.state;
-    s.branches = 0;
-    s.commits = 0;
-    s.merges = 0;
-    s.prs = 0;
-    s.stepIndex = 0;
-    s.running = false;
+    s.branches = s.commits = s.merges = s.prs = 0;
     GFV.updateStats();
 };
 
-/* ===== Helpers ===== */
-GFV.sleep = async function(ms) {
-    await new Promise(function(r) { setTimeout(r, ms); });
-    while (GFV.state.paused) {
-        await new Promise(function(r) { GFV.state._pauseResolve = r; });
-    }
+GFV._count = function(name) {
+    if (GFV.graph.measuring) return;
+    GFV.state[name]++;
+    GFV.updateStats();
 };
 
-GFV.pause = function() {
-    GFV.state.paused = true;
+/* ===== Graph State (lane positions and heads) ===== */
+GFV.graph = {
+    svg: null,
+    layers: null,
+    branches: {},
+    tags: {},
+    commitX: 0,
+    svgWidth: 900,
+    svgHeight: 500,
+    labelWidth: 150,
+    laneTop: 60,
+    laneBottom: 60,
+    branchSpacing: 100,
+    commitSpacing: 70,
+    commitRadius: 8,
+    instant: false,     /* draw without the fade-in animation */
+    measuring: false    /* dry run on a detached SVG: no stats, no animation */
 };
 
-GFV.resume = function() {
-    GFV.state.paused = false;
-    if (GFV.state._pauseResolve) {
-        GFV.state._pauseResolve();
-        GFV.state._pauseResolve = null;
-    }
-};
-
-/* ===== SVG Namespace Helper ===== */
+/* ===== SVG Helpers ===== */
 GFV._svgNS = 'http://www.w3.org/2000/svg';
 
-GFV._createSVG = function(tag, attrs) {
+GFV._createSVG = function(tag, attrs, parent, text) {
     var el = document.createElementNS(GFV._svgNS, tag);
-    if (attrs) {
-        Object.keys(attrs).forEach(function(k) {
-            el.setAttribute(k, attrs[k]);
-        });
-    }
+    Object.keys(attrs || {}).forEach(function(k) { el.setAttribute(k, attrs[k]); });
+    if (text !== undefined) el.textContent = text;
+    if (parent) parent.appendChild(el);
     return el;
+};
+
+/* One animated group per operation part. Edges lie under nodes, so a curve never covers a label. */
+GFV._group = function(layer) {
+    var g = GFV.graph;
+    return GFV._createSVG('g', g.instant || g.measuring ? {} : { class: 'gfv-fade-in' }, g.layers[layer]);
+};
+
+GFV._textWidth = function(text) {
+    return String(text).length * 6.8;
+};
+
+/* Rounded badge centred on (x, y); returns its width. */
+GFV._badge = function(parent, x, y, text, attrs, textClass) {
+    var width = String(text).length * 7 + 16;
+    GFV._createSVG('rect', Object.assign({ x: x - width / 2, y: y - 10, width: width, height: 20, rx: 7, ry: 7 }, attrs), parent);
+    GFV._createSVG('text', { x: x, y: y, class: textClass || 'gfv-badge' }, parent, text);
+    return width;
+};
+
+/* S-curve between two lanes. */
+GFV._curve = function(x1, y1, x2, y2) {
+    var mid = (x1 + x2) / 2;
+    return 'M ' + x1 + ' ' + y1 + ' C ' + mid + ' ' + y1 + ' ' + mid + ' ' + y2 + ' ' + x2 + ' ' + y2;
+};
+
+/* X of the point where _curve(x1, y1, x2, y2) has covered the given share of its height. */
+GFV._curveX = function(x1, x2, share) {
+    var lo = 0, hi = 1, t = 0.5;
+    for (var i = 0; i < 20; i++) {
+        t = (lo + hi) / 2;
+        if (3 * t * t - 2 * t * t * t < share) lo = t; else hi = t;
+    }
+    var mid = (x1 + x2) / 2, u = 1 - t;
+    return u * u * u * x1 + 3 * u * t * mid + t * t * t * x2;
+};
+
+/* ===== Lanes ===== */
+GFV._lane = function(name) {
+    var lane = GFV.graph.branches[name];
+    if (!lane) throw new Error('GFV: unknown branch "' + name + '"');
+    return lane;
+};
+
+/* Take the next free column, moving right until the label clears the previous one on this lane. */
+GFV._nextX = function(lane, label) {
+    var g = GFV.graph;
+    var half = label ? GFV._textWidth(label) / 2 : g.commitRadius;
+    var x = Math.max(g.commitX, lane.labelRight + half + 8);
+    lane.labelRight = x + half;
+    g.commitX = x + g.commitSpacing;
+    return x;
+};
+
+/* A lane starts to exist: from here on it is a solid line instead of a faint guide. */
+GFV._startLane = function(lane, x) {
+    var g = GFV.graph;
+    lane.headX = x;
+    lane.line = GFV._createSVG('line', {
+        x1: x, y1: lane.y, x2: g.svgWidth - 20, y2: lane.y,
+        stroke: lane.color, class: 'gfv-branch-line'
+    }, g.layers.lanes);
+};
+
+GFV._drawNode = function(lane, x, label, attrs) {
+    var g = GFV.graph;
+    var group = GFV._group('nodes');
+    GFV._createSVG('circle', Object.assign({
+        cx: x, cy: lane.y, r: g.commitRadius, fill: lane.color, class: 'gfv-commit'
+    }, attrs), group);
+    if (label) {
+        GFV._createSVG('text', { x: x, y: lane.y - 16, class: 'gfv-commit-label', 'text-anchor': 'middle' }, group, label);
+    }
+    lane.headX = x;
+    lane.commits.push({ x: x, label: label, el: group });
+    return { x: x, y: lane.y + 18 };
+};
+
+/* ===== Init Graph ===== */
+/* options: { existing: [lanes that have history before step 1], width, svg } */
+GFV.initGraph = function(branchNames, options) {
+    var g = GFV.graph;
+    var opts = options || {};
+    var svg = opts.svg || document.getElementById('gfv-canvas');
+    var existing = opts.existing || branchNames;
+    var longest = Math.max.apply(null, branchNames.map(function(n) { return n.length; }));
+
+    GFV._hideTooltip();
+    svg.textContent = '';
+
+    g.svg = svg;
+    g.branches = {};
+    g.tags = {};
+    g.labelWidth = Math.max(150, Math.round(longest * 8.4 + 20));
+    g.svgWidth = opts.width || 900;
+    g.svgHeight = g.laneTop + (branchNames.length - 1) * g.branchSpacing + g.laneBottom;
+    g.commitX = g.labelWidth + 70;
+
+    svg.setAttribute('viewBox', '0 0 ' + g.svgWidth + ' ' + g.svgHeight);
+    svg.style.minWidth = Math.max(900, Math.round(g.svgWidth * 0.82)) + 'px';
+
+    g.layers = {};
+    ['lanes', 'edges', 'nodes'].forEach(function(name) { g.layers[name] = GFV._createSVG('g', {}, svg); });
+
+    branchNames.forEach(function(name, i) {
+        var lane = {
+            y: g.laneTop + i * g.branchSpacing,
+            color: GFV.getBranchColor(name),
+            commits: [],
+            headX: null,
+            labelRight: g.labelWidth,
+            line: null
+        };
+        g.branches[name] = lane;
+
+        GFV._createSVG('line', {
+            x1: g.labelWidth, y1: lane.y, x2: g.svgWidth - 20, y2: lane.y,
+            stroke: lane.color, class: 'gfv-branch-guide'
+        }, g.layers.lanes);
+        GFV._createSVG('text', { x: 10, y: lane.y, class: 'gfv-branch-label', fill: lane.color }, g.layers.lanes, name);
+
+        if (existing.indexOf(name) !== -1) {
+            GFV._startLane(lane, g.labelWidth);
+            lane.headX = g.labelWidth + 10;
+            GFV._createSVG('circle', {
+                cx: lane.headX, cy: lane.y, r: 5, fill: lane.color, class: 'gfv-commit gfv-base'
+            }, g.layers.nodes);
+        }
+    });
+};
+
+/* ===== Zones (forking workflow) ===== */
+GFV.addZones = function(zones) {
+    var g = GFV.graph;
+    (zones.separators || []).forEach(function(sep) {
+        var y = GFV._lane(sep.below).y + g.branchSpacing / 2;
+        GFV._createSVG('line', { x1: 0, y1: y, x2: g.svgWidth, y2: y, class: 'gfv-zone-separator' }, g.layers.lanes);
+        GFV._createSVG('text', { x: 10, y: y - 8, class: 'gfv-zone-label' }, g.layers.lanes, sep.label);
+    });
+    (zones.labels || []).forEach(function(zone) {
+        var width = zone.label.length * 7 + 16;
+        GFV._badge(g.layers.lanes, g.svgWidth - 14 - width / 2, GFV._lane(zone.branch).y - 20, zone.label,
+            { class: 'gfv-zone-badge' }, 'gfv-zone-badge-text');
+    });
 };
 
 /* ===== Accent Colors ===== */
@@ -178,1161 +318,539 @@ GFV.setAccentColors = function(flowId) {
     root.setProperty('--gfv-accent-light', t.light);
 };
 
-/* ===== Branch Color Map ===== */
+/* ===== Branch Colors ===== */
+/* Keyed by the kind of branch; an exact name wins. A remote copy has the colour of its branch. */
 GFV.branchColors = {
-    'main': '#a6e3a1',
-    'master': '#a6e3a1',
-    'develop': '#89b4fa',
-    'feature': '#cba6f7',
-    'feature/*': '#cba6f7',
-    'release': '#f9e2af',
-    'release/*': '#f9e2af',
-    'hotfix': '#f38ba8',
-    'hotfix/*': '#f38ba8',
-    'fix': '#f38ba8',
-    'fix/*': '#f38ba8',
-    'staging': '#94e2d5',
-    'production': '#fab387',
-    'qa': '#89dceb',
-    'team': '#74c7ec',
-    'team/*': '#74c7ec',
-    'program': '#eba0ac',
-    'program/*': '#eba0ac',
-    'upstream/main': '#a6e3a1',
+    main: '#a6e3a1',
+    develop: '#89b4fa',
+    feature: '#cba6f7',
+    release: '#f9e2af',
+    hotfix: '#f38ba8',
+    fix: '#f38ba8',
+    qa: '#89dceb',
+    staging: '#94e2d5',
+    production: '#fab387',
+    team: '#74c7ec',
+    'team/backend': '#eba0ac',
     'origin/main': '#89b4fa'
 };
 
-GFV.getBranchColor = function(branchName) {
-    if (GFV.branchColors[branchName]) return GFV.branchColors[branchName];
-    var base = branchName.split('/')[0];
-    if (GFV.branchColors[base + '/*']) return GFV.branchColors[base + '/*'];
-    if (GFV.branchColors[base]) return GFV.branchColors[base];
-    var colors = ['#cba6f7', '#89dceb', '#f5c2e7', '#74c7ec', '#eba0ac', '#94e2d5'];
-    var hash = 0;
-    for (var i = 0; i < branchName.length; i++) hash = ((hash << 5) - hash) + branchName.charCodeAt(i);
-    return colors[Math.abs(hash) % colors.length];
+GFV.getBranchColor = function(name) {
+    var kind = name.replace(/^(origin|upstream)\//, '').split('/')[0];
+    return GFV.branchColors[name] || GFV.branchColors[kind];
 };
 
-/* ===== Step Number Badge ===== */
-GFV._addStepNumber = function(svg, x, y, num, tooltip) {
-    var vizArea = document.querySelector('.viz-area');
-    var g = GFV._createSVG('g', { class: 'gfv-step-num gfv-fade-in' });
-    g.style.cursor = tooltip ? 'help' : 'default';
+/* ===== Tooltip & Step Number Badge ===== */
+GFV._hideTooltip = function() {
+    var tip = document.querySelector('.gfv-tooltip');
+    if (tip) tip.remove();
+};
 
-    /* Invisible hit area (larger than visible circle) to catch hover reliably */
-    var hit = GFV._createSVG('circle', {
-        cx: x, cy: y + 18, r: 18,
-        fill: 'transparent', stroke: 'none', class: 'gfv-step-hit'
-    });
-    g.appendChild(hit);
+GFV._showTooltip = function(target, text) {
+    GFV._hideTooltip();
+    var tip = document.createElement('div');
+    tip.className = 'gfv-tooltip';
+    tip.textContent = text;
+    document.body.appendChild(tip);
 
-    var bg = GFV._createSVG('circle', {
-        cx: x, cy: y + 18, r: 11,
-        fill: 'rgba(255,255,255,0.15)', stroke: 'rgba(255,255,255,0.4)', 'stroke-width': 1.5
-    });
-    g.appendChild(bg);
-    var txt = GFV._createSVG('text', {
-        x: x, y: y + 18,
-        'text-anchor': 'middle', 'dominant-baseline': 'central',
-        fill: 'rgba(255,255,255,0.75)', 'font-size': '12px', 'font-weight': 'bold',
-        'pointer-events': 'none'
-    });
-    txt.textContent = num;
-    g.appendChild(txt);
+    var box = target.getBoundingClientRect();
+    var center = box.left + box.width / 2;
+    var left = Math.min(Math.max(center - tip.offsetWidth / 2, 4), window.innerWidth - tip.offsetWidth - 4);
+    var top = box.top - tip.offsetHeight - 8;
+    if (top < 4) {
+        top = box.bottom + 8;
+        tip.classList.add('below');
+    }
+    tip.style.left = left + 'px';
+    tip.style.top = top + 'px';
+    tip.style.setProperty('--gfv-arrow-x', (center - left) + 'px');
+    tip.classList.add('visible');
+};
 
+GFV._addStepNumber = function(at, num, tooltip) {
+    var group = GFV._group('nodes');
+    group.classList.add('gfv-step-num');
+    /* The invisible circle is larger than the visible one, to catch the pointer reliably */
+    GFV._createSVG('circle', { cx: at.x, cy: at.y, r: 18, class: 'gfv-step-hit' }, group);
+    GFV._createSVG('circle', { cx: at.x, cy: at.y, r: 11, class: 'gfv-step-bg' }, group);
+    GFV._createSVG('text', { x: at.x, y: at.y, class: 'gfv-step-text' }, group, num);
     if (tooltip) {
-        g.addEventListener('mouseenter', function() {
-            var old = document.querySelector('.gfv-tooltip');
-            if (old) old.remove();
+        group.addEventListener('mouseenter', function() { GFV._showTooltip(group, tooltip); });
+        group.addEventListener('mouseleave', GFV._hideTooltip);
+    }
+};
 
-            var tip = document.createElement('div');
-            tip.className = 'gfv-tooltip';
-            tip.textContent = tooltip;
-            document.body.appendChild(tip);
+/* ===== Operations =====
+ * Every operation draws one git event and returns the centre of its step number.
+ * Only operations that create a commit move the commit counter: a tag, a deployment,
+ * a pull request and a fast-forward point at commits that already exist. */
+GFV.ops = {
+    commit: function(step) {
+        var lane = GFV._lane(step.branch);
+        GFV._count('commits');
+        return GFV._drawNode(lane, GFV._nextX(lane, step.label), step.label);
+    },
 
-            var bbox = g.getBoundingClientRect();
-            var tipW = tip.offsetWidth;
-            var tipH = tip.offsetHeight;
-            var left = bbox.left + bbox.width / 2 - tipW / 2;
-            var top = bbox.top - tipH - 8;
+    /* Starts at the head of fromBranch, or at an earlier tag given in fromTag. */
+    branch: function(step) {
+        var g = GFV.graph;
+        var from = GFV._lane(step.fromBranch);
+        var to = GFV._lane(step.branch);
+        var x = step.fromTag ? g.tags[step.fromTag] : from.headX;
+        var endX = x + 50;
+        var edge = GFV._group('edges');
+        GFV._createSVG('path', { d: GFV._curve(x, from.y, endX, to.y), stroke: to.color, class: 'gfv-merge-path' }, edge);
+        GFV._startLane(to, endX);
+        to.birth = edge;
+        g.commitX = Math.max(g.commitX, endX + 40);
+        GFV._count('branches');
+        return { x: endX, y: to.y + 18 };
+    },
 
-            if (left < 4) left = 4;
-            if (left + tipW > window.innerWidth - 4) left = window.innerWidth - tipW - 4;
-            if (top < 4) top = bbox.bottom + 8;
+    /* A merge commit on toBranch. */
+    merge: function(step) {
+        var from = GFV._lane(step.fromBranch);
+        var to = GFV._lane(step.toBranch);
+        var x = GFV._nextX(to, step.label);
+        GFV._createSVG('path', { d: GFV._curve(from.headX, from.y, x, to.y), stroke: from.color, class: 'gfv-merge-path' }, GFV._group('edges'));
+        GFV._count('merges');
+        return GFV._drawNode(to, x, step.label, { r: GFV.graph.commitRadius + 1, style: 'stroke:' + from.color });
+    },
 
-            tip.style.left = left + 'px';
-            tip.style.top = top + 'px';
-            tip.classList.add('visible');
+    /* Fast-forward: toBranch moves to the tip of fromBranch, no new commit appears. */
+    ff: function(step) {
+        var from = GFV._lane(step.fromBranch);
+        var to = GFV._lane(step.toBranch);
+        var x = GFV._nextX(to, step.label);
+        GFV._createSVG('path', { d: GFV._curve(from.headX, from.y, x, to.y), stroke: from.color, class: 'gfv-merge-path' }, GFV._group('edges'));
+        return GFV._drawNode(to, x, step.label, { class: 'gfv-pointer', style: 'stroke:' + to.color });
+    },
+
+    /* Replays the last `count` commits of `branch` on the head of `onto`; the originals stay as ghosts. */
+    rebase: function(step) {
+        var g = GFV.graph;
+        var lane = GFV._lane(step.branch);
+        var onto = GFV._lane(step.onto);
+        var old = lane.commits.slice(-step.count);
+        old.map(function(c) { return c.el; }).concat(lane.birth).forEach(function(el) { el.setAttribute('class', 'gfv-ghost'); });
+
+        var endX = Math.max(onto.headX + 50, lane.headX + 40);
+        lane.birth = GFV._group('edges');
+        GFV._createSVG('path', { d: GFV._curve(onto.headX, onto.y, endX, lane.y), stroke: lane.color, class: 'gfv-merge-path' }, lane.birth);
+        lane.line.setAttribute('class', 'gfv-branch-line gfv-ghost');
+        lane.line.setAttribute('x2', endX);
+        GFV._startLane(lane, endX);
+        g.commitX = Math.max(g.commitX, endX + 40);
+        old.forEach(function(c) {
+            var label = c.label + '′';
+            GFV._drawNode(lane, GFV._nextX(lane, label), label);
         });
-        g.addEventListener('mouseleave', function() {
-            var tip = document.querySelector('.gfv-tooltip');
-            if (tip) tip.remove();
-        });
-    }
-
-    svg.appendChild(g);
-};
-
-/* ===== Init Graph (SVG canvas setup) ===== */
-GFV.initGraph = function(branchNames, options) {
-    var svg = document.getElementById('gfv-canvas');
-    if (!svg) return;
-    svg.innerHTML = '';
-
-    var g = GFV.graph;
-    g.branches = {};
-    g.commitX = g.labelWidth;
-    g.nextY = 40;
-
-    var opts = options || {};
-    g.svgWidth = opts.width || 1100;
-    g.svgHeight = opts.height || (40 + branchNames.length * g.branchSpacing + 40);
-    g.labelWidth = opts.labelWidth || 150;
-    g.commitSpacing = opts.commitSpacing || 70;
-
-    svg.setAttribute('viewBox', '0 0 ' + g.svgWidth + ' ' + g.svgHeight);
-    svg.setAttribute('height', g.svgHeight);
-
-    branchNames.forEach(function(name) {
-        var color = GFV.getBranchColor(name);
-        var y = g.nextY;
-        g.branches[name] = { y: y, color: color, commits: [], headX: g.labelWidth };
-        g.nextY += g.branchSpacing;
-
-        var line = GFV._createSVG('line', {
-            x1: g.labelWidth, y1: y, x2: g.svgWidth - 20, y2: y,
-            stroke: color, 'stroke-width': 3, 'stroke-linecap': 'round', opacity: 0.25,
-            class: 'gfv-branch-line'
-        });
-        svg.appendChild(line);
-
-        var label = GFV._createSVG('text', {
-            x: 10, y: y,
-            class: 'gfv-branch-label',
-            fill: color
-        });
-        label.textContent = name;
-        svg.appendChild(label);
-    });
-
-    g.commitX = g.labelWidth + 40;
-    return svg;
-};
-
-/* ===== Add Zone Separator (for forking workflow) ===== */
-GFV.addZoneSeparator = function(yPos, label) {
-    var svg = document.getElementById('gfv-canvas');
-    if (!svg) return;
-    var g = GFV.graph;
-
-    var line = GFV._createSVG('line', {
-        x1: 0, y1: yPos, x2: g.svgWidth, y2: yPos,
-        class: 'gfv-zone-separator'
-    });
-    svg.appendChild(line);
-
-    if (label) {
-        var text = GFV._createSVG('text', {
-            x: g.svgWidth / 2, y: yPos - 8,
-            class: 'gfv-zone-label'
-        });
-        text.textContent = label;
-        svg.appendChild(text);
-    }
-};
-
-/* ===== Add Zone Label (right-aligned description for a branch row) ===== */
-GFV.addZoneLabel = function(yPos, label) {
-    var svg = document.getElementById('gfv-canvas');
-    if (!svg) return;
-    var g = GFV.graph;
-
-    var badgeW = label.length * 7 + 16;
-    var badgeH = 20;
-    var bx = g.svgWidth - 14 - badgeW;
-    var labelY = yPos - 20;
-    var by = labelY - badgeH / 2;
-
-    var rect = GFV._createSVG('rect', {
-        x: bx, y: by,
-        width: badgeW, height: badgeH,
-        rx: 4, ry: 4,
-        fill: 'rgba(255,255,255,0.08)',
-        stroke: 'rgba(255,255,255,0.2)',
-        'stroke-width': 1
-    });
-    svg.appendChild(rect);
-
-    var text = GFV._createSVG('text', {
-        x: bx + badgeW / 2, y: labelY,
-        'text-anchor': 'middle', 'dominant-baseline': 'central',
-        fill: 'rgba(255,255,255,0.6)',
-        'font-size': '11px',
-        'font-weight': '600',
-        'letter-spacing': '0.5px'
-    });
-    text.textContent = label;
-    svg.appendChild(text);
-};
-
-/* ===== Add Commit ===== */
-GFV.addCommit = function(branch, label) {
-    var svg = document.getElementById('gfv-canvas');
-    var g = GFV.graph;
-    var b = g.branches[branch];
-    if (!svg || !b) return null;
-
-    var x = g.commitX;
-    var y = b.y;
-    g.commitX += g.commitSpacing;
-    b.headX = x;
-    b.commits.push({ x: x, y: y });
-
-    var group = GFV._createSVG('g', { class: 'gfv-fade-in' });
-
-    var circle = GFV._createSVG('circle', {
-        cx: x, cy: y, r: g.commitRadius,
-        fill: b.color, class: 'gfv-commit'
-    });
-    group.appendChild(circle);
-
-    if (label) {
-        var text = GFV._createSVG('text', {
-            x: x, y: y - 14,
-            class: 'gfv-commit-label',
-            'text-anchor': 'middle'
-        });
-        text.textContent = label;
-        group.appendChild(text);
-    }
-
-    svg.appendChild(group);
-    GFV.state.commits++;
-    GFV.updateStats();
-    return { x: x, y: y };
-};
-
-/* ===== Add Branch (visual fork from parent) ===== */
-GFV.addBranch = function(fromBranch, newBranch) {
-    var svg = document.getElementById('gfv-canvas');
-    var g = GFV.graph;
-    var from = g.branches[fromBranch];
-    if (!svg || !from) return;
-
-    var to = g.branches[newBranch];
-    if (!to) return;
-
-    var startX = from.headX || g.labelWidth;
-    var group = GFV._createSVG('g', { class: 'gfv-fade-in' });
-
-    var path = GFV._createSVG('path', {
-        d: 'M ' + startX + ' ' + from.y + ' C ' +
-            (startX + 30) + ' ' + from.y + ' ' +
-            (startX + 30) + ' ' + to.y + ' ' +
-            (startX + 50) + ' ' + to.y,
-        stroke: to.color,
-        'stroke-width': 2,
-        fill: 'none',
-        opacity: 0.6,
-        class: 'gfv-merge-path'
-    });
-    group.appendChild(path);
-
-    if (from.commits.length > 0) {
-        var circle = GFV._createSVG('circle', {
-            cx: startX, cy: from.y, r: 4,
-            fill: from.color, class: 'gfv-commit'
-        });
-        group.appendChild(circle);
-    }
-
-    svg.appendChild(group);
-
-    var curveEnd = startX + 50;
-    to.headX = curveEnd;
-    if (g.commitX < curveEnd + 40) {
-        g.commitX = curveEnd + 40;
-    }
-
-    GFV.state.branches++;
-    GFV.updateStats();
-};
-
-/* ===== Add Merge ===== */
-GFV.addMerge = function(fromBranch, toBranch, label) {
-    var svg = document.getElementById('gfv-canvas');
-    var g = GFV.graph;
-    var from = g.branches[fromBranch];
-    var to = g.branches[toBranch];
-    if (!svg || !from || !to) return null;
-
-    var x = g.commitX;
-    var fromX = from.headX || (x - g.commitSpacing);
-    g.commitX += g.commitSpacing;
-    to.headX = x;
-    to.commits.push({ x: x, y: to.y });
-
-    var group = GFV._createSVG('g', { class: 'gfv-fade-in' });
-
-    var midX = (fromX + x) / 2;
-    var path = GFV._createSVG('path', {
-        d: 'M ' + fromX + ' ' + from.y + ' C ' +
-            midX + ' ' + from.y + ' ' +
-            midX + ' ' + to.y + ' ' +
-            x + ' ' + to.y,
-        stroke: from.color,
-        'stroke-width': 2,
-        fill: 'none',
-        opacity: 0.7,
-        class: 'gfv-merge-path'
-    });
-    group.appendChild(path);
-
-    var circle = GFV._createSVG('circle', {
-        cx: x, cy: to.y, r: g.commitRadius + 1,
-        fill: to.color, stroke: from.color, 'stroke-width': 2,
-        class: 'gfv-commit'
-    });
-    group.appendChild(circle);
-
-    if (label) {
-        var text = GFV._createSVG('text', {
-            x: x, y: to.y - 16,
-            class: 'gfv-commit-label',
-            'text-anchor': 'middle'
-        });
-        text.textContent = label;
-        group.appendChild(text);
-    }
-
-    svg.appendChild(group);
-    GFV.state.merges++;
-    GFV.updateStats();
-    return { x: x, y: to.y };
-};
-
-/* ===== Add Tag ===== */
-GFV.addTag = function(branch, tagName) {
-    var svg = document.getElementById('gfv-canvas');
-    var g = GFV.graph;
-    var b = g.branches[branch];
-    if (!svg || !b) return;
-
-    var x = g.commitX;
-    g.commitX += g.commitSpacing;
-    b.headX = x;
-    b.commits.push({ x: x, y: b.y });
-    var y = b.y;
-    var group = GFV._createSVG('g', { class: 'gfv-fade-in' });
-
-    var circle = GFV._createSVG('circle', {
-        cx: x, cy: y, r: g.commitRadius,
-        fill: b.color, class: 'gfv-commit'
-    });
-    group.appendChild(circle);
-
-    var tagW = tagName.length * 7 + 16;
-    var tagH = 18;
-    var rect = GFV._createSVG('rect', {
-        x: x - tagW / 2, y: y - 32,
-        width: tagW, height: tagH,
-        fill: '#f9e2af', class: 'gfv-tag-bg'
-    });
-    group.appendChild(rect);
-
-    var text = GFV._createSVG('text', {
-        x: x, y: y - 23,
-        class: 'gfv-tag'
-    });
-    text.textContent = '\uD83C\uDFF7 ' + tagName;
-    group.appendChild(text);
-
-    svg.appendChild(group);
-    GFV.state.commits++;
-    GFV.updateStats();
-};
-
-/* ===== Add PR ===== */
-GFV.addPR = function(fromBranch, toBranch, prLabel) {
-    var svg = document.getElementById('gfv-canvas');
-    var g = GFV.graph;
-    var from = g.branches[fromBranch];
-    var to = g.branches[toBranch];
-    if (!svg || !from || !to) return;
-
-    var fromX = g.commitX;
-    g.commitX += g.commitSpacing;
-    from.headX = fromX;
-    var toX = fromX + 30;
-
-    var group = GFV._createSVG('g', { class: 'gfv-fade-in' });
-
-    var path = GFV._createSVG('path', {
-        d: 'M ' + fromX + ' ' + from.y + ' C ' +
-            (fromX + 15) + ' ' + from.y + ' ' +
-            (toX - 15) + ' ' + to.y + ' ' +
-            toX + ' ' + to.y,
-        stroke: GFV.state._accentColor || '#89b4fa',
-        'stroke-width': 2,
-        'stroke-dasharray': '6 3',
-        fill: 'none',
-        opacity: 0.8
-    });
-    group.appendChild(path);
-
-    var midX = (fromX + toX) / 2;
-    var midY = (from.y + to.y) / 2;
-    var badgeW = (prLabel || 'PR').length * 7 + 12;
-    var rect = GFV._createSVG('rect', {
-        x: midX - badgeW / 2, y: midY - 10,
-        width: badgeW, height: 20,
-        class: 'gfv-pr-badge-bg'
-    });
-    group.appendChild(rect);
-
-    var text = GFV._createSVG('text', {
-        x: midX, y: midY,
-        class: 'gfv-pr-badge'
-    });
-    text.textContent = prLabel || 'PR';
-    group.appendChild(text);
-
-    svg.appendChild(group);
-    GFV.state.prs++;
-    GFV.updateStats();
-};
-
-/* ===== Add Cherry-pick ===== */
-GFV.addCherryPick = function(fromBranch, toBranch, label) {
-    var svg = document.getElementById('gfv-canvas');
-    var g = GFV.graph;
-    var from = g.branches[fromBranch];
-    var to = g.branches[toBranch];
-    if (!svg || !from || !to) return null;
-
-    var fromX = from.headX;
-    var x = g.commitX;
-    g.commitX += g.commitSpacing;
-    to.headX = x;
-    to.commits.push({ x: x, y: to.y });
-
-    var group = GFV._createSVG('g', { class: 'gfv-fade-in' });
-
-    var path = GFV._createSVG('path', {
-        d: 'M ' + fromX + ' ' + from.y + ' L ' + x + ' ' + to.y,
-        stroke: '#f5c2e7',
-        class: 'gfv-cherry-pick-path'
-    });
-    group.appendChild(path);
-
-    var circle = GFV._createSVG('circle', {
-        cx: x, cy: to.y, r: g.commitRadius,
-        fill: '#f5c2e7', class: 'gfv-commit'
-    });
-    group.appendChild(circle);
-
-    if (label) {
-        var text = GFV._createSVG('text', {
-            x: x, y: to.y - 14,
-            class: 'gfv-commit-label',
-            'text-anchor': 'middle'
-        });
-        text.textContent = '\uD83C\uDF52 ' + label;
-        group.appendChild(text);
-    }
-
-    svg.appendChild(group);
-    GFV.state.commits++;
-    GFV.updateStats();
-    return { x: x, y: to.y };
-};
-
-/* ===== Add Rebase ===== */
-GFV.addRebase = function(fromBranch, toBranch, count) {
-    var svg = document.getElementById('gfv-canvas');
-    var g = GFV.graph;
-    var from = g.branches[fromBranch];
-    var to = g.branches[toBranch];
-    if (!svg || !from || !to) return;
-
-    var startX = from.headX;
-    var group = GFV._createSVG('g', { class: 'gfv-fade-in' });
-
-    var n = count || 3;
-    for (var i = 0; i < n; i++) {
-        var x = startX + (i + 1) * 25;
-        var oldY = from.y;
-        var newY = to.y;
-
-        var path = GFV._createSVG('path', {
-            d: 'M ' + (x - 15) + ' ' + oldY + ' L ' + x + ' ' + newY,
-            stroke: from.color,
-            class: 'gfv-rebase-path'
-        });
-        group.appendChild(path);
-
-        var circle = GFV._createSVG('circle', {
-            cx: x, cy: newY, r: g.commitRadius - 1,
-            fill: from.color, opacity: 0.6, class: 'gfv-commit'
-        });
-        group.appendChild(circle);
-    }
-
-    svg.appendChild(group);
-};
-
-/* ===== Add Fork (visual fork from upstream to origin) ===== */
-GFV.addFork = function(fromBranch, toBranch, label) {
-    var svg = document.getElementById('gfv-canvas');
-    var g = GFV.graph;
-    var from = g.branches[fromBranch];
-    var to = g.branches[toBranch];
-    if (!svg || !from || !to) return;
-
-    var x = g.commitX;
-    g.commitX += g.commitSpacing;
-    from.headX = x;
-    to.headX = x;
-
-    var group = GFV._createSVG('g', { class: 'gfv-fade-in' });
-
-    var path = GFV._createSVG('path', {
-        d: 'M ' + x + ' ' + from.y + ' L ' + x + ' ' + to.y,
-        stroke: to.color,
-        'stroke-width': 2,
-        'stroke-dasharray': '6 4',
-        fill: 'none',
-        opacity: 0.7
-    });
-    group.appendChild(path);
-
-    var arrow = GFV._createSVG('polygon', {
-        points: (x - 5) + ',' + (to.y - 12) + ' ' + x + ',' + (to.y - 4) + ' ' + (x + 5) + ',' + (to.y - 12),
-        fill: to.color,
-        opacity: 0.8
-    });
-    group.appendChild(arrow);
-
-    var midY = (from.y + to.y) / 2;
-    var badgeText = '\uD83C\uDF74 ' + (label || 'Fork');
-    var badgeW = badgeText.length * 7 + 14;
-    var rect = GFV._createSVG('rect', {
-        x: x - badgeW / 2 - 2, y: midY - 10,
-        width: badgeW + 4, height: 20,
-        rx: 4, ry: 4,
-        fill: '#89dceb', opacity: 0.9
-    });
-    group.appendChild(rect);
-
-    var text = GFV._createSVG('text', {
-        x: x, y: midY,
-        'text-anchor': 'middle', 'dominant-baseline': 'central',
-        fill: '#0d1117', 'font-size': '11px', 'font-weight': 'bold'
-    });
-    text.textContent = badgeText;
-    group.appendChild(text);
-
-    svg.appendChild(group);
-    GFV.state.branches++;
-    GFV.updateStats();
-};
-
-/* ===== Add Push (dashed arrow from branch to remote, with ⬆ icon) ===== */
-GFV.addPush = function(branch, toBranch, label) {
-    var svg = document.getElementById('gfv-canvas');
-    var g = GFV.graph;
-    var b = g.branches[branch];
-    if (!svg || !b) return;
-
-    var x = g.commitX;
-    g.commitX += g.commitSpacing;
-    b.headX = x;
-
-    var y = b.y;
-    var group = GFV._createSVG('g', { class: 'gfv-fade-in' });
-
-    var to = toBranch ? g.branches[toBranch] : null;
-    if (to) {
-        var toY = to.y;
-        to.headX = x;
-
-        var path = GFV._createSVG('path', {
-            d: 'M ' + x + ' ' + y + ' L ' + x + ' ' + toY,
-            stroke: b.color,
-            'stroke-width': 2,
-            'stroke-dasharray': '5 4',
-            fill: 'none',
-            opacity: 0.6
-        });
-        group.appendChild(path);
-
-        var arrowDir = toY < y ? -1 : 1;
-        var arrowY = toY + arrowDir * 4;
-        var arrow = GFV._createSVG('polygon', {
-            points: (x - 5) + ',' + (arrowY - arrowDir * 8) + ' ' +
-                    x + ',' + arrowY + ' ' +
-                    (x + 5) + ',' + (arrowY - arrowDir * 8),
-            fill: b.color,
-            opacity: 0.7
-        });
-        group.appendChild(arrow);
-
-        var midY = (y + toY) / 2;
-        var icon = GFV._createSVG('text', {
-            x: x + 16, y: midY + 4,
-            'text-anchor': 'middle', 'font-size': '14px'
-        });
-        icon.textContent = '\u2B06';
-        group.appendChild(icon);
-
-        if (label) {
-            var text = GFV._createSVG('text', {
-                x: x + 16, y: midY - 10,
-                class: 'gfv-commit-label',
-                'text-anchor': 'middle'
-            });
-            text.textContent = label;
-            group.appendChild(text);
-        }
-    } else {
-        var iconOnly = GFV._createSVG('text', {
-            x: x, y: y - 4,
-            'text-anchor': 'middle', 'font-size': '16px'
-        });
-        iconOnly.textContent = '\u2B06';
-        group.appendChild(iconOnly);
-
-        if (label) {
-            var textOnly = GFV._createSVG('text', {
-                x: x, y: y - 20,
-                class: 'gfv-commit-label',
-                'text-anchor': 'middle'
-            });
-            textOnly.textContent = label;
-            group.appendChild(textOnly);
-        }
-    }
-
-    svg.appendChild(group);
-};
-
-/* ===== Add Annotation (small badge near a branch's head) ===== */
-GFV.addAnnotation = function(branch, text, atX, position) {
-    var svg = document.getElementById('gfv-canvas');
-    var g = GFV.graph;
-    var b = g.branches[branch];
-    if (!svg || !b) return;
-
-    var x = atX || b.headX;
-    var y = b.y;
-    var offsetY = (position === 'above') ? -34 : 34;
-    var group = GFV._createSVG('g', { class: 'gfv-fade-in' });
-
-    var badgeW = text.length * 6.5 + 12;
-    var rect = GFV._createSVG('rect', {
-        x: x - badgeW / 2, y: y + offsetY,
-        width: badgeW, height: 18,
-        rx: 9, ry: 9,
-        fill: 'rgba(249,226,175,0.9)'
-    });
-    group.appendChild(rect);
-
-    var label = GFV._createSVG('text', {
-        x: x, y: y + offsetY + 9,
-        'text-anchor': 'middle', 'dominant-baseline': 'central',
-        fill: '#0d1117', 'font-size': '10px', 'font-weight': 'bold'
-    });
-    label.textContent = text;
-    group.appendChild(label);
-
-    svg.appendChild(group);
-};
-
-/* ===== Add Deploy ===== */
-GFV.addDeploy = function(branch, envName) {
-    var svg = document.getElementById('gfv-canvas');
-    var g = GFV.graph;
-    var b = g.branches[branch];
-    if (!svg || !b) return;
-
-    var x = g.commitX;
-    g.commitX += g.commitSpacing;
-    b.headX = x;
-    b.commits.push({ x: x, y: b.y });
-    var y = b.y;
-    var group = GFV._createSVG('g', { class: 'gfv-fade-in' });
-
-    var circle = GFV._createSVG('circle', {
-        cx: x, cy: y, r: g.commitRadius,
-        fill: b.color, class: 'gfv-commit'
-    });
-    group.appendChild(circle);
-
-    var text = GFV._createSVG('text', {
-        x: x, y: y - 18,
-        class: 'gfv-deploy-icon',
-        'text-anchor': 'middle'
-    });
-    text.textContent = '\uD83D\uDE80';
-    group.appendChild(text);
-
-    if (envName) {
-        var label = GFV._createSVG('text', {
-            x: x, y: y - 38,
-            class: 'gfv-commit-label',
-            'text-anchor': 'middle',
-            fill: '#fab387'
-        });
-        label.textContent = envName;
-        group.appendChild(label);
-    }
-
-    svg.appendChild(group);
-};
-
-/* ===== Delete Branch (visual strikethrough) ===== */
-GFV.deleteBranch = function(branch) {
-    var svg = document.getElementById('gfv-canvas');
-    var g = GFV.graph;
-    var b = g.branches[branch];
-    if (!svg || !b) return;
-
-    var x = g.commitX;
-    g.commitX += g.commitSpacing;
-    b.headX = x;
-
-    var group = GFV._createSVG('g', { class: 'gfv-fade-in' });
-
-    var line = GFV._createSVG('line', {
-        x1: g.labelWidth, y1: b.y,
-        x2: x + 20, y2: b.y,
-        class: 'gfv-delete-line'
-    });
-    group.appendChild(line);
-
-    var cross1 = GFV._createSVG('line', {
-        x1: x - 6, y1: b.y - 6, x2: x + 6, y2: b.y + 6,
-        stroke: '#f38ba8', 'stroke-width': 3
-    });
-    var cross2 = GFV._createSVG('line', {
-        x1: x + 6, y1: b.y - 6, x2: x - 6, y2: b.y + 6,
-        stroke: '#f38ba8', 'stroke-width': 3
-    });
-    group.appendChild(cross1);
-    group.appendChild(cross2);
-
-    svg.appendChild(group);
-};
-
-/* ===== Add Badge (Ship/Show/Ask) ===== */
-GFV.addBadge = function(x, y, text, color) {
-    var svg = document.getElementById('gfv-canvas');
-    if (!svg) return;
-
-    var group = GFV._createSVG('g', { class: 'gfv-fade-in' });
-    var w = text.length * 7 + 14;
-
-    var rect = GFV._createSVG('rect', {
-        x: x - w / 2, y: y - 10, width: w, height: 20,
-        rx: 10, ry: 10, fill: color || '#89b4fa'
-    });
-    group.appendChild(rect);
-
-    var label = GFV._createSVG('text', {
-        x: x, y: y, class: 'gfv-badge', fill: '#0d1117'
-    });
-    label.textContent = text;
-    group.appendChild(label);
-
-    svg.appendChild(group);
-};
-
-/* ===== Clear Graph ===== */
-GFV.clearGraph = function() {
-    var svg = document.getElementById('gfv-canvas');
-    if (svg) svg.innerHTML = '';
-    GFV.graph.branches = {};
-    GFV.graph.commitX = GFV.graph.labelWidth;
-    GFV.graph.nextY = 40;
-    GFV.state.running = false;
-};
-
-/* ===== Animate Flow ===== */
-GFV.animateFlow = async function(steps, options) {
-    if (GFV.state.running) return;
-
-    if (GFV.stepMode.active) {
-        GFV.exitStepMode();
-        GFV.clearGraph();
-        GFV.resetStats();
-        GFV.clearLog();
-    }
-
-    GFV.state.branches = 0;
-    GFV.state.commits = 0;
-    GFV.state.merges = 0;
-    GFV.state.prs = 0;
-    GFV.updateStats();
-
-    GFV.state.running = true;
-    GFV.state.stepIndex = 0;
-    GFV.state._flowSteps = steps;
-    GFV.state._flowOptions = options;
-
-    var opts = options || {};
-    GFV.log('REQUEST', opts.requestLabel || GFV._t('ui.log.request_start', null, 'Flow started'));
-
-    var startTime = performance.now();
-
-    for (var i = 0; i < steps.length; i++) {
-        if (!GFV.state.running) break;
-
-        var step = steps[i];
-        GFV.state.stepIndex = i + 1;
-        step._stepNum = i + 1;
-        GFV._executeStep(step);
-        var stepLabel = step.label || step.tagName || step.envName || step.branch || '';
-        var logDesc = step.descriptionKey
-            ? GFV._t(step.descriptionKey, step.descriptionParams || null, step.description || '')
-            : (step.description || '');
-        var stepPrefix = GFV._stepPrefix(i + 1);
-        GFV.log(step.logType || 'FLOW', stepPrefix + ': ' + stepLabel + (logDesc ? ' — ' + logDesc : ''));
-
-        var delay = step.delay !== undefined ? step.delay : GFV.state.stepDelay;
-        await GFV.sleep(delay);
-    }
-
-    var elapsed = Math.round(performance.now() - startTime);
-    if (GFV.state.running) {
-        GFV.log('RESPONSE', GFV._t('ui.log.flow_completed', { time: elapsed, steps: steps.length }, 'Flow completed in ' + elapsed + 'ms (' + steps.length + ' steps)'));
-    }
-
-    GFV.state.running = false;
-    GFV.state.paused = false;
-    GFV.state._flowSteps = null;
-    GFV.state._flowOptions = null;
-
-    var pauseBtn = document.getElementById('btn-pause');
-    if (pauseBtn) {
-        pauseBtn.disabled = true;
-        pauseBtn.innerHTML = '&#x23F8; ' + I18N.t('ui.btn.pause', null, 'Pause');
+        return { x: endX, y: lane.y + 18 };
+    },
+
+    /* Copies one commit (step.commit names it, the head by default) as a new commit. */
+    'cherry-pick': function(step) {
+        var from = GFV._lane(step.fromBranch);
+        var to = GFV._lane(step.toBranch);
+        var source = from.commits.filter(function(c) { return c.label === step.commit; })[0] || { x: from.headX };
+        var label = '\uD83C\uDF52 ' + step.label;
+        var x = GFV._nextX(to, label);
+        var drop = to.y - from.y;
+        GFV._createSVG('path', {
+            d: 'M ' + source.x + ' ' + from.y +
+                ' C ' + (source.x + (x - source.x) * 0.9) + ' ' + from.y + ' ' + x + ' ' + (from.y + drop * 0.3) + ' ' + x + ' ' + to.y,
+            class: 'gfv-cherry-pick-path'
+        }, GFV._group('edges'));
+        GFV._count('commits');
+        return GFV._drawNode(to, x, label, { fill: '#f5c2e7' });
+    },
+
+    /* A tag is a name for the head commit. */
+    tag: function(step) {
+        var g = GFV.graph;
+        var lane = GFV._lane(step.branch);
+        var y = lane.y - 38;
+        var width = GFV._badge(GFV._group('nodes'), lane.headX, y, step.tagName, { rx: 5, ry: 5, class: 'gfv-tag-bg' });
+        g.tags[step.tagName] = lane.headX;
+        /* The number goes to the right, or to the left when something already stands there */
+        var offset = width / 2 + 14;
+        if (lane.labelRight > lane.headX + offset) return { x: lane.headX - offset, y: y };
+        lane.labelRight = lane.headX + offset + 14;
+        return { x: lane.headX + offset, y: y };
+    },
+
+    /* A deployment releases the head commit and leaves the history alone. */
+    deploy: function(step) {
+        var lane = GFV._lane(step.branch);
+        var x = GFV._nextX(lane, step.envName);
+        var group = GFV._group('nodes');
+        GFV._createSVG('line', { x1: x, y1: lane.y - 6, x2: x, y2: lane.y + 6, class: 'gfv-deploy-tick' }, group);
+        GFV._createSVG('text', { x: x, y: lane.y - 18, class: 'gfv-deploy-icon' }, group, '\uD83D\uDE80');
+        GFV._createSVG('text', { x: x, y: lane.y - 38, class: 'gfv-commit-label gfv-deploy-label', 'text-anchor': 'middle' }, group, step.envName);
+        return { x: x, y: lane.y + 18 };
+    },
+
+    /* step.update marks a new push to a request that is already open. */
+    pr: function(step) {
+        var g = GFV.graph;
+        var from = GFV._lane(step.fromBranch);
+        var to = GFV._lane(step.toBranch);
+        var x = g.commitX;
+        g.commitX += g.commitSpacing;
+        var edge = GFV._group('edges');
+        GFV._createSVG('path', { d: GFV._curve(from.headX, from.y, x, to.y), class: 'gfv-pr-path' }, edge);
+        GFV._createSVG('circle', { cx: x, cy: to.y, r: 4, class: 'gfv-pr-end' }, edge);
+
+        /* The badge sits half a lane away from the source, so it never lands on a lane in between */
+        var share = g.branchSpacing / 2 / Math.abs(to.y - from.y);
+        var badgeX = GFV._curveX(from.headX, x, share);
+        var badgeY = from.y + (to.y - from.y) * share;
+        var width = GFV._badge(GFV._group('nodes'), badgeX, badgeY, step.label, { class: 'gfv-pr-badge-bg' });
+        if (!step.update) GFV._count('prs');
+        return { x: badgeX - width / 2 - 14, y: badgeY };
+    },
+
+    /* A fork copies the repository: toBranch starts with the history of fromBranch. */
+    fork: function(step) {
+        var g = GFV.graph;
+        var from = GFV._lane(step.fromBranch);
+        var to = GFV._lane(step.toBranch);
+        var x = from.headX;
+        GFV._createSVG('path', { d: 'M ' + x + ' ' + from.y + ' L ' + x + ' ' + to.y, stroke: to.color, class: 'gfv-copy-path' }, GFV._group('edges'));
+        GFV._startLane(to, x);
+        GFV._badge(GFV._group('nodes'), x, (from.y + to.y) / 2, '\uD83C\uDF74 ' + step.label, { class: 'gfv-fork-bg' });
+        GFV._count('branches');
+        return GFV._drawNode(to, x, null, { class: 'gfv-pointer', style: 'stroke:' + to.color });
+    },
+
+    /* Publishes the head of `branch`; toBranch is its copy in the remote repository. */
+    push: function(step) {
+        var g = GFV.graph;
+        var from = GFV._lane(step.branch);
+        var to = GFV._lane(step.toBranch);
+        var x = GFV._nextX(to, step.label);
+        GFV._createSVG('path', { d: GFV._curve(from.headX, from.y, x, to.y), stroke: from.color, class: 'gfv-copy-path' }, GFV._group('edges'));
+        if (!to.line) GFV._startLane(to, x);
+        return GFV._drawNode(to, x, '\u2B06 ' + step.label, { class: 'gfv-pointer', style: 'stroke:' + to.color });
+    },
+
+    'delete-branch': function(step) {
+        var g = GFV.graph;
+        var lane = GFV._lane(step.branch);
+        var x = g.commitX;
+        var y = lane.y;
+        g.commitX += g.commitSpacing;
+        var group = GFV._group('nodes');
+        GFV._createSVG('line', { x1: lane.headX + 12, y1: y, x2: x, y2: y, class: 'gfv-delete-line' }, group);
+        GFV._createSVG('path', {
+            d: 'M ' + (x - 6) + ' ' + (y - 6) + ' L ' + (x + 6) + ' ' + (y + 6) + ' M ' + (x + 6) + ' ' + (y - 6) + ' L ' + (x - 6) + ' ' + (y + 6),
+            class: 'gfv-delete-cross'
+        }, group);
+        lane.line.setAttribute('x2', x);
+        return { x: x, y: y + 20 };
+    },
+
+    /* An event that is not a git object: a decision, a review, a flag change. */
+    badge: function(step) {
+        var lane = GFV._lane(step.branch);
+        var x = GFV._nextX(lane, step.label + '  ');
+        GFV._badge(GFV._group('nodes'), x, lane.y, step.label, { fill: step.color || '#89b4fa', rx: 10, ry: 10 });
+        return { x: x, y: lane.y + 24 };
     }
 };
 
-/* ===== Execute Single Step ===== */
-GFV._executeStep = function(step) {
-    if (step.xPad) GFV.graph.commitX += step.xPad;
-
-    switch (step.op) {
-        case 'branch':
-            GFV.addBranch(step.fromBranch, step.branch);
-            break;
-        case 'commit':
-            GFV.addCommit(step.branch, step.label);
-            break;
-        case 'merge':
-            GFV.addMerge(step.fromBranch, step.toBranch, step.label);
-            break;
-        case 'tag':
-            GFV.addTag(step.branch, step.tagName);
-            break;
-        case 'pr':
-            GFV.addPR(step.fromBranch, step.toBranch, step.label);
-            break;
-        case 'deploy':
-            GFV.addDeploy(step.branch, step.envName);
-            break;
-        case 'cherry-pick':
-            GFV.addCherryPick(step.fromBranch, step.toBranch, step.label);
-            break;
-        case 'rebase':
-            GFV.addRebase(step.fromBranch, step.toBranch, step.count);
-            break;
-        case 'fork':
-            GFV.addFork(step.fromBranch, step.toBranch, step.label);
-            break;
-        case 'push':
-            GFV.addPush(step.branch, step.toBranch, step.label);
-            break;
-        case 'delete-branch':
-            GFV.deleteBranch(step.branch);
-            break;
-        case 'badge':
-            var bx = step.x, by = step.y;
-            if (step.branch && GFV.graph.branches[step.branch]) {
-                var bb = GFV.graph.branches[step.branch];
-                bx = GFV.graph.commitX;
-                GFV.graph.commitX += GFV.graph.commitSpacing;
-                bb.headX = bx;
-                by = bb.y - 30;
-            }
-            GFV.addBadge(bx, by, step.label, step.color);
-            break;
-    }
-
-    /* Render step number on the SVG */
-    if (step._stepNum) {
-        var svg = document.getElementById('gfv-canvas');
-        if (svg) {
-            var g = GFV.graph;
-            var targetBranch;
-            if (step.op === 'branch') {
-                targetBranch = step.branch;
-            } else if (step.op === 'fork') {
-                targetBranch = step.toBranch || step.branch;
-            } else if (step.op === 'push') {
-                targetBranch = step.branch;
-            } else if (step.op === 'pr') {
-                targetBranch = step.fromBranch || step.branch;
-            } else if (step.op === 'merge' || step.op === 'cherry-pick') {
-                targetBranch = step.toBranch || step.branch;
-            } else {
-                targetBranch = step.branch;
-            }
-            var br = g.branches[targetBranch];
-            if (br) {
-                var translatedDesc = step.descriptionKey
-                    ? GFV._t(step.descriptionKey, step.descriptionParams || null, step.description || '')
-                    : (step.description || '');
-                GFV._addStepNumber(svg, br.headX, br.y, step._stepNum, translatedDesc);
-            }
-        }
-    }
-
-    /* Render annotation badge if present */
-    if (step.annotation) {
-        var annotBranch = step.annotationBranch || step.toBranch || step.branch;
-        var sourceBranch = step.branch || step.fromBranch;
-        var atX = (annotBranch !== sourceBranch && sourceBranch) ? g.branches[sourceBranch].headX : undefined;
-        if (annotBranch) {
-            GFV.addAnnotation(annotBranch, step.annotation, atX, step.annotationPosition);
-        }
-    }
+/* Small note under a branch: step.note = { text, branch } */
+GFV._addNote = function(note, x) {
+    var lane = GFV._lane(note.branch);
+    GFV._badge(GFV._group('nodes'), x, lane.y + 44, note.text, { rx: 10, ry: 10, class: 'gfv-tag-bg' });
 };
 
-/* ===== Trade-offs ===== */
-GFV.showTradeoffs = function(tradeoffs, i18nPrefix) {
-    var container = document.getElementById('tradeoffs-panel');
-    var body = document.getElementById('tradeoffs-body');
-    var toggle = document.getElementById('tradeoffs-toggle');
-    if (!container || !body || !toggle) return;
-
-    if (!tradeoffs) {
-        container.style.display = 'none';
-        body.classList.remove('expanded');
-        toggle.setAttribute('aria-expanded', 'false');
-        return;
-    }
-
-    var pros = i18nPrefix ? I18N.ta(i18nPrefix + '.tradeoffs.pros', tradeoffs.pros || []) : (tradeoffs.pros || []);
-    var cons = i18nPrefix ? I18N.ta(i18nPrefix + '.tradeoffs.cons', tradeoffs.cons || []) : (tradeoffs.cons || []);
-    var whenToUse = i18nPrefix ? I18N.t(i18nPrefix + '.tradeoffs.whenToUse', null, tradeoffs.whenToUse || '') : (tradeoffs.whenToUse || '');
-
-    var html = '<div class="tradeoffs-grid">';
-    html += '<div class="tradeoffs-col"><div class="tradeoffs-col-title pros">&#x2705; ' + I18N.t('ui.tradeoffs.pros', null, 'Pros') + '</div>';
-    pros.forEach(function(p) {
-        html += '<div class="tradeoffs-item pro">' + p + '</div>';
-    });
-    html += '</div>';
-    html += '<div class="tradeoffs-col"><div class="tradeoffs-col-title cons">&#x274C; ' + I18N.t('ui.tradeoffs.cons', null, 'Cons') + '</div>';
-    cons.forEach(function(c) {
-        html += '<div class="tradeoffs-item con">' + c + '</div>';
-    });
-    html += '</div></div>';
-
-    if (whenToUse) {
-        html += '<div class="tradeoffs-when">' +
-            '<div class="tradeoffs-when-title">' + I18N.t('ui.tradeoffs.when', null, 'When to Use') + '</div>' +
-            whenToUse + '</div>';
-    }
-
-    body.innerHTML = html;
-    body.classList.remove('expanded');
-    toggle.setAttribute('aria-expanded', 'false');
-    container.style.display = 'block';
+GFV._executeStep = function(step, num) {
+    var at = GFV.ops[step.op](step);
+    if (GFV.graph.measuring) return;
+    GFV._addStepNumber(at, num, GFV.stepText(step));
+    if (step.note) GFV._addNote(step.note, at.x);
 };
 
 /* ===== Branch Rules ===== */
 GFV.showBranchRules = function(rules) {
     var body = document.getElementById('branch-rules-body');
-    if (!body) return;
-
-    var html = '';
+    body.textContent = '';
     rules.forEach(function(rule) {
-        var cls = rule.allowed ? 'allowed' : 'forbidden';
-        var icon = rule.allowed ? '&#x2705;' : '&#x274C;';
-        html += '<div class="dep-rule ' + cls + '">' +
-            '<span class="dep-rule-icon">' + icon + '</span>' +
-            '<span>' + rule.from + ' &#x2192; ' + rule.to + '</span>' +
-            '</div>';
+        var row = document.createElement('div');
+        row.className = 'dep-rule ' + (rule.allowed ? 'allowed' : 'forbidden');
+        var icon = document.createElement('span');
+        icon.className = 'dep-rule-icon';
+        icon.textContent = rule.allowed ? '\u2705' : '\u274C';
+        var path = document.createElement('span');
+        path.textContent = rule.from + ' \u2192 ' + rule.to;
+        row.appendChild(icon);
+        row.appendChild(path);
+        if (rule.note) {
+            var note = document.createElement('span');
+            note.className = 'dep-rule-note';
+            note.textContent = GFV._t('gfv.rule.' + rule.key, null, rule.note);
+            row.appendChild(note);
+        }
+        body.appendChild(row);
     });
+};
 
-    body.innerHTML = html;
+/* ===== Flow Definition =====
+ * A flow file is data only. GFV.defineFlow(id, { modes, branchRules, details, scenarios })
+ * registers GFV[id] with one mode object per scenario:
+ *   request  — first line of the log
+ *   vars     — function returning random names, available as {name} in every string
+ *   lanes    — branches from top to bottom
+ *   steps    — [{ op, key, description, ... }], see GFV.ops for the fields of each operation
+ *   zones    — optional, see GFV.addZones
+ * `key` completes the translation key: gfv.{flow}.{mode}.{key}. The English text lives here. */
+GFV._logTypes = {
+    branch: 'BRANCH', commit: 'COMMIT', merge: 'MERGE', ff: 'MERGE', rebase: 'REBASE', 'cherry-pick': 'CHERRY_PICK',
+    tag: 'TAG', deploy: 'DEPLOY', pr: 'PR', fork: 'FORK', push: 'PUSH', 'delete-branch': 'DELETE', badge: 'FLOW'
+};
+
+/* Lanes that no step creates have a history before the scenario starts. */
+GFV._existingLanes = function(lanes, steps) {
+    var created = steps.map(function(s) {
+        return s.op === 'branch' ? s.branch : (s.op === 'fork' || s.op === 'push') ? s.toBranch : null;
+    });
+    return lanes.filter(function(name) { return created.indexOf(name) === -1; });
+};
+
+GFV._createMode = function(flowId, modeId, scenario) {
+    var prefix = flowId + '.' + modeId;
+    var vars = {};
+
+    function resolve(value) {
+        if (typeof value === 'string') return GFV.fill(value, vars);
+        if (Array.isArray(value)) return value.map(resolve);
+        if (value && typeof value === 'object') {
+            return Object.keys(value).reduce(function(out, k) { out[k] = resolve(value[k]); return out; }, {});
+        }
+        return value;
+    }
+
+    var mode = {
+        request: scenario.request,
+        /* Pick new random names */
+        vars: function() {
+            vars = scenario.vars ? scenario.vars() : {};
+        },
+        /* New names, clean canvas */
+        init: function() {
+            mode.vars();
+            mode.draw();
+        },
+        /* Clean canvas, same names */
+        draw: function() {
+            var lanes = mode.lanes();
+            var steps = mode.steps();
+            var opts = { existing: GFV._existingLanes(lanes, steps) };
+            opts.width = GFV._measureWidth(lanes, steps, opts) + (scenario.zones ? 130 : 0);
+            GFV.initGraph(lanes, opts);
+            if (scenario.zones) GFV.addZones(resolve(scenario.zones));
+            GFV.resetStats();
+        },
+        lanes: function() {
+            return scenario.lanes.map(resolve);
+        },
+        steps: function() {
+            return scenario.steps.map(function(source) {
+                var step = resolve(source);
+                step.descriptionKey = 'gfv.' + prefix + '.' + source.key;
+                step.description = source.description;
+                step.params = vars;
+                step.logType = source.logType || GFV._logTypes[source.op];
+                return step;
+            });
+        },
+        stepOptions: function() {
+            return { requestLabel: GFV._t('gfv.request.' + prefix, vars, mode.request), redraw: mode.draw };
+        },
+        run: function() {
+            mode.init();
+            return GFV.animateFlow(mode.steps(), mode.stepOptions());
+        }
+    };
+    return mode;
+};
+
+/* Dry run on a detached SVG, so the canvas has its final width before the first step. */
+GFV._measureWidth = function(lanes, steps, opts) {
+    var g = GFV.graph;
+    g.measuring = true;
+    try {
+        GFV.initGraph(lanes, Object.assign({ svg: GFV._createSVG('svg') }, opts));
+        steps.forEach(function(step) { GFV._executeStep(step); });
+        return Math.max(900, Math.ceil(g.commitX - g.commitSpacing + 60));
+    } finally {
+        g.measuring = false;
+    }
+};
+
+GFV.defineFlow = function(flowId, flow) {
+    GFV[flowId] = { modes: flow.modes, branchRules: flow.branchRules, details: flow.details };
+    flow.modes.forEach(function(m) {
+        GFV[flowId][m.id] = GFV._createMode(flowId, m.id, flow.scenarios[m.id]);
+    });
+};
+
+/* ===== Playback ===== */
+
+/* Draw step number i (from 0) and log it; remembers the log length to be able to step back. */
+GFV._playStep = function(steps, i) {
+    var step = steps[i];
+    var log = document.getElementById('event-log');
+    GFV._logMarks[i] = log.children.length;
+    GFV.state.stepIndex = i + 1;
+    GFV._executeStep(step, i + 1);
+    GFV.log(step.logType, GFV._t('ui.log.step', { n: i + 1 }, 'Step {n}') + ': ' +
+        (step.label || step.tagName || step.envName || step.branch) + ' — ' + GFV.stepText(step));
+};
+GFV._logMarks = [];
+
+/* Resolves to false when the run was replaced or stopped while waiting. */
+GFV._wait = async function(ms, runId) {
+    await new Promise(function(r) { setTimeout(r, ms); });
+    while (GFV.state.paused && runId === GFV.state._runId) {
+        await new Promise(function(r) { GFV.state._pauseResolve = r; });
+    }
+    return runId === GFV.state._runId;
+};
+
+GFV.pause = function() {
+    if (!GFV.state.running) return;
+    GFV.state.paused = true;
+    GFV.updatePauseButton();
+};
+
+GFV.resume = function() {
+    GFV.state.paused = false;
+    if (GFV.state._pauseResolve) {
+        GFV.state._pauseResolve();
+        GFV.state._pauseResolve = null;
+    }
+    GFV.updatePauseButton();
+};
+
+/* Stop whatever is playing. A new run id makes the old loop end at its next wake-up. */
+GFV.stopFlow = function() {
+    var s = GFV.state;
+    s._runId++;
+    s.running = false;
+    s._flowSteps = null;
+    s._flowOptions = null;
+    GFV.resume();
+};
+
+GFV.animateFlow = async function(steps, options) {
+    GFV.stopFlow();
+    GFV.exitStepMode();
+    GFV.clearLog();
+
+    var s = GFV.state;
+    var runId = s._runId;
+    s.running = true;
+    s.stepIndex = 0;
+    s._flowSteps = steps;
+    s._flowOptions = options;
+    GFV.updatePauseButton();
+    GFV.log('REQUEST', options.requestLabel);
+
+    var startTime = performance.now();
+    for (var i = 0; i < steps.length; i++) {
+        GFV._playStep(steps, i);
+        if (!await GFV._wait(s.stepDelay, runId)) return;
+    }
+
+    var elapsed = Math.round(performance.now() - startTime);
+    GFV.log('RESPONSE', GFV._t('ui.log.flow_completed', { time: elapsed, steps: steps.length }, 'Flow completed in {time}ms ({steps} steps)'));
+    GFV.stopFlow();
 };
 
 /* ===== Step Mode ===== */
-GFV.stepMode = {
-    active: false,
-    steps: null,
-    index: 0,
-    options: null,
-    _snapshots: []
-};
-
-GFV._takeSnapshot = function() {
-    var svg = document.getElementById('gfv-canvas');
-    var g = GFV.graph;
-    var s = GFV.state;
-    return {
-        childCount: svg ? svg.children.length : 0,
-        graph: {
-            branches: JSON.parse(JSON.stringify(g.branches)),
-            commitX: g.commitX,
-            nextY: g.nextY
-        },
-        stats: {
-            branches: s.branches,
-            commits: s.commits,
-            merges: s.merges,
-            prs: s.prs
-        }
-    };
-};
-
-GFV._restoreSnapshot = function(snap) {
-    var svg = document.getElementById('gfv-canvas');
-    if (svg) {
-        while (svg.children.length > snap.childCount) {
-            svg.removeChild(svg.lastChild);
-        }
-    }
-
-    var g = GFV.graph;
-    var saved = snap.graph;
-    g.branches = JSON.parse(JSON.stringify(saved.branches));
-    g.commitX = saved.commitX;
-    g.nextY = saved.nextY;
-
-    var s = GFV.state;
-    s.branches = snap.stats.branches;
-    s.commits = snap.stats.commits;
-    s.merges = snap.stats.merges;
-    s.prs = snap.stats.prs;
-    GFV.updateStats();
-};
+GFV.stepMode = { active: false, steps: null, index: 0, options: null };
 
 GFV.startStepMode = function(steps, options, resumeFromIndex) {
-    if (resumeFromIndex > 0) {
-        GFV.state.running = false;
-        GFV.stepMode.active = true;
-        GFV.stepMode.steps = steps;
-        GFV.stepMode.index = resumeFromIndex;
-        GFV.stepMode.options = options || {};
-        GFV.stepMode._snapshots = [GFV._takeSnapshot()];
-        GFV.log('FLOW', GFV._t('ui.log.step_mode', { step: resumeFromIndex }, 'Switched to step mode at step ' + resumeFromIndex));
+    var index = resumeFromIndex || 0;
+    GFV.stopFlow();
+    GFV.stepMode = { active: true, steps: steps, index: index, options: options };
+    if (index > 0) {
+        GFV.log('FLOW', GFV._t('ui.log.step_mode', { step: index }, 'Switched to step mode at step {step}'));
     } else {
-        GFV.resetStats();
         GFV.clearLog();
-        GFV.stepMode.active = true;
-        GFV.stepMode.steps = steps;
-        GFV.stepMode.index = 0;
-        GFV.stepMode.options = options || {};
-        GFV.stepMode._snapshots = [GFV._takeSnapshot()];
-        var stepStartLabel = (options && options.requestLabel) ? options.requestLabel : GFV._t('ui.log.step_mode_start', null, 'Step mode started');
-        GFV.log('REQUEST', stepStartLabel);
+        GFV.log('REQUEST', options.requestLabel);
     }
-    GFV._updateStepButtons();
+    GFV.updateStepButtons();
 };
 
+/* Continue a running or paused animation by hand, from the step on screen. */
 GFV.switchToStepMode = function() {
-    if (!GFV.state.running || !GFV.state.paused || !GFV.state._flowSteps) return;
-
-    var steps = GFV.state._flowSteps;
-    var options = GFV.state._flowOptions || {};
-    options._branchNames = options._branchNames || Object.keys(GFV.graph.branches);
-    var currentIndex = GFV.state.stepIndex;
-
-    GFV.state._flowSteps = null;
-    GFV.state._flowOptions = null;
-    GFV.state.running = false;
-    GFV.resume();
-
-    var pauseBtn = document.getElementById('btn-pause');
-    if (pauseBtn) {
-        pauseBtn.disabled = true;
-        pauseBtn.innerHTML = '&#x23F8; ' + I18N.t('ui.btn.pause', null, 'Pause');
-    }
-
-    GFV.startStepMode(steps, options, currentIndex);
+    var s = GFV.state;
+    if (s.running) GFV.startStepMode(s._flowSteps, s._flowOptions, s.stepIndex);
 };
 
 GFV.stepForward = function() {
     var sm = GFV.stepMode;
     if (!sm.active || sm.index >= sm.steps.length) return;
-
-    sm._snapshots.push(GFV._takeSnapshot());
-
-    var step = sm.steps[sm.index];
-    step._stepNum = sm.index + 1;
-    GFV._executeStep(step);
-    var smLabel = step.label || step.tagName || step.envName || step.branch || '';
-    var smDesc = step.descriptionKey
-        ? GFV._t(step.descriptionKey, step.descriptionParams || null, step.description || '')
-        : (step.description || '');
-    var smPrefix = GFV._stepPrefix(sm.index + 1);
-    GFV.log(step.logType || 'FLOW', smPrefix + ': ' + smLabel + (smDesc ? ' — ' + smDesc : ''));
-
+    GFV._playStep(sm.steps, sm.index);
     sm.index++;
-    GFV.state.stepIndex = sm.index;
-
-    if (sm.index >= sm.steps.length) {
-        GFV.log('RESPONSE', GFV._t('ui.log.flow_completed_steps', { steps: sm.steps.length }, 'Flow completed (' + sm.steps.length + ' steps)'));
+    if (sm.index === sm.steps.length) {
+        GFV.log('RESPONSE', GFV._t('ui.log.flow_completed_steps', { steps: sm.steps.length }, 'Flow completed ({steps} steps)'));
     }
-
-    GFV._updateStepButtons();
+    GFV.updateStepButtons();
 };
 
+/* Redraw everything up to the previous step: a step may change what earlier ones have drawn. */
 GFV.stepBack = function() {
     var sm = GFV.stepMode;
     if (!sm.active || sm.index <= 0) return;
-
     sm.index--;
     GFV.state.stepIndex = sm.index;
 
-    if (sm._snapshots.length > 0) {
-        var snap = sm._snapshots.pop();
-        GFV._restoreSnapshot(snap);
-    }
+    sm.options.redraw();
+    GFV.graph.instant = true;
+    for (var i = 0; i < sm.index; i++) GFV._executeStep(sm.steps[i], i + 1);
+    GFV.graph.instant = false;
 
-    GFV._updateStepButtons();
+    var log = document.getElementById('event-log');
+    while (log.children.length > GFV._logMarks[sm.index]) log.removeChild(log.lastChild);
+    GFV.updateStepButtons();
 };
 
 GFV.exitStepMode = function() {
-    GFV.stepMode.active = false;
-    GFV.stepMode.steps = null;
-    GFV.stepMode.index = 0;
-    GFV.stepMode._snapshots = [];
-    GFV._updateStepButtons();
+    GFV.stepMode = { active: false, steps: null, index: 0, options: null };
+    GFV.updateStepButtons();
 };
 
-GFV._updateStepButtons = function() {
-    var sm = GFV.stepMode;
-    var btnBack = document.getElementById('btn-step-back');
-    var btnFwd = document.getElementById('btn-step-fwd');
-    var btnStep = document.getElementById('btn-step-mode');
-    if (!btnBack || !btnFwd || !btnStep) return;
+/* ===== Control Buttons ===== */
 
-    if (sm.active) {
-        btnBack.disabled = sm.index <= 0;
-        btnFwd.disabled = sm.index >= (sm.steps ? sm.steps.length : 0);
-        btnBack.style.display = '';
-        btnFwd.style.display = '';
-        btnStep.classList.add('active');
-        btnStep.innerHTML = '&#x23F9; ' + I18N.t('ui.btn.exit_steps', null, 'Exit Steps');
-    } else {
-        btnBack.style.display = 'none';
-        btnFwd.style.display = 'none';
-        btnStep.classList.remove('active');
-        btnStep.innerHTML = '&#x23ED; ' + I18N.t('ui.btn.step_mode', null, 'Step Mode');
-    }
+/* The label keeps its data-i18n, so a language switch translates it like any other. */
+GFV._setButton = function(btn, icon, key, fallback) {
+    btn.textContent = icon + ' ';
+    var label = document.createElement('span');
+    label.setAttribute('data-i18n', key);
+    label.textContent = GFV._t(key, null, fallback);
+    btn.appendChild(label);
+};
+
+GFV.updatePauseButton = function() {
+    var btn = document.getElementById('btn-pause');
+    btn.disabled = !GFV.state.running;
+    if (GFV.state.paused) GFV._setButton(btn, '\u25B6', 'ui.btn.resume', 'Resume');
+    else GFV._setButton(btn, '\u23F8', 'ui.btn.pause', 'Pause');
+};
+
+GFV.updateStepButtons = function() {
+    var sm = GFV.stepMode;
+    var back = document.getElementById('btn-step-back');
+    var fwd = document.getElementById('btn-step-fwd');
+    var toggle = document.getElementById('btn-step-mode');
+    back.style.display = fwd.style.display = sm.active ? '' : 'none';
+    back.disabled = sm.index <= 0;
+    fwd.disabled = !sm.active || sm.index >= sm.steps.length;
+    toggle.classList.toggle('active', sm.active);
+    if (sm.active) GFV._setButton(toggle, '\u23F9', 'ui.btn.exit_steps', 'Exit Steps');
+    else GFV._setButton(toggle, '\u23ED', 'ui.btn.step_mode', 'Step Mode');
 };

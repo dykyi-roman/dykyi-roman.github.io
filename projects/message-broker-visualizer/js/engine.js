@@ -1,484 +1,523 @@
-/* ===== Animation Engine, Event Log, Stats, Message Routing ===== */
+/* ===== Engine: session, pause, stats, event log, cards, animation, matching ===== */
 
-const MBV = window.MBV || {};
-window.MBV = MBV;
+(function() {
+    'use strict';
 
-MBV.t = function(key, params) {
-    if (window.I18N && typeof I18N.t === 'function') {
+    const MBV = window.MBV = window.MBV || {};
+
+    const LOG_LIMIT = 300;
+    const MAX_QUEUE_DOTS = 15;
+    const MAX_PIPES = 6;
+    const CHART_SECONDS = 24;
+
+    MBV.state = {
+        broker: 'rabbitmq',
+        mode: null,
+        paused: false,
+        errorArmed: false,
+        confirmsEnabled: false,
+        msgId: 0,
+        sent: 0,
+        delivered: 0,
+        queued: 0,
+    };
+
+    MBV.t = function(key, params) {
         return I18N.t(key, params, key);
-    }
-    return key;
-};
-
-MBV.state = {
-    broker: 'rabbitmq',
-    mode: null,
-    paused: false,
-    simulateError: false,
-    confirmsEnabled: false,
-    msgId: 0,
-    sent: 0,
-    delivered: 0,
-    queued: 0,
-    throughputHistory: new Array(24).fill(0),
-    throughputCurrent: 0,
-    throughputInterval: null,
-    animations: [],
-    queuedMessages: [],
-    deliveryQueue: [],
-    roundRobinIndex: 0,
-};
-
-/* ===== Pause / Resume Delivery Queue ===== */
-MBV.onResume = null;
-
-MBV.enqueueDelivery = function(fn) {
-    MBV.state.deliveryQueue.push(fn);
-};
-
-MBV.flushDeliveryQueue = async function() {
-    while (MBV.state.deliveryQueue.length > 0) {
-        const fn = MBV.state.deliveryQueue.shift();
-        await fn();
-        await MBV.sleep(150);
-    }
-    if (MBV.onResume) MBV.onResume();
-};
-
-/* ===== Event Log ===== */
-MBV.log = function(type, text) {
-    const logEl = document.getElementById('event-log');
-    if (!logEl) return;
-    const now = new Date();
-    const ts = now.toTimeString().slice(0, 8) + '.' + String(now.getMilliseconds()).padStart(3, '0');
-    const entry = document.createElement('div');
-    entry.className = 'log-entry';
-    const typeLabel = (window.I18N && typeof I18N.t === 'function') ? I18N.t('ui.log.type.' + type, null, type) : type;
-    entry.innerHTML = `<span class="log-time">${ts}</span><span class="log-type ${type}">${typeLabel}</span><span class="log-text">${text}</span>`;
-    logEl.appendChild(entry);
-    logEl.scrollTop = logEl.scrollHeight;
-};
-
-
-MBV.clearLog = function() {
-    const logEl = document.getElementById('event-log');
-    if (logEl) logEl.innerHTML = '';
-};
-
-MBV.copyLog = function() {
-    const logEl = document.getElementById('event-log');
-    if (!logEl) return;
-    const entries = logEl.querySelectorAll('.log-entry');
-    const lines = Array.from(entries).map(function(e) {
-        const time = e.querySelector('.log-time');
-        const type = e.querySelector('.log-type');
-        const text = e.querySelector('.log-text');
-        return (time ? time.textContent : '') + ' ' + (type ? type.textContent : '') + ' ' + (text ? text.textContent : '');
-    });
-    navigator.clipboard.writeText(lines.join('\n')).then(function() {
-        const btn = document.getElementById('btn-copy-log');
-        if (!btn) return;
-        btn.textContent = I18N.t('ui.btn.copied', null, 'Copied!');
-        setTimeout(function() { btn.textContent = I18N.t('ui.btn.copy', null, 'Copy'); }, 1500);
-    });
-};
-
-/* ===== Stats ===== */
-MBV.updateStats = function() {
-    document.getElementById('stat-sent').textContent = MBV.state.sent;
-    document.getElementById('stat-delivered').textContent = MBV.state.delivered;
-    document.getElementById('stat-queued').textContent = MBV.state.queued;
-    document.getElementById('stat-throughput').textContent = MBV.state.throughputCurrent;
-};
-
-MBV.resetStats = function() {
-    MBV.state.sent = 0;
-    MBV.state.delivered = 0;
-    MBV.state.queued = 0;
-    MBV.state.msgId = 0;
-    MBV.state.throughputCurrent = 0;
-    MBV.state.throughputHistory = new Array(24).fill(0);
-    MBV.state.roundRobinIndex = 0;
-    MBV.state.deliveryQueue = [];
-    MBV.updateStats();
-};
-
-MBV.startThroughputTracker = function() {
-    if (MBV.state.throughputInterval) clearInterval(MBV.state.throughputInterval);
-    let prevSent = MBV.state.sent;
-    MBV.state.throughputInterval = setInterval(() => {
-        const delta = MBV.state.sent - prevSent;
-        prevSent = MBV.state.sent;
-        MBV.state.throughputCurrent = delta;
-        MBV.state.throughputHistory.push(delta);
-        MBV.state.throughputHistory.shift();
-        MBV.updateStats();
-        MBV.drawThroughputChart();
-    }, 1000);
-};
-
-MBV.drawThroughputChart = function() {
-    const canvas = document.getElementById('throughput-canvas');
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    const w = canvas.width;
-    const h = canvas.height;
-    ctx.clearRect(0, 0, w, h);
-    const data = MBV.state.throughputHistory;
-    const max = Math.max(...data, 1);
-    const barW = w / data.length;
-    const accent = getComputedStyle(document.documentElement).getPropertyValue('--mbv-accent').trim();
-    ctx.fillStyle = accent || '#FF6600';
-    data.forEach((v, i) => {
-        const barH = (v / max) * (h - 4);
-        ctx.fillRect(i * barW + 1, h - barH - 2, barW - 2, barH);
-    });
-};
-
-/* ===== Animation Engine ===== */
-MBV.getPortCenter = function(el) {
-    const vizArea = document.getElementById('viz-area');
-    if (!el || !vizArea) return { x: 0, y: 0 };
-    const elRect = el.getBoundingClientRect();
-    const areaRect = vizArea.getBoundingClientRect();
-    return {
-        x: elRect.left + elRect.width / 2 - areaRect.left,
-        y: elRect.top + elRect.height / 2 - areaRect.top
     };
-};
 
-MBV._ensureSvgLayer = function() {
-    const layer = document.getElementById('animation-layer');
-    if (!layer) return null;
-    let svg = layer.querySelector('.pipe-svg');
-    if (!svg) {
-        svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-        svg.setAttribute('class', 'pipe-svg');
-        svg.style.cssText = 'position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;overflow:visible;';
-        layer.insertBefore(svg, layer.firstChild);
+    /* Every helper below takes an element or its id */
+    MBV.el = function(target) {
+        return typeof target === 'string' ? document.getElementById(target) : target;
+    };
+
+    MBV.esc = function(text) {
+        return String(text).replace(/[&<>"']/g, ch => '&#' + ch.charCodeAt(0) + ';');
+    };
+
+    /* ===== Session =====
+       A mode switch or a reset opens a new session. A promise made by the helpers below never
+       resolves once its session is over, so a flow caught mid-flight stops where it stands
+       instead of writing into the mode that replaced it. */
+    let session = 0;
+    let waiting = [];
+    let resumeHooks = [];
+
+    function scoped(start) {
+        const own = session;
+        return new Promise(resolve => start(() => { if (own === session) resolve(); }));
     }
-    return svg;
-};
 
-MBV._buildBezierPath = function(from, to) {
-    const cpx1 = from.x + (to.x - from.x) * 0.3;
-    const cpy1 = from.y - 30;
-    const cpx2 = from.x + (to.x - from.x) * 0.7;
-    const cpy2 = to.y - 30;
-    return { cpx1, cpy1, cpx2, cpy2, d: `M${from.x},${from.y} C${cpx1},${cpy1} ${cpx2},${cpy2} ${to.x},${to.y}` };
-};
+    MBV.newSession = function() {
+        session++;
+        waiting = [];
+        resumeHooks = [];
+        activeDots = 0;
+        MBV.el('animation-layer').innerHTML = '';
+        MBV.armError(false);
+        Object.assign(MBV.state, { paused: false, msgId: 0, sent: 0, delivered: 0, queued: 0 });
+        throughput = { current: 0, history: new Array(CHART_SECONDS).fill(0) };
+        renderStats();
+        MBV.clearLog();
+    };
 
-MBV.animateDot = function(fromEl, toEl, options = {}) {
-    const {
-        label = '',
-        color = null,
-        cssClass = '',
-        duration = 500,
-        onArrive = null,
-    } = options;
+    MBV.sleep = function(ms) {
+        return scoped(done => setTimeout(done, ms));
+    };
 
-    return new Promise(resolve => {
-        const layer = document.getElementById('animation-layer');
-        if (!layer) { resolve(); return; }
+    MBV.later = function(fn, ms) {
+        MBV.sleep(ms).then(fn);
+    };
 
-        const from = MBV.getPortCenter(fromEl);
-        const to = MBV.getPortCenter(toEl);
+    /* ===== Pause: consumers stop, producers keep publishing ===== */
+    MBV.onResume = function(fn) {
+        resumeHooks.push(fn);
+    };
 
-        /* Skip animation if source/target coordinates are invalid (detached element) */
-        if (from.x === 0 && from.y === 0 && to.x === 0 && to.y === 0) { resolve(); return; }
+    MBV.whenRunning = async function() {
+        while (MBV.state.paused) await scoped(done => waiting.push(done));
+    };
 
-        const bezier = MBV._buildBezierPath(from, to);
+    MBV.setPaused = function(paused) {
+        MBV.state.paused = paused;
+        if (paused) return;
+        resumeHooks.forEach(fn => fn());
+        waiting.splice(0).forEach((done, i) => setTimeout(done, i * 150));
+    };
 
-        const svg = MBV._ensureSvgLayer();
+    /* ===== Simulated failure: armed by the button, spent by the next message ===== */
+    MBV.armError = function(armed) {
+        MBV.state.errorArmed = armed;
+        const btn = MBV.el('btn-error');
+        btn.classList.toggle('armed', armed);
+        btn.setAttribute('aria-pressed', armed);
+    };
 
-        /* --- Draw the pipe (SVG path) — skip when too many concurrent animations --- */
-        const skipPipe = MBV.state.animations.length > 6;
-        let pipeBg = null;
-        let pipeFlow = null;
-        if (svg && !skipPipe) {
-            pipeBg = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-            pipeBg.setAttribute('d', bezier.d);
-            pipeBg.setAttribute('class', 'pipe-bg');
-            svg.appendChild(pipeBg);
+    MBV.takeError = function() {
+        const armed = MBV.state.errorArmed;
+        if (armed) MBV.armError(false);
+        return armed;
+    };
 
-            pipeFlow = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-            pipeFlow.setAttribute('d', bezier.d);
-            pipeFlow.setAttribute('class', 'pipe-flow');
-            if (color) pipeFlow.setAttribute('stroke', color);
-            svg.appendChild(pipeFlow);
+    /* ===== Stats ===== */
+    let throughput = { current: 0, history: new Array(CHART_SECONDS).fill(0) };
 
-            const totalLen = pipeFlow.getTotalLength();
-            pipeFlow.style.strokeDasharray = totalLen;
-            pipeFlow.style.strokeDashoffset = totalLen;
-            pipeFlow.style.transition = `stroke-dashoffset ${duration}ms ease-in-out`;
-            requestAnimationFrame(() => {
-                pipeFlow.style.strokeDashoffset = '0';
+    function renderStats() {
+        MBV.setText('stat-sent', MBV.state.sent);
+        MBV.setText('stat-delivered', MBV.state.delivered);
+        MBV.setText('stat-queued', MBV.state.queued);
+    }
+
+    /* Registers one published message and returns its id */
+    MBV.countSent = function(producerId) {
+        MBV.state.sent++;
+        throughput.current++;
+        MBV.bump('sent-' + producerId);
+        renderStats();
+        return ++MBV.state.msgId;
+    };
+
+    MBV.countDelivered = function(consumerId) {
+        MBV.state.delivered++;
+        MBV.bump('count-' + consumerId);
+        renderStats();
+    };
+
+    MBV.setQueued = function(count) {
+        MBV.state.queued = count;
+        renderStats();
+    };
+
+    MBV.addQueued = function(delta) {
+        MBV.setQueued(MBV.state.queued + delta);
+    };
+
+    MBV.startThroughputTracker = function() {
+        setInterval(() => {
+            MBV.setText('stat-throughput', throughput.current);
+            throughput.history.push(throughput.current);
+            throughput.history.shift();
+            throughput.current = 0;
+            drawThroughputChart();
+        }, 1000);
+    };
+
+    function drawThroughputChart() {
+        const canvas = MBV.el('throughput-canvas');
+        const ratio = window.devicePixelRatio || 1;
+        const w = canvas.width = Math.round(canvas.clientWidth * ratio);
+        const h = canvas.height = Math.round(canvas.clientHeight * ratio);
+        const ctx = canvas.getContext('2d');
+        const max = Math.max(...throughput.history, 1);
+        const barW = w / throughput.history.length;
+        ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--mbv-accent').trim();
+        throughput.history.forEach((value, i) => {
+            const barH = (value / max) * (h - 4 * ratio);
+            ctx.fillRect(i * barW + ratio, h - barH - 2 * ratio, barW - 2 * ratio, barH);
+        });
+    }
+
+    /* ===== Event Log ===== */
+    MBV.log = function(type, text) {
+        const logEl = MBV.el('event-log');
+        const now = new Date();
+        const time = now.toTimeString().slice(0, 8) + '.' + String(now.getMilliseconds()).padStart(3, '0');
+        const entry = document.createElement('div');
+        entry.className = 'log-entry';
+        [['log-time', time], ['log-type ' + type, I18N.t('ui.log.type.' + type, null, type)], ['log-text', text]].forEach(([cls, value]) => {
+            const span = document.createElement('span');
+            span.className = cls;
+            span.textContent = value;
+            entry.appendChild(span);
+        });
+        logEl.appendChild(entry);
+        while (logEl.children.length > LOG_LIMIT) logEl.firstChild.remove();
+        logEl.scrollTop = logEl.scrollHeight;
+    };
+
+    MBV.clearLog = function() {
+        MBV.el('event-log').innerHTML = '';
+    };
+
+    MBV.copyLog = function() {
+        const lines = Array.from(document.querySelectorAll('#event-log .log-entry'),
+            entry => Array.from(entry.children, span => span.textContent).join(' '));
+        navigator.clipboard.writeText(lines.join('\n')).then(() => {
+            MBV.setText('btn-copy-log', MBV.t('ui.btn.copied'));
+            setTimeout(() => MBV.setText('btn-copy-log', MBV.t('ui.btn.copy')), 1500);
+        }).catch(error => console.warn('Clipboard is not available', error));
+    };
+
+    /* ===== DOM helpers ===== */
+    MBV.setText = function(target, value) {
+        const node = MBV.el(target);
+        if (node) node.textContent = value;
+    };
+
+    MBV.bump = function(target) {
+        const node = MBV.el(target);
+        if (node) node.textContent = Number(node.textContent) + 1;
+    };
+
+    /* Puts a class on for a moment */
+    MBV.pulse = function(target, cls, ms) {
+        const node = MBV.el(target);
+        if (!node) return;
+        node.classList.add(cls);
+        setTimeout(() => node.classList.remove(cls), ms);
+    };
+
+    MBV.flashCard = function(id, type) {
+        MBV.pulse('card-' + id, 'card-flash-' + type, 600);
+        if (type === 'red') MBV.pulse('card-' + id, 'shake', 600);
+    };
+
+    MBV.addBadge = function(id, text, type) {
+        const badges = MBV.el('badges-' + id);
+        if (!badges) return;
+        const badge = document.createElement('span');
+        badge.className = 'badge badge-' + type;
+        badge.textContent = text;
+        badges.appendChild(badge);
+        setTimeout(() => badge.remove(), 3000);
+    };
+
+    /* A card reports a failure: red flash, shake and a badge */
+    MBV.showFailure = function(id, text) {
+        MBV.flashCard(id, 'red');
+        MBV.addBadge(id, text, 'nack');
+    };
+
+    /* ===== Layout ===== */
+    MBV.renderLayout = function({ producers, broker, consumers, extra = '' }) {
+        MBV.el('producers-col').innerHTML = producers;
+        MBV.el('broker-body').innerHTML = broker;
+        MBV.el('consumers-col').innerHTML = consumers;
+        MBV.el('extra-panels').innerHTML = extra;
+    };
+
+    /* stats: [[label key, id of the counter], ...] */
+    function card({ id, name, icon, port, header = '', body = '', stats, footer = '' }) {
+        return `
+        <div class="card" id="card-${id}">
+            <span class="port port-${port}" id="port-${id}"></span>
+            <div class="card-header">
+                <span class="card-icon">${icon}</span>
+                <span class="card-name">${name}</span>
+                ${header}
+            </div>
+            ${body}
+            <div class="card-stats">${stats.map(([label, counter]) => `<span class="card-stat">${MBV.t(label)}: <b id="${counter}">0</b></span>`).join('')}</div>
+            ${footer}
+            <div class="card-badges" id="badges-${id}"></div>
+        </div>`;
+    }
+
+    MBV.producerCard = function({ id, name, icon = '\uD83D\uDCE4', body = '', button = MBV.t('ui.btn.send'), stats = [['ui.card.sent', 'sent-' + id]] }) {
+        return card({
+            id, name, icon, stats, port: 'right',
+            body: `${body}<button class="card-send-btn" id="send-${id}">${button}</button>`,
+        });
+    };
+
+    MBV.consumerCard = function({ id, name, icon = '\uD83D\uDCE5', body = '', toggle = false, footer = '', stats = [['ui.card.received', 'count-' + id]] }) {
+        return card({
+            id, name, icon, body, footer, stats, port: 'left',
+            header: toggle ? `<button class="toggle-connect-btn" id="toggle-${id}">${MBV.t('ui.btn.disconnect')}</button>` : '',
+        });
+    };
+
+    MBV.progressBar = function(id) {
+        return `<div class="card-progress"><div class="card-progress-fill" id="progress-${id}"></div></div>`;
+    };
+
+    MBV.onSend = function(id, handler) {
+        MBV.el('send-' + id).onclick = handler;
+    };
+
+    MBV.onToggle = function(id, handler) {
+        const btn = MBV.el('toggle-' + id);
+        btn.onclick = () => {
+            const connected = !btn.classList.toggle('disconnected');
+            MBV.el('card-' + id).classList.toggle('disconnected', !connected);
+            btn.textContent = MBV.t(connected ? 'ui.btn.disconnect' : 'ui.btn.connect');
+            handler(connected);
+        };
+    };
+
+    /* Buttons that put a prepared value into the input they are drawn for */
+    MBV.quickKeys = function(inputId, values) {
+        return `<div class="quick-keys">${values.map(v => `<button class="quick-key-btn" data-input="${inputId}" data-key="${MBV.esc(v)}">${MBV.esc(v)}</button>`).join('')}</div>`;
+    };
+
+    MBV.bindQuickKeys = function() {
+        document.querySelectorAll('.quick-key-btn').forEach(btn => {
+            btn.onclick = () => {
+                const input = MBV.el(btn.dataset.input);
+                input.value = btn.dataset.key;
+                input.dispatchEvent(new Event('input'));
+            };
+        });
+    };
+
+    /* ===== Animation ===== */
+    let activeDots = 0;
+
+    /* Calls onFrame(0..1) for `duration` ms. A hidden tab gets no frames, so a timer ends the run there. */
+    function tween(duration, onFrame, isAlive = () => true) {
+        return scoped(done => {
+            let start = null;
+            let finished = false;
+            const finish = () => {
+                if (finished) return;
+                finished = true;
+                clearTimeout(timer);
+                done();
+            };
+            const timer = setTimeout(finish, duration + 500);
+            requestAnimationFrame(function step(now) {
+                if (finished) return;
+                if (start === null) start = now;
+                const t = Math.min((now - start) / duration, 1);
+                if (!isAlive()) return finish();
+                onFrame(t);
+                if (t < 1) requestAnimationFrame(step);
+                else finish();
             });
-        }
+        });
+    }
 
-        /* --- Flying dot --- */
+    /* Centre of a node inside the visualisation. Ports are hidden on narrow screens: their card stands in. */
+    function centerOf(node) {
+        let rect = node.getBoundingClientRect();
+        if (!rect.width) rect = node.parentElement.getBoundingClientRect();
+        const area = MBV.el('viz-area').getBoundingClientRect();
+        return { x: rect.left + rect.width / 2 - area.left, y: rect.top + rect.height / 2 - area.top };
+    }
+
+    function pipeLayer() {
+        const layer = MBV.el('animation-layer');
+        let svg = layer.querySelector('.pipe-svg');
+        if (!svg) {
+            svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            svg.setAttribute('class', 'pipe-svg');
+            layer.prepend(svg);
+        }
+        return svg;
+    }
+
+    function drawPipe(d, color, duration) {
+        const paths = ['pipe-bg', 'pipe-flow'].map(cls => {
+            const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            path.setAttribute('d', d);
+            path.setAttribute('class', cls);
+            pipeLayer().appendChild(path);
+            return path;
+        });
+        const flow = paths[1];
+        const length = flow.getTotalLength();
+        if (color) flow.style.stroke = color;
+        flow.style.strokeDasharray = length;
+        flow.style.strokeDashoffset = length;
+        flow.style.transition = `stroke-dashoffset ${duration}ms ease-in-out`;
+        requestAnimationFrame(() => { flow.style.strokeDashoffset = '0'; });
+        return () => paths.forEach(path => {
+            path.style.transition = '';
+            path.classList.add('pipe-fade');
+            setTimeout(() => path.remove(), 600);
+        });
+    }
+
+    function makeDot(cls, label) {
         const dot = document.createElement('div');
-        dot.className = 'flying-dot ' + cssClass;
+        dot.className = cls;
+        if (label) {
+            const text = document.createElement('span');
+            text.className = 'dot-label';
+            text.textContent = label;
+            dot.appendChild(text);
+        }
+        return dot;
+    }
+
+    /* Flies a dot between two nodes. `stopAt` below 1 loses it on the way. */
+    MBV.animateDot = async function(from, to, { label = '', color = null, cssClass = '', duration = 400, stopAt = 1 } = {}) {
+        const source = MBV.el(from);
+        const target = MBV.el(to);
+        if (!source || !target || !source.isConnected || !target.isConnected) return;
+
+        const a = centerOf(source);
+        const b = centerOf(target);
+        const c1 = { x: a.x + (b.x - a.x) * 0.3, y: a.y - 30 };
+        const c2 = { x: a.x + (b.x - a.x) * 0.7, y: b.y - 30 };
+
+        const own = session;
+        const removePipe = activeDots < MAX_PIPES
+            ? drawPipe(`M${a.x},${a.y} C${c1.x},${c1.y} ${c2.x},${c2.y} ${b.x},${b.y}`, color, duration)
+            : () => {};
+
+        const dot = makeDot('flying-dot ' + cssClass, label);
         if (color) dot.style.background = color;
-        /* Set initial position before appending to prevent one-frame flash */
-        dot.style.left = (from.x - 5) + 'px';
-        dot.style.top = (from.y - 5) + 'px';
-        if (label) {
-            const lbl = document.createElement('span');
-            lbl.className = 'dot-label';
-            lbl.textContent = label;
-            dot.appendChild(lbl);
-        }
-        layer.appendChild(dot);
+        const place = progress => {
+            const t = progress * stopAt;
+            const u = 1 - t;
+            const at = axis => u * u * u * a[axis] + 3 * u * u * t * c1[axis] + 3 * u * t * t * c2[axis] + t * t * t * b[axis];
+            dot.style.left = (at('x') - 5) + 'px';
+            dot.style.top = (at('y') - 5) + 'px';
+        };
+        place(0);
+        MBV.el('animation-layer').appendChild(dot);
 
-        let start = null;
-        let resolved = false;
-        const animId = {};
-        MBV.state.animations.push(animId);
-
-        /* Safety: remove dot if animation stalls */
-        const safetyTimer = setTimeout(() => {
-            if (!resolved) {
-                resolved = true;
-                if (dot.parentNode) dot.remove();
-                const idx = MBV.state.animations.indexOf(animId);
-                if (idx > -1) MBV.state.animations.splice(idx, 1);
-                if (pipeBg && pipeBg.parentNode) pipeBg.remove();
-                if (pipeFlow && pipeFlow.parentNode) pipeFlow.remove();
-                resolve();
-            }
-        }, duration + 2000);
-
-        function step(ts) {
-            if (resolved) return;
-            if (!start) start = ts;
-            let t = Math.min((ts - start) / duration, 1);
-            const it = 1 - t;
-            const x = it*it*it*from.x + 3*it*it*t*bezier.cpx1 + 3*it*t*t*bezier.cpx2 + t*t*t*to.x;
-            const y = it*it*it*from.y + 3*it*it*t*bezier.cpy1 + 3*it*t*t*bezier.cpy2 + t*t*t*to.y;
-            dot.style.left = (x - 5) + 'px';
-            dot.style.top = (y - 5) + 'px';
-
-            if (t < 1) {
-                requestAnimationFrame(step);
-            } else {
-                if (resolved) return;
-                resolved = true;
-                clearTimeout(safetyTimer);
-                dot.remove();
-                const idx = MBV.state.animations.indexOf(animId);
-                if (idx > -1) MBV.state.animations.splice(idx, 1);
-
-                /* Fade out the pipe */
-                if (pipeBg) { pipeBg.classList.add('pipe-fade'); setTimeout(() => pipeBg.remove(), 600); }
-                if (pipeFlow) { pipeFlow.classList.add('pipe-fade'); setTimeout(() => pipeFlow.remove(), 600); }
-
-                if (onArrive) onArrive();
-                resolve();
-            }
-        }
-        requestAnimationFrame(step);
-    });
-};
-
-MBV.animateInsideQueue = function(queueNodeEl, options = {}) {
-    const { label = '', duration = 350 } = options;
-
-    return new Promise(resolve => {
-        if (!queueNodeEl) { resolve(); return; }
-
-        const dot = document.createElement('div');
-        dot.className = 'queue-traversal-dot';
-        if (label) {
-            const lbl = document.createElement('span');
-            lbl.className = 'dot-label';
-            lbl.textContent = label;
-            dot.appendChild(lbl);
-        }
-
-        queueNodeEl.style.position = 'relative';
-        queueNodeEl.appendChild(dot);
-
-        const padding = 14;
-        const startX = padding;
-        const endX = queueNodeEl.offsetWidth - padding;
-
-        dot.style.left = startX + 'px';
-
-        let start = null;
-        function step(ts) {
-            if (!start) start = ts;
-            const t = Math.min((ts - start) / duration, 1);
-            const eased = t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t;
-            dot.style.left = (startX + (endX - startX) * eased) + 'px';
-
-            if (t < 1) {
-                requestAnimationFrame(step);
-            } else {
-                dot.remove();
-                resolve();
-            }
-        }
-        requestAnimationFrame(step);
-    });
-};
-
-/* ===== Queue Dot Accumulation ===== */
-MBV._getQueueDotsContainer = function(nodeEl) {
-    if (!nodeEl) return null;
-    let container = nodeEl.querySelector('.queue-dots');
-    if (!container) {
-        container = document.createElement('div');
-        container.className = 'queue-dots';
-        const countEl = nodeEl.querySelector('.queue-count');
-        if (countEl) {
-            nodeEl.insertBefore(container, countEl);
-        } else {
-            nodeEl.appendChild(container);
-        }
-    }
-    return container;
-};
-
-MBV.addQueueDot = function(nodeEl, label) {
-    if (!nodeEl) return;
-    const container = MBV._getQueueDotsContainer(nodeEl);
-    if (!container) return;
-    const MAX_DOTS = 15;
-    if (container.querySelectorAll('.queue-dot').length >= MAX_DOTS) return;
-    const dot = document.createElement('div');
-    dot.className = 'queue-dot';
-    if (label) dot.title = label;
-    container.appendChild(dot);
-    requestAnimationFrame(() => {
-        requestAnimationFrame(() => dot.classList.add('visible'));
-    });
-};
-
-MBV.removeQueueDot = function(nodeEl) {
-    if (!nodeEl) return;
-    const container = nodeEl.querySelector('.queue-dots');
-    if (!container) return;
-    const dot = container.querySelector('.queue-dot:not(.removing)');
-    if (dot) {
-        dot.classList.add('removing');
-        dot.classList.remove('visible');
-        setTimeout(() => dot.remove(), 250);
-    }
-};
-
-MBV.clearQueueDots = function() {
-    document.querySelectorAll('.queue-dots').forEach(el => el.remove());
-};
-
-MBV.clearAnimations = function() {
-    const layer = document.getElementById('animation-layer');
-    if (layer) layer.innerHTML = '';
-    MBV.state.animations = [];
-    MBV.state.deliveryQueue = [];
-    MBV.onResume = null;
-    MBV.clearQueueDots();
-};
-
-/* ===== Helpers ===== */
-MBV.nextMsgId = function() {
-    return ++MBV.state.msgId;
-};
-
-MBV.flashCard = function(cardEl, type, duration = 600) {
-    if (!cardEl) return;
-    const cls = type === 'green' ? 'card-flash-green' : 'card-flash-red';
-    cardEl.classList.add(cls);
-    if (type === 'red') cardEl.classList.add('shake');
-    setTimeout(() => {
-        cardEl.classList.remove(cls, 'shake');
-    }, duration);
-};
-
-MBV.addBadge = function(cardEl, text, type) {
-    const badges = cardEl.querySelector('.card-badges');
-    if (!badges) return;
-    const badge = document.createElement('span');
-    badge.className = 'badge badge-' + type;
-    badge.textContent = text;
-    badges.appendChild(badge);
-    setTimeout(() => badge.remove(), 3000);
-};
-
-MBV.setAccentColors = function(broker) {
-    const root = document.documentElement.style;
-    const themes = {
-        rabbitmq: { accent: '#FF6600', bg: '#2a1f14', light: '#3d2a16' },
-        kafka:    { accent: '#4da6ff', bg: '#14202e', light: '#1a2d42' },
-        redis:    { accent: '#f05545', bg: '#2a1616', light: '#3d1c1c' },
+        activeDots++;
+        await tween(duration * stopAt, place);
+        if (own === session) activeDots--;
+        dot.remove();
+        removePipe();
     };
-    const t = themes[broker] || themes.rabbitmq;
-    root.setProperty('--mbv-accent', t.accent);
-    root.setProperty('--mbv-accent-bg', t.bg);
-    root.setProperty('--mbv-accent-light', t.light);
-};
 
-/* Topic matching for RabbitMQ and Redis */
-MBV.matchTopic = function(pattern, routingKey) {
-    const patternParts = pattern.split('.');
-    const keyParts = routingKey.split('.');
-    let pi = 0, ki = 0;
-    while (pi < patternParts.length && ki < keyParts.length) {
-        if (patternParts[pi] === '#') {
-            if (pi === patternParts.length - 1) return true;
-            pi++;
-            while (ki < keyParts.length) {
-                if (MBV.matchTopic(patternParts.slice(pi).join('.'), keyParts.slice(ki).join('.'))) return true;
-                ki++;
+    /* Runs a dot through a node: a message passing a queue or a channel */
+    MBV.animateInside = async function(target, { label = '', duration = 400, reverse = false } = {}) {
+        const node = MBV.el(target);
+        const dot = makeDot('queue-traversal-dot', label);
+        node.appendChild(dot);
+        const padding = 14;
+        const width = node.offsetWidth - padding * 2;
+        await tween(duration, t => {
+            const eased = t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t;
+            dot.style.left = padding + width * (reverse ? 1 - eased : eased) + 'px';
+        });
+        dot.remove();
+    };
+
+    /* Fills the progress bar of a card; stops early when `isAlive` says so */
+    MBV.animateProgress = async function(id, ms, isAlive) {
+        const bar = MBV.el('progress-' + id);
+        await tween(ms, t => { bar.style.width = t * 100 + '%'; }, isAlive);
+        if (isAlive()) bar.style.width = '0%';
+    };
+
+    /* Shows `count` waiting messages as dots */
+    MBV.setQueueDots = function(target, count) {
+        const box = MBV.el(target);
+        const shown = Array.from(box.querySelectorAll('.queue-dot:not(.removing)'));
+        const wanted = Math.min(count, MAX_QUEUE_DOTS);
+        shown.slice(0, Math.max(0, shown.length - wanted)).forEach(dot => {
+            dot.classList.add('removing');
+            dot.classList.remove('visible');
+            setTimeout(() => dot.remove(), 250);
+        });
+        for (let i = shown.length; i < wanted; i++) {
+            const dot = document.createElement('div');
+            dot.className = 'queue-dot';
+            box.appendChild(dot);
+            requestAnimationFrame(() => requestAnimationFrame(() => dot.classList.add('visible')));
+        }
+    };
+
+    /* ===== Matching ===== */
+
+    /* RabbitMQ topic binding: * is exactly one word, # is zero or more */
+    MBV.matchTopic = function(pattern, routingKey) {
+        const words = pattern.split('.');
+        const key = routingKey.split('.');
+        const match = (w, k) => {
+            if (w === words.length) return k === key.length;
+            if (words[w] === '#') {
+                for (let i = k; i <= key.length; i++) if (match(w + 1, i)) return true;
+                return false;
             }
-            return false;
+            return k < key.length && (words[w] === '*' || words[w] === key[k]) && match(w + 1, k + 1);
+        };
+        return match(0, 0);
+    };
+
+    /* Redis glob: * any run, ? one character, [abc] [a-z] [^a] a class, \x a literal */
+    MBV.matchGlob = function(pattern, text) {
+        const literal = ch => ch.replace(/[\\^$.*+?()[\]{}|\/-]/g, '\\$&');
+        let source = '';
+        for (let i = 0; i < pattern.length; i++) {
+            const ch = pattern[i];
+            const close = ch === '[' ? pattern.indexOf(']', i + 1) : -1;
+            if (ch === '*') source += '[\\s\\S]*';
+            else if (ch === '?') source += '[\\s\\S]';
+            else if (ch === '\\' && i + 1 < pattern.length) source += literal(pattern[++i]);
+            else if (close > i + 1) {
+                const negated = pattern[i + 1] === '^';
+                const body = pattern.slice(i + 1 + (negated ? 1 : 0), close)
+                    .replace(/[\\^[]/g, '\\$&')
+                    .replace(/(\w)-(\w)/g, (range, a, b) => (a > b ? `${b}-${a}` : range));
+                source += `[${negated ? '^' : ''}${body}]`;
+                i = close;
+            } else source += literal(ch);
         }
-        if (patternParts[pi] === '*') {
-            pi++; ki++;
-            continue;
+        return new RegExp(`^${source}$`).test(text);
+    };
+
+    /* murmur2, the hash of Kafka's default partitioner: a key lands where a real producer would put it */
+    MBV.murmur2 = function(text) {
+        const data = new TextEncoder().encode(text);
+        const m = 0x5bd1e995;
+        const tail = data.length & ~3;
+        let h = 0x9747b28c ^ data.length;
+        for (let i = 0; i < tail; i += 4) {
+            let k = data[i] | data[i + 1] << 8 | data[i + 2] << 16 | data[i + 3] << 24;
+            k = Math.imul(k, m);
+            k = Math.imul(k ^ k >>> 24, m);
+            h = Math.imul(h, m) ^ k;
         }
-        if (patternParts[pi] !== keyParts[ki]) return false;
-        pi++; ki++;
-    }
-    while (pi < patternParts.length && patternParts[pi] === '#') pi++;
-    return pi === patternParts.length && ki === keyParts.length;
-};
+        if (tail < data.length) {
+            for (let i = data.length - 1; i >= tail; i--) h ^= data[i] << 8 * (i - tail);
+            h = Math.imul(h, m);
+        }
+        h = Math.imul(h ^ h >>> 13, m);
+        return h ^ h >>> 15;
+    };
 
-/* Redis glob matching */
-MBV.matchGlob = function(pattern, str) {
-    let pi = 0, si = 0;
-    let starP = -1, starS = -1;
-    while (si < str.length) {
-        if (pi < pattern.length && (pattern[pi] === '?' || pattern[pi] === str[si])) {
-            pi++; si++;
-        } else if (pi < pattern.length && pattern[pi] === '*') {
-            starP = pi; starS = si; pi++;
-        } else if (pi < pattern.length && pattern[pi] === '[') {
-            const close = pattern.indexOf(']', pi);
-            if (close === -1) return false;
-            const chars = pattern.slice(pi + 1, close);
-            if (chars.includes(str[si])) {
-                pi = close + 1; si++;
-            } else if (starP !== -1) {
-                pi = starP + 1; starS++; si = starS;
-            } else return false;
-        } else if (starP !== -1) {
-            pi = starP + 1; starS++; si = starS;
-        } else return false;
-    }
-    while (pi < pattern.length && pattern[pi] === '*') pi++;
-    return pi === pattern.length;
-};
+    MBV.partitionForKey = function(key, partitions) {
+        return (MBV.murmur2(key) & 0x7fffffff) % partitions;
+    };
 
-/* Simple hash for Kafka key-based partitioning */
-MBV.hashKey = function(key) {
-    let h = 0;
-    for (let i = 0; i < key.length; i++) {
-        h = ((h << 5) - h + key.charCodeAt(i)) | 0;
-    }
-    return Math.abs(h);
-};
-
-MBV.sleep = function(ms) {
-    return new Promise(r => setTimeout(r, ms));
-};
+    MBV.pickRandom = function(items) {
+        return items[Math.floor(Math.random() * items.length)];
+    };
+})();

@@ -8,12 +8,7 @@
     --dv-text: #e0e4ea;
     --dv-text-light: #8892a4;
     --dv-radius: 8px;
-    --dv-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
     --dv-transition: 0.25s ease;
-
-    --dv-accent: #EF4444;
-    --dv-accent-bg: #1f0d0d;
-    --dv-accent-light: #301515;
 
     --dv-healthy: #10B981;
     --dv-starting: #F59E0B;
@@ -22,6 +17,7 @@
     --dv-idle: #475569;
 
     --dv-v1: #5a6b86;
+    --dv-v1-text: #a3b4d0;
     --dv-v2: #4f9cf9;
 
     --dv-good: #10B981;
@@ -35,8 +31,15 @@
     --dv-io-error: #EF4444;
     --dv-io-produce: #10B981;
     --dv-io-reindex: #06B6D4;
-    --dv-io-lock: #EF4444;
 }
+
+/* Accent per strategy. None of them is the red of a failure: a pipeline in progress must not look failed */
+.dv-page { --dv-accent: #EC4899; --dv-accent-bg: #1f0d17; }
+.dv-page[data-strategy="rolling"] { --dv-accent: #3B82F6; --dv-accent-bg: #0d1630; }
+.dv-page[data-strategy="blue-green"] { --dv-accent: #10B981; --dv-accent-bg: #0d1f18; }
+.dv-page[data-strategy="canary"] { --dv-accent: #F59E0B; --dv-accent-bg: #1f1a0d; }
+.dv-page[data-strategy="feature-toggle"] { --dv-accent: #8B5CF6; --dv-accent-bg: #1a1630; }
+.dv-page[data-strategy="shadow"] { --dv-accent: #06B6D4; --dv-accent-bg: #0d1d22; }
 
 /* ===== Page Shell ===== */
 .dv-page {
@@ -259,6 +262,7 @@
 }
 
 .stat-value {
+    font-family: var(--font-family);        /* in Georgia's old-style digits "0s" reads as "os" */
     font-size: 16px;
     font-weight: 700;
     color: var(--dv-accent);
@@ -324,7 +328,7 @@
 
 .pattern-details-body.expanded,
 .pattern-tradeoffs-body.expanded {
-    max-height: 1400px;
+    max-height: 2400px;
     padding: 0 14px 14px;
 }
 
@@ -368,6 +372,7 @@
 }
 
 .pattern-concept-def {
+    display: block;
     font-size: 11.5px;
     line-height: 1.55;
     color: var(--dv-text-light);
@@ -456,24 +461,28 @@
     stroke-width: 1.6;
 }
 
-.dv-conn--io { stroke-dasharray: 4 4; opacity: 0.7; }
-.dv-conn--rg { stroke: var(--dv-accent); opacity: 0.5; }
+.dv-conn--io { stroke-dasharray: 4 4; }
+.dv-conn--route { stroke-dasharray: 3 5; }
+.dv-conn--route.is-live { stroke: var(--dv-accent); stroke-dasharray: none; opacity: 0.7; }
+.dv-conn--route.is-mirrored { stroke: var(--dv-io-reindex); opacity: 0.8; }
+.dv-hub { fill: var(--dv-text-light); }
 
 /* ----- Pipeline Rail ----- */
-.dv-rail-track {
-    stroke: var(--dv-border);
-    stroke-width: 3;
-}
-
-.dv-rail-track--fail { stroke: var(--dv-bad); stroke-dasharray: 5 4; }
+.dv-rail-track { fill: var(--dv-border); }
 
 .dv-rail-progress {
-    stroke: var(--dv-accent);
-    stroke-width: 3;
-    transition: x2 0.4s ease;
+    fill: var(--dv-accent);
+    transition: width 0.4s ease;
 }
 
-.dv-rail-progress--fail { stroke: var(--dv-bad); }
+.dv-rail-progress--fail { fill: var(--dv-bad); }
+
+.dv-rail-exit {
+    fill: none;
+    stroke: var(--dv-bad);
+    stroke-width: 2;
+    stroke-dasharray: 5 4;
+}
 
 .dv-stage-c {
     fill: var(--dv-card-bg2);
@@ -495,25 +504,27 @@
     fill: var(--dv-text-light);
 }
 
-.dv-stage--pending .dv-stage-c { opacity: 0.5; }
-.dv-stage--pending .dv-stage-ic { opacity: 0.45; }
-.dv-stage--pending .dv-stage-lbl { opacity: 0.55; }
+.dv-stage.is-pending .dv-stage-c { opacity: 0.5; }
+.dv-stage.is-pending .dv-stage-ic { opacity: 0.45; }
+.dv-stage.is-pending .dv-stage-lbl { opacity: 0.55; }
 
-.dv-stage--active .dv-stage-c {
+.dv-stage.is-active .dv-stage-c {
     fill: var(--dv-accent-bg);
     stroke: var(--dv-accent);
     animation: dv-stage-pulse 1.2s ease-in-out infinite;
 }
-.dv-stage--active .dv-stage-lbl { fill: var(--dv-accent); }
+.dv-stage.is-active .dv-stage-lbl { fill: var(--dv-accent); }
 
-.dv-stage--done .dv-stage-c { fill: var(--dv-good); stroke: var(--dv-good); }
-.dv-stage--done .dv-stage-lbl { fill: var(--dv-good); }
+.dv-stage.is-done .dv-stage-c { fill: var(--dv-good); stroke: var(--dv-good); }
+.dv-stage.is-done .dv-stage-lbl { fill: var(--dv-good); }
 
-.dv-stage--failed .dv-stage-c { fill: var(--dv-bad); stroke: var(--dv-bad); }
-.dv-stage--failed .dv-stage-lbl { fill: var(--dv-bad); }
+.dv-stage.is-failed .dv-stage-c { fill: var(--dv-bad); stroke: var(--dv-bad); }
+.dv-stage.is-failed .dv-stage-lbl { fill: var(--dv-bad); }
 
-.dv-stage--rollback.dv-stage--active .dv-stage-c { fill: rgba(245,158,11,.18); stroke: var(--dv-warn); }
-.dv-stage--rollback.dv-stage--active .dv-stage-lbl { fill: var(--dv-warn); }
+.dv-stage--rollback.is-active .dv-stage-c,
+.dv-stage--discard.is-active .dv-stage-c { fill: rgba(245, 158, 11, 0.18); stroke: var(--dv-warn); }
+.dv-stage--rollback.is-active .dv-stage-lbl,
+.dv-stage--discard.is-active .dv-stage-lbl { fill: var(--dv-warn); }
 
 @keyframes dv-stage-pulse {
     0%, 100% { stroke-width: 2.5; }
@@ -542,7 +553,6 @@
     fill: var(--dv-text-light);
 }
 
-.dv-rt-seg { }
 .dv-rt-v1 { fill: var(--dv-v1); }
 .dv-rt-v2 { fill: var(--dv-v2); }
 .dv-rt-label {
@@ -558,9 +568,9 @@
     fill: var(--dv-io-reindex);
 }
 
-/* ----- Instance Groups ----- */
-.dv-igroup--dim { opacity: 0.45; }
+.dv-svg--outage .dv-router-bar { opacity: 0.35; }
 
+/* ----- Instance Groups ----- */
 .dv-igroup-bg {
     fill: var(--dv-card-bg2);
     stroke: var(--dv-border);
@@ -594,7 +604,7 @@
 }
 .dv-server-led { fill: var(--dv-idle); }
 
-.dv-server--v1 .dv-server-ver { fill: var(--dv-v1); }
+.dv-server--v1 .dv-server-ver { fill: var(--dv-v1-text); }
 .dv-server--v2 .dv-server-ver { fill: var(--dv-v2); }
 
 .dv-server--healthy .dv-server-bg { stroke: var(--dv-healthy); }
@@ -617,7 +627,7 @@
 .dv-server--draining .dv-server-led { fill: var(--dv-draining); }
 
 .dv-server--stopped .dv-server-bg { stroke: var(--dv-idle); stroke-dasharray: 4 3; }
-.dv-server--stopped { opacity: 0.4; }
+.dv-server--stopped { opacity: 0.5; }
 
 .dv-server--idle { opacity: 0.7; }
 .dv-server--idle .dv-server-led { fill: var(--dv-idle); }
@@ -695,9 +705,11 @@
     stroke-width: 1;
     transition: fill var(--dv-transition);
 }
-.dv-col--expand, .dv-col--contract, .dv-col--done { fill: var(--dv-v2); }
-.dv-col--break, .dv-col--fail { fill: var(--dv-bad); }
+.dv-col--v2 { fill: var(--dv-v2); }
+.dv-col--bad { fill: var(--dv-bad); }
 .dv-col--run { fill: var(--dv-warn); }
+.dv-col--gone { fill: none; stroke: var(--dv-bad); stroke-dasharray: 3 2; }
+.dv-col-split { stroke: var(--dv-text-light); stroke-width: 1; stroke-dasharray: 2 3; }
 .dv-col--new {
     fill: var(--dv-good);
     transform-box: fill-box;
@@ -723,20 +735,22 @@
 .dv-q-msg--drain { animation: dv-blink 0.6s step-start infinite; }
 
 /* ----- Mini-diagram: search indices ----- */
-.dv-idx {
+.dv-idx-bg {
     fill: var(--dv-card-bg);
     stroke: var(--dv-border);
     stroke-width: 1.4;
 }
-.dv-idx--active { stroke: var(--dv-io-reindex); fill: rgba(6, 182, 212, 0.12); }
+.dv-idx--active .dv-idx-bg { stroke: var(--dv-io-reindex); fill: rgba(6, 182, 212, 0.12); }
+.dv-idx--none { opacity: 0.35; }
+.dv-idx--none .dv-idx-bg { stroke: var(--dv-text-light); stroke-dasharray: 3 3; }
 .dv-idx-t { font-size: 9px; font-weight: 700; text-anchor: middle; fill: var(--dv-text-light); }
 .dv-idx-alias { font-size: 9px; font-weight: 600; fill: var(--dv-io-reindex); }
 .dv-bar-track { fill: var(--dv-card-bg); stroke: var(--dv-border); stroke-width: 1; }
-.dv-bar-fill { fill: var(--dv-io-reindex); transition: width 0.4s ease; }
+.dv-bar-fill { fill: var(--dv-io-reindex); }
 
 /* ----- Particles ----- */
 .dv-particle { opacity: 0.95; }
-.dv-particle--v1 { fill: var(--dv-v1); }
+.dv-particle--v1 { fill: var(--dv-v1-text); }
 .dv-particle--v2 { fill: var(--dv-v2); }
 .dv-particle--mirror { fill: none; stroke: var(--dv-io-reindex); stroke-width: 1.6; }
 .dv-particle--fail { fill: var(--dv-bad); }
@@ -786,6 +800,7 @@
 .dv-sw-healthy { border-color: var(--dv-healthy); background: rgba(16, 185, 129, 0.2); }
 .dv-sw-starting { border-color: var(--dv-starting); background: rgba(245, 158, 11, 0.2); }
 .dv-sw-unhealthy { border-color: var(--dv-unhealthy); background: rgba(239, 68, 68, 0.2); }
+.dv-sw-stopped { border-color: var(--dv-idle); border-style: dashed; }
 .dv-sw-draining { border-color: var(--dv-draining); background: rgba(107, 114, 128, 0.2); }
 .dv-sw-v1 { background: var(--dv-v1); border-color: var(--dv-v1); }
 .dv-sw-v2 { background: var(--dv-v2); border-color: var(--dv-v2); }
@@ -936,7 +951,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .dv-stage--active .dv-stage-c,
+    .dv-stage.is-active .dv-stage-c,
     .dv-server--starting .dv-server-led,
     .dv-server--unhealthy .dv-server-bg,
     .dv-q-msg--drain,

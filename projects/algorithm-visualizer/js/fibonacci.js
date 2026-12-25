@@ -1,6 +1,6 @@
-/* ===== Fibonacci (Dynamic Programming) Algorithm ===== */
+/* ===== Fibonacci (Dynamic Programming) ===== */
 
-AV['fibonacci'] = {};
+AV['fibonacci'] = { name: 'Fibonacci' };
 
 AV['fibonacci'].modes = [
     { id: 'bottom-up', label: 'Bottom-Up', desc: 'Iterative tabulation: builds the DP table from F(0) to F(n), filling each cell using previously computed values. O(n) time and space.' },
@@ -9,12 +9,12 @@ AV['fibonacci'].modes = [
 ];
 
 AV['fibonacci'].depRules = [
-    { name: 'Time (Bottom-Up)', role: 'O(n) \u2014 linear tabulation', type: 'good' },
-    { name: 'Time (Top-Down)', role: 'O(n) \u2014 with memoization', type: 'good' },
-    { name: 'Time (Naive)', role: 'O(2\u207F) \u2014 exponential', type: 'bad' },
-    { name: 'Space (Bottom-Up)', role: 'O(n) \u2014 DP table', type: 'info' },
-    { name: 'Space (Top-Down)', role: 'O(n) \u2014 memo + call stack', type: 'info' },
-    { name: 'Space (Naive)', role: 'O(n) \u2014 call stack depth', type: 'info' }
+    { name: 'Time (Bottom-Up)', role: 'O(n) — linear tabulation', type: 'good' },
+    { name: 'Time (Top-Down)', role: 'O(n) — with memoization', type: 'good' },
+    { name: 'Time (Naive)', role: 'O(2ⁿ), more precisely Θ(1.618ⁿ) — exponential', type: 'bad' },
+    { name: 'Space (Bottom-Up)', role: 'O(n) — DP table', type: 'info' },
+    { name: 'Space (Top-Down)', role: 'O(n) — memo + call stack', type: 'info' },
+    { name: 'Space (Naive)', role: 'O(n) — call stack depth', type: 'info' }
 ];
 
 AV['fibonacci'].details = {
@@ -23,7 +23,7 @@ AV['fibonacci'].details = {
             'Define base cases: F(0) = 0, F(1) = 1',
             'Fill DP table iteratively from index 2 to n',
             'Each cell dp[i] = dp[i-1] + dp[i-2]',
-            'Read previously computed values \u2014 no recomputation',
+            'Read previously computed values — no recomputation',
             'Final answer is dp[n]'
         ],
         concepts: [
@@ -34,9 +34,9 @@ AV['fibonacci'].details = {
         ],
         tradeoffs: {
             pros: [
-                'O(n) time \u2014 each subproblem solved exactly once',
-                'No recursion overhead \u2014 simple loop',
-                'Predictable memory usage \u2014 fixed-size table',
+                'O(n) time — each subproblem solved exactly once',
+                'No recursion overhead — simple loop',
+                'Predictable memory usage — fixed-size table',
                 'Easy to understand and implement',
                 'Can be further optimized to O(1) space'
             ],
@@ -44,7 +44,7 @@ AV['fibonacci'].details = {
                 'Computes all subproblems even if not all are needed',
                 'O(n) space for the full table',
                 'Less intuitive than the recursive definition',
-                'Not easily generalizable to all DP problems'
+                'The order in which the table is filled has to be found by hand'
             ],
             whenToUse: 'Use bottom-up when you need all subproblem values, want predictable performance, or need to avoid stack overflow for large n. Preferred for production code.'
         }
@@ -53,9 +53,9 @@ AV['fibonacci'].details = {
         principles: [
             'Start from F(n) and recurse into F(n-1) and F(n-2)',
             'Before computing, check if result is already in memo cache',
-            'If cached (memo hit), return immediately \u2014 no recomputation',
+            'If cached (memo hit), return immediately — no recomputation',
             'If not cached, compute recursively and store the result',
-            'Memoization converts O(2\u207F) to O(n)'
+            'Memoization converts O(2^n) to O(n)'
         ],
         concepts: [
             { term: 'Memoization', definition: 'Top-down DP technique: cache results of expensive function calls and return the cached result when the same inputs occur again.' },
@@ -72,8 +72,8 @@ AV['fibonacci'].details = {
                 'Good for problems with large sparse state spaces'
             ],
             cons: [
-                'Recursion overhead \u2014 function call cost per subproblem',
-                'O(n) call stack depth \u2014 risk of stack overflow for large n',
+                'Recursion overhead — function call cost per subproblem',
+                'O(n) call stack depth — risk of stack overflow for large n',
                 'Cache management adds constant overhead',
                 'Harder to optimize space compared to bottom-up'
             ],
@@ -85,598 +85,277 @@ AV['fibonacci'].details = {
             'Directly implement the recurrence: F(n) = F(n-1) + F(n-2)',
             'Base cases: F(0) = 0, F(1) = 1',
             'Each call spawns two recursive calls',
-            'No caching \u2014 identical subproblems are recomputed many times',
+            'No caching — identical subproblems are recomputed many times',
             'The recursion tree grows exponentially'
         ],
         concepts: [
-            { term: 'Exponential Blowup', definition: 'Without memoization, the number of calls grows as O(2\u207F). F(6) alone requires 25 function calls, most of which are redundant.' },
+            { term: 'Exponential Blowup', definition: 'Without memoization, the number of calls grows about 1.6 times with every n; O(2^n) is the upper bound. F(6) alone takes 25 calls, and 18 of them are duplicates.' },
             { term: 'Redundant Computation', definition: 'F(3) is computed 3 times for F(6), F(2) is computed 5 times. Each duplicate call spawns its own subtree of duplicates.' },
             { term: 'Recursion Tree', definition: 'A tree where each node represents a function call. The left child is F(n-1), the right is F(n-2). Duplicate nodes show the waste.' },
             { term: 'Motivation for DP', definition: 'The naive approach demonstrates exactly why dynamic programming exists: to eliminate redundant computation through caching (memoization) or tabulation.' }
         ],
         tradeoffs: {
             pros: [
-                'Simplest implementation \u2014 directly matches math definition',
+                'Simplest implementation — directly matches math definition',
                 'Good for understanding the problem before optimization',
                 'No extra memory for caching'
             ],
             cons: [
-                'O(2\u207F) time \u2014 completely impractical for n > 30',
+                'Exponential time — F(50) already takes about 40 billion calls',
                 'Massive redundant computation',
                 'O(n) call stack depth',
                 'Demonstrates the anti-pattern that DP solves'
             ],
-            whenToUse: 'Use only for educational purposes to demonstrate why dynamic programming is needed. Never use in production. Switch to bottom-up or top-down for any practical computation.'
+            whenToUse: 'Use only for educational purposes to demonstrate why dynamic programming is needed. Never use in production.'
         }
     }
 };
 
-/* ===== Helper Functions ===== */
+(function() {
+    'use strict';
 
-AV['fibonacci']._fib = function(n) {
-    if (n <= 1) return n;
-    var a = 0, b = 1;
-    for (var i = 2; i <= n; i++) { var t = a + b; a = b; b = t; }
-    return b;
-};
+    /* ===== Input ===== */
 
-AV['fibonacci']._injectNBanner = function(n, min, max) {
-    var old = document.querySelector('.av-target-banner');
-    if (old) old.remove();
-
-    var vizArea = document.getElementById('viz-area');
-    if (!vizArea) vizArea = document.getElementById('av-canvas');
-    if (!vizArea) return;
-
-    var banner = document.createElement('div');
-    banner.className = 'av-target-banner';
-
-    var label = document.createElement('span');
-    label.textContent = I18N.t('av.dp_n_label', null, 'N =');
-    banner.appendChild(label);
-
-    var input = document.createElement('input');
-    input.className = 'av-target-input';
-    input.type = 'number';
-    input.min = String(min);
-    input.max = String(max);
-    input.value = String(n);
-    banner.appendChild(input);
-
-    input.addEventListener('change', function() {
-        var val = parseInt(input.value, 10);
-        if (isNaN(val) || val < min) val = min;
-        if (val > max) val = max;
-        input.value = val;
-        AV.state._fibN = val;
-        var mode = AV.state.mode;
-        if (AV['fibonacci'][mode]) AV['fibonacci'][mode].init();
-    });
-    input.addEventListener('keydown', function(e) {
-        if (e.key === 'Enter') {
-            e.preventDefault();
-            input.dispatchEvent(new Event('change'));
-        }
-    });
-
-    vizArea.appendChild(banner);
-};
-
-/* ===== Tree Layout for Recursion Trees ===== */
-
-AV['fibonacci']._buildMemoTree = function(n) {
-    var nodes = [];
-    var edges = [];
-    var nodeMap = {};
-    var computed = {};
-
-    function buildNode(val, parentId) {
-        var nodeId = 'F' + val;
-        var isMemoHit = computed[val] !== undefined;
-
-        if (!nodeMap[nodeId]) {
-            nodeMap[nodeId] = true;
-            nodes.push({ id: nodeId, label: 'F(' + val + ')' });
-        }
-
-        if (parentId) {
-            edges.push([parentId, nodeId]);
-        }
-
-        if (isMemoHit) return;
-
-        computed[val] = true;
-
-        if (val >= 2) {
-            buildNode(val - 1, nodeId);
-            buildNode(val - 2, nodeId);
-        }
+    /* A field with N above the picture; input(n) makes the data. Reset keeps the N that was typed.
+       The pictures of the recursion grow fast, so every mode has a limit of its own */
+    function withN(start, max, input, mode) {
+        var field = { name: 'n', key: 'av.dp_n_label', text: 'N =', type: 'number', min: 2, max: max };
+        mode.view.unshift(AV.parts.input([field], function(values) { return input(values.n); }));
+        mode.data = function(old) { return input(old ? old.n : start); };
+        return mode;
     }
 
-    buildNode(n, null);
-    AV['fibonacci']._layoutMemoDAG(nodes, edges, n);
-    return { nodes: nodes, edges: edges };
-};
+    /* ===== Bottom-Up: a table filled from left to right ===== */
+    AV.defineSteps({
+        DP_BASE: {
+            label: 'BASE', stat: 'cells_filled',
+            say: ['av.log.dp_base', 'Base case: F({index}) = {value} — defined, no computation needed'],
+            apply: function(frame, step) {
+                frame.arr[step.index] = step.value;
+                frame.state[step.index] = 'base';
+            }
+        },
 
-AV['fibonacci']._buildNaiveTree = function(n) {
-    var nodes = [];
-    var edges = [];
-    var counter = {};
+        DP_READ: {
+            label: 'READ', pace: 0.7,
+            say: ['av.log.dp_read', 'To compute F({index}): read F({i1})={v1}, F({i2})={v2}'],
+            apply: function(frame, step) {
+                frame.stats.reads += 2;
+                frame.now.state = AV.mark([step.i1, step.i2], 'reading');
+                frame.now.state[step.index] = 'computing';
+            }
+        },
 
-    function buildNode(val, parentId) {
-        var count = counter[val] || 0;
-        counter[val] = count + 1;
-        var nodeId = 'F' + val + '_' + count;
+        DP_FILL: {
+            label: 'FILL', stat: 'cells_filled',
+            say: ['av.log.dp_fill', 'F({index}) = F({i1})+F({i2}) = {v1}+{v2} = {value}'],
+            apply: function(frame, step) {
+                frame.arr[step.index] = step.value;
+                frame.state[step.index] = 'filled';
+                frame.now.state = AV.mark([step.index], 'computing');
+            }
+        },
 
-        nodes.push({ id: nodeId, label: 'F(' + val + ')', fibVal: val, dupIndex: count });
-
-        if (parentId) {
-            edges.push([parentId, nodeId]);
-        }
-
-        if (val >= 2) {
-            buildNode(val - 1, nodeId);
-            buildNode(val - 2, nodeId);
-        }
-    }
-
-    buildNode(n, null);
-    AV['fibonacci']._layoutTree(nodes, edges);
-    return { nodes: nodes, edges: edges };
-};
-
-AV['fibonacci']._layoutTree = function(nodes, edges) {
-    if (nodes.length === 0) return;
-
-    var children = {};
-    var rootId = nodes[0].id;
-
-    edges.forEach(function(e) {
-        if (!children[e[0]]) children[e[0]] = [];
-        children[e[0]].push(e[1]);
-    });
-
-    /* Compute subtree widths for proper spacing */
-    var widths = {};
-    function computeWidth(id) {
-        var ch = children[id] || [];
-        if (ch.length === 0) { widths[id] = 1; return 1; }
-        var total = 0;
-        ch.forEach(function(c) { total += computeWidth(c); });
-        widths[id] = total;
-        return total;
-    }
-    computeWidth(rootId);
-
-    /* Dynamic yStep based on tree depth */
-    var maxDepth = 0;
-    function findDepth(id, d) {
-        if (d > maxDepth) maxDepth = d;
-        (children[id] || []).forEach(function(c) { findDepth(c, d + 1); });
-    }
-    findDepth(rootId, 0);
-
-    var canvasWidth = 900;
-    var xPadding = 30;
-    var usableWidth = canvasWidth - 2 * xPadding;
-    var availableHeight = 400;
-    var startY = 35;
-    var yStep = maxDepth > 0 ? Math.min(70, availableHeight / maxDepth) : 70;
-
-    var positions = {};
-    function layoutNode(id, xStart, xEnd, depth) {
-        var x = (xStart + xEnd) / 2;
-        var y = startY + depth * yStep;
-        positions[id] = { x: x, y: y };
-
-        var ch = children[id] || [];
-        if (ch.length === 0) return;
-
-        var localTotal = 0;
-        ch.forEach(function(c) { localTotal += widths[c]; });
-
-        var currentX = xStart;
-        ch.forEach(function(c) {
-            var w = widths[c];
-            var childEnd = currentX + (w / localTotal) * (xEnd - xStart);
-            layoutNode(c, currentX, childEnd, depth + 1);
-            currentX = childEnd;
-        });
-    }
-
-    layoutNode(rootId, xPadding, xPadding + usableWidth, 0);
-
-    nodes.forEach(function(n) {
-        var pos = positions[n.id];
-        if (pos) {
-            n.x = pos.x;
-            n.y = pos.y;
-        }
-    });
-};
-
-/* ===== DAG Layout for Memoized Tree ===== */
-
-AV['fibonacci']._layoutMemoDAG = function(nodes, edges, n) {
-    if (nodes.length === 0) return;
-
-    /* Build primary tree: F(k)->F(k-1) always primary, F(k)->F(k-2) primary only if unclaimed */
-    var primaryParent = {};
-    var primaryChildren = {};
-
-    for (var k = n; k >= 2; k--) {
-        var parentId = 'F' + k;
-        var leftChild = 'F' + (k - 1);
-        var rightChild = 'F' + (k - 2);
-
-        if (!primaryChildren[parentId]) primaryChildren[parentId] = [];
-
-        if (!primaryParent[leftChild]) {
-            primaryParent[leftChild] = parentId;
-            primaryChildren[parentId].push(leftChild);
-        }
-
-        if (!primaryParent[rightChild]) {
-            primaryParent[rightChild] = parentId;
-            primaryChildren[parentId].push(rightChild);
-        }
-    }
-
-    /* Compute subtree widths on primary tree only */
-    var rootId = 'F' + n;
-    var widths = {};
-    function computeWidth(id) {
-        var ch = primaryChildren[id] || [];
-        if (ch.length === 0) { widths[id] = 1; return 1; }
-        var total = 0;
-        ch.forEach(function(c) { total += computeWidth(c); });
-        widths[id] = total;
-        return total;
-    }
-    computeWidth(rootId);
-
-    /* Dynamic yStep based on tree depth */
-    var maxDepth = 0;
-    function findDepth(id, d) {
-        if (d > maxDepth) maxDepth = d;
-        (primaryChildren[id] || []).forEach(function(c) { findDepth(c, d + 1); });
-    }
-    findDepth(rootId, 0);
-
-    var canvasWidth = 900;
-    var xPadding = 60;
-    var usableWidth = canvasWidth - 2 * xPadding;
-    var availableHeight = 400;
-    var startY = 40;
-    var yStep = maxDepth > 0 ? Math.min(70, availableHeight / maxDepth) : 70;
-
-    /* Position nodes using primary tree */
-    var positions = {};
-    function layoutNode(id, xStart, xEnd, depth) {
-        var x = (xStart + xEnd) / 2;
-        var y = startY + depth * yStep;
-        positions[id] = { x: x, y: y };
-
-        var ch = primaryChildren[id] || [];
-        if (ch.length === 0) return;
-        var localTotal = 0;
-        ch.forEach(function(c) { localTotal += widths[c]; });
-
-        var currentX = xStart;
-        ch.forEach(function(c) {
-            var w = widths[c];
-            var childEnd = currentX + (w / localTotal) * (xEnd - xStart);
-            layoutNode(c, currentX, childEnd, depth + 1);
-            currentX = childEnd;
-        });
-    }
-    layoutNode(rootId, xPadding, xPadding + usableWidth, 0);
-
-    /* Enforce minimum horizontal spacing between nodes at the same depth */
-    var byDepth = {};
-    Object.keys(positions).forEach(function(id) {
-        var d = Math.round((positions[id].y - startY) / yStep);
-        if (!byDepth[d]) byDepth[d] = [];
-        byDepth[d].push(id);
-    });
-    var minSpacing = 65;
-    Object.keys(byDepth).forEach(function(d) {
-        var row = byDepth[d].sort(function(a, b) { return positions[a].x - positions[b].x; });
-        for (var i = 1; i < row.length; i++) {
-            var gap = positions[row[i]].x - positions[row[i - 1]].x;
-            if (gap < minSpacing) {
-                var shift = (minSpacing - gap) / 2;
-                positions[row[i - 1]].x -= shift;
-                positions[row[i]].x += shift;
+        DP_RESULT: {
+            label: 'RESULT',
+            say: ['av.log.dp_result', 'Answer: F({n}) = {value} — all subproblems solved bottom-up'],
+            apply: function(frame, step) {
+                frame.state[step.n] = 'result';
             }
         }
     });
 
-    /* Apply positions to nodes */
-    nodes.forEach(function(nd) {
-        var pos = positions[nd.id];
-        if (pos) { nd.x = pos.x; nd.y = pos.y; }
+    function tableFor(n) {
+        var table = [0, 1];
+        for (var i = 2; i <= n; i++) table[i] = table[i - 1] + table[i - 2];
+        return table;
+    }
+
+    AV['fibonacci']['bottom-up'] = withN(10, 15, function(n) { return { n: n }; }, {
+        view: [AV.parts.bars],
+        stats: ['cells_filled', 'reads'],
+        legend: [
+            { swatch: 'unfilled', key: 'dp_unfilled', text: 'Unfilled' },
+            { swatch: 'base', key: 'dp_base_case', text: 'Base Case' },
+            { swatch: 'reading', key: 'reading', text: 'Reading' },
+            { swatch: 'computing', key: 'dp_computing', text: 'Computing' },
+            { swatch: 'filled', key: 'dp_filled', text: 'Filled' },
+            { swatch: 'result', key: 'dp_result', text: 'Result' }
+        ],
+
+        /* Nothing is known yet, but the columns are in the scale of the answer from the start */
+        frame: function(data) {
+            return {
+                arr: AV.range(0, data.n).map(function() { return null; }),
+                state: AV.mark(AV.range(0, data.n), 'unfilled'),
+                top: tableFor(data.n)[data.n]
+            };
+        },
+
+        steps: function(data) {
+            var table = tableFor(data.n);
+            var steps = [
+                { type: 'DP_BASE', index: 0, value: table[0] },
+                { type: 'DP_BASE', index: 1, value: table[1] }
+            ];
+            AV.range(2, data.n).forEach(function(i) {
+                var sum = { index: i, i1: i - 1, v1: table[i - 1], i2: i - 2, v2: table[i - 2], value: table[i] };
+                steps.push(Object.assign({ type: 'DP_READ' }, sum), Object.assign({ type: 'DP_FILL' }, sum));
+            });
+            steps.push({ type: 'DP_RESULT', n: data.n, value: table[data.n] }, { type: 'DONE' });
+            return steps;
+        }
     });
 
-    /* Tag cross-edges (non-primary) for visual distinction */
-    edges.forEach(function(e) {
-        var fromId = e[0], toId = e[1];
-        if (primaryParent[toId] !== fromId) {
-            e[2] = { cross: true };
+    /* ===== Recursion: a node is a call ===== */
+
+    /* The way from the caller to the call */
+    function follow(frame, step) {
+        if (!step.from) return;
+        var key = AV.edgeKey(step.from, step.node);
+        frame.edges[key] = 'traversed';
+        frame.now.edges = AV.mark([key], 'active');
+    }
+
+    /* node and from are the nodes of the call and of its caller, n and parent are their names, 'F(4)' and 'F(5)';
+       duplicate: the same number was computed before */
+    AV.defineSteps({
+        DP_CALL: {
+            label: 'CALL', stat: 'calls', pace: 0.7,
+            say: function(step) {
+                if (!step.from) return ['av.log.dp_call_root', 'Compute {n}: begin top-down recursion (depth 0)'];
+                return step.duplicate
+                    ? ['av.log.dp_call_again', '{parent} needs {n} again: nothing is stored, compute it once more (depth {depth})']
+                    : ['av.log.dp_call_from', '{parent} needs {n}: recurse deeper (depth {depth})'];
+            },
+            apply: function(frame, step) {
+                if (step.duplicate) frame.stats.duplicate_calls++;
+                frame.nodes[step.node] = 'computing';
+                follow(frame, step);
+            }
+        },
+
+        DP_MEMO_HIT: {
+            label: 'MEMO', stat: 'calls', pace: 0.8,
+            say: ['av.log.dp_memo_hit_from', '{parent} needs {n}: found {value} in cache — O(1)'],
+            apply: function(frame, step) {
+                frame.stats.cache_hits++;
+                frame.nodes[step.node] = 'cached';
+                follow(frame, step);
+            }
+        },
+
+        DP_RETURN: {
+            label: 'RETURN', pace: 0.4,
+            apply: function(frame, step) {
+                frame.nodes[step.node] = step.duplicate ? 'duplicate' : 'visited';
+                frame.values[step.node] = step.value;
+            }
         }
     });
-};
 
-/* ===== Generate Steps for Memoized Recursion ===== */
-
-AV['fibonacci']._memoSteps = function(n) {
-    var steps = [];
-    var memo = {};
-
-    function fib(val, parentNode, depth) {
-        var nodeId = 'F' + val;
-        var parentLabel = parentNode ? 'F(' + parentNode.replace(/^F/, '') + ')' : null;
-
-        if (memo[val] !== undefined) {
-            steps.push({ type: 'DP_MEMO_HIT', node: nodeId, label: 'F(' + val + ')', value: memo[val], parentNode: parentNode, depth: depth, parentLabel: parentLabel });
-            return memo[val];
-        }
-
-        steps.push({ type: 'DP_CALL', node: nodeId, label: 'F(' + val + ')', parentNode: parentNode, depth: depth, parentLabel: parentLabel });
-
-        if (val <= 1) {
-            memo[val] = val;
-            steps.push({ type: 'DP_RETURN', node: nodeId, label: 'F(' + val + ')', value: val, depth: depth, isBase: true });
-            return val;
-        }
-
-        var left = fib(val - 1, nodeId, depth + 1);
-        var right = fib(val - 2, nodeId, depth + 1);
-        memo[val] = left + right;
-        steps.push({ type: 'DP_RETURN', node: nodeId, label: 'F(' + val + ')', value: memo[val], depth: depth, formula: 'F(' + (val - 1) + ') + F(' + (val - 2) + ') = ' + left + ' + ' + right });
-        return memo[val];
-    }
-
-    fib(n, null, 0);
-    steps.push({ type: 'DONE' });
-    return steps;
-};
-
-/* ===== Generate Steps for Naive Recursion ===== */
-
-AV['fibonacci']._naiveSteps = function(n) {
-    var steps = [];
-    var counter = {};
-
-    function fib(val, parentNode, depth) {
-        var count = counter[val] || 0;
-        counter[val] = count + 1;
-        var nodeId = 'F' + val + '_' + count;
-        var parentLabel = null;
-        if (parentNode) {
-            var pMatch = parentNode.match(/^F(\d+)/);
-            if (pMatch) parentLabel = 'F(' + pMatch[1] + ')';
-        }
-
-        steps.push({ type: 'DP_CALL', node: nodeId, label: 'F(' + val + ')', parentNode: parentNode, depth: depth, parentLabel: parentLabel });
-
-        if (val <= 1) {
-            steps.push({ type: 'DP_RETURN', node: nodeId, label: 'F(' + val + ')', value: val, depth: depth, isBase: true });
-            return val;
-        }
-
-        var left = fib(val - 1, nodeId, depth + 1);
-        var right = fib(val - 2, nodeId, depth + 1);
-        var result = left + right;
-        steps.push({ type: 'DP_RETURN', node: nodeId, label: 'F(' + val + ')', value: result, depth: depth, formula: 'F(' + (val - 1) + ') + F(' + (val - 2) + ') = ' + left + ' + ' + right });
-        return result;
-    }
-
-    fib(n, null, 0);
-    steps.push({ type: 'DONE' });
-    return steps;
-};
-
-/* ===== Legend Configuration ===== */
-
-AV['fibonacci']._setBottomUpLegend = function() {
-    AV['fibonacci'].legendItems = [
-        { swatch: 'av-legend-bar-default', i18nKey: 'av.legend.dp_unfilled' },
-        { swatch: 'av-legend-bar-base', i18nKey: 'av.legend.dp_base_case' },
-        { swatch: 'av-legend-bar-reading', i18nKey: 'av.legend.dp_reading' },
-        { swatch: 'av-legend-bar-computing', i18nKey: 'av.legend.dp_computing' },
-        { swatch: 'av-legend-bar-filled', i18nKey: 'av.legend.dp_filled' },
-        { swatch: 'av-legend-bar-result', i18nKey: 'av.legend.dp_result' }
-    ];
-};
-
-AV['fibonacci']._setTreeLegend = function(isNaive) {
-    var items = [
-        { swatch: 'av-legend-node-pending', i18nKey: 'av.legend.dp_pending' },
-        { swatch: 'av-legend-node-computing', i18nKey: 'av.legend.dp_computing_node' },
-        { swatch: 'av-legend-node-visited', i18nKey: 'av.legend.dp_computed' }
-    ];
-    if (!isNaive) {
-        items.push({ swatch: 'av-legend-node-cached', i18nKey: 'av.legend.dp_cached' });
-    }
-    items.push({ swatch: 'av-legend-edge-active', i18nKey: 'av.legend.edge_exploring' });
-    AV['fibonacci'].legendItems = items;
-};
-
-/* ===== Mode: Bottom-Up ===== */
-
-AV['fibonacci']['bottom-up'] = {
-    init: function() {
-        var n = AV.state._fibN || 10;
-        AV.state._fibN = n;
-        AV.state._isDPAlgorithm = true;
-        AV.state._isTreeAlgorithm = false;
-        delete AV.state._graphData;
-        delete AV.state._searchTarget;
-        delete AV.state._dpNodeLabels;
-
-        AV['fibonacci']._setBottomUpLegend();
-
-        var dpTable = new Array(n + 1).fill(0);
-        AV.state._initialArray = dpTable.slice();
-        AV.state._dpMaxVal = AV['fibonacci']._fib(n) || 1;
-        AV.renderArray(dpTable);
-        AV['fibonacci']._injectNBanner(n, 2, 15);
-        AV._setDpStatLabels();
-    },
-
-    steps: function() {
-        var n = AV.state._fibN || 10;
+    /* With a memo every F(k) has one node, without it every call has a node of its own (callTree numbers them alike) */
+    function recursion(n, hasMemo) {
+        var known = {};
+        var calls = 0;
         var steps = [];
 
-        steps.push({ type: 'DP_BASE', index: 0, value: 0 });
-        steps.push({ type: 'DP_BASE', index: 1, value: 1 });
+        function fib(k, depth, caller) {
+            var call = { node: 'F' + k, n: 'F(' + k + ')', depth: depth, duplicate: k in known };
+            if (!hasMemo) call.node = 'call' + calls++;
+            if (caller) Object.assign(call, { from: caller.node, parent: caller.n });
 
-        for (var i = 2; i <= n; i++) {
-            var v1 = AV['fibonacci']._fib(i - 1);
-            var v2 = AV['fibonacci']._fib(i - 2);
-            steps.push({ type: 'DP_READ', indices: [i - 1, i - 2], values: [v1, v2], computing: i });
-            steps.push({ type: 'DP_FILL', index: i, value: v1 + v2, formula: 'dp[' + (i - 1) + '] + dp[' + (i - 2) + ']', i1: i - 1, v1: v1, i2: i - 2, v2: v2 });
+            if (hasMemo && call.duplicate) {
+                steps.push(Object.assign({ type: 'DP_MEMO_HIT', value: known[k] }, call));
+                return known[k];
+            }
+
+            steps.push(Object.assign({ type: 'DP_CALL' }, call));
+            var result = { value: k };
+            if (k > 1) {
+                var a = fib(k - 1, depth + 1, call);
+                var b = fib(k - 2, depth + 1, call);
+                result = { value: a + b, formula: 'F(' + (k - 1) + ') + F(' + (k - 2) + ') = ' + a + ' + ' + b };
+            }
+            steps.push(Object.assign({ type: 'DP_RETURN' }, call, result));
+            known[k] = result.value;
+            return result.value;
         }
 
-        steps.push({ type: 'DP_RESULT', index: n, value: AV['fibonacci']._fib(n) });
-        steps.push({ type: 'DONE' });
-        return steps;
-    },
-
-    stepOptions: function() {
-        return { requestLabel: I18N.t('fibonacci.stepLabel', null, 'Fibonacci \u2014 Bottom-Up') };
-    },
-
-    run: function() {
-        AV['fibonacci']['bottom-up'].init();
-        AV.animateFlow(
-            AV['fibonacci']['bottom-up'].steps(),
-            AV['fibonacci']['bottom-up'].stepOptions()
-        );
+        fib(n, 0, null);
+        return steps.concat({ type: 'DONE' });
     }
-};
 
-/* ===== Mode: Top-Down (Memoization) ===== */
+    /* The nodes stand in two columns, F(k) and F(k - 2) in the same one.
+       A dashed edge leads to a number that is already in the memo */
+    function memoGraph(n) {
+        var nodes = AV.range(0, n).map(function(row) {
+            var name = 'F(' + (n - row) + ')';
+            return { id: 'F' + (n - row), text: name, x: row % 2 ? 300 : 0, y: Math.min(85, 370 / n) * row };
+        });
+        var edges = [];
+        AV.range(2, n).forEach(function(k) {
+            edges.push({ from: 'F' + k, to: 'F' + (k - 1) }, { from: 'F' + k, to: 'F' + (k - 2), dashed: k > 2 });
+        });
+        return { n: n, nodes: nodes, edges: edges };
+    }
 
-AV['fibonacci']['top-down'] = {
-    init: function() {
-        var n = AV.state._fibN || 7;
-        if (n > 8) n = 8;
-        AV.state._fibN = n;
-        AV.state._isDPAlgorithm = true;
-        AV.state._isTreeAlgorithm = false;
-        delete AV.state._searchTarget;
+    /* A base case takes a column of its own, any other call stands over the middle of the two it makes */
+    function callTree(n) {
+        var nodes = [], edges = [];
+        var columns = 0;
 
-        AV['fibonacci']._setTreeLegend(false);
+        function call(k, depth, caller) {
+            var node = { id: 'call' + nodes.length, text: 'F(' + k + ')', y: 70 * depth };
+            nodes.push(node);
+            if (caller) edges.push({ from: caller.id, to: node.id });
+            node.x = k < 2 ? 65 * columns++ : (call(k - 1, depth + 1, node) + call(k - 2, depth + 1, node)) / 2;
+            return node.x;
+        }
 
-        var treeData = AV['fibonacci']._buildMemoTree(n);
-        AV.renderGraph(treeData.nodes, treeData.edges);
+        call(n, 0, null);
+        return { n: n, nodes: nodes, edges: edges };
+    }
 
-        /* Mark cross-edges (memo-hit connections) with data attribute for dashed styling */
-        treeData.edges.forEach(function(e) {
-            if (e[2] && e[2].cross) {
-                var edgeEl = document.querySelector('.av-edge[data-from="' + e[0] + '"][data-to="' + e[1] + '"]');
-                if (edgeEl) edgeEl.setAttribute('data-cross', 'true');
+    AV['fibonacci']['top-down'] = withN(7, 8, memoGraph, {
+        view: [AV.parts.graph],
+        stats: ['calls', 'cache_hits'],
+        legend: [
+            { swatch: 'node-pending', key: 'pending', text: 'Pending' },
+            { swatch: 'node-computing', key: 'dp_computing', text: 'Computing' },
+            { swatch: 'node-visited', key: 'dp_computed', text: 'Computed' },
+            { swatch: 'node-cached', key: 'dp_cached', text: 'Cached (Memo Hit)' },
+            { swatch: 'edge-active', key: 'edge_exploring', text: 'Edge Exploring' }
+        ],
+        say: {
+            DP_RETURN: function(step) {
+                return step.formula
+                    ? ['av.log.dp_return_formula', 'Return {n} = {formula} = {value}, store in memo']
+                    : ['av.log.dp_return_base', 'Return {n}={value} (base case), store in memo'];
             }
-        });
+        },
+        frame: function(data) { return AV.graphFrame(data, 'pending', 'pending'); },
+        steps: function(data) { return recursion(data.n, true); }
+    });
 
-        /* Store original labels for snapshot reset */
-        var labels = {};
-        treeData.nodes.forEach(function(nd) {
-            labels[nd.id] = nd.label;
-        });
-        AV.state._dpNodeLabels = labels;
-
-        /* Set node text to label */
-        treeData.nodes.forEach(function(nd) {
-            var textEl = document.querySelector('.av-node[data-node="' + nd.id + '"] text');
-            if (textEl) textEl.textContent = nd.label;
-            AV.setNodeState(nd.id, 'pending');
-        });
-        document.querySelectorAll('.av-edge').forEach(function(e) {
-            e.setAttribute('class', 'av-edge av-edge-pending');
-        });
-
-        var panel = document.querySelector('.av-queue-panel');
-        if (panel) panel.remove();
-
-        AV['fibonacci']._injectNBanner(n, 2, 8);
-        AV._setDpStatLabels();
-    },
-
-    steps: function() {
-        var n = AV.state._fibN || 7;
-        return AV['fibonacci']._memoSteps(n);
-    },
-
-    stepOptions: function() {
-        return { requestLabel: I18N.t('fibonacci.stepLabel_topdown', null, 'Fibonacci \u2014 Top-Down') };
-    },
-
-    run: function() {
-        AV['fibonacci']['top-down'].init();
-        AV.animateFlow(
-            AV['fibonacci']['top-down'].steps(),
-            AV['fibonacci']['top-down'].stepOptions()
-        );
-    }
-};
-
-/* ===== Mode: Naive Recursive ===== */
-
-AV['fibonacci']['naive'] = {
-    init: function() {
-        var n = AV.state._fibN || 6;
-        if (n > 6) n = 6;
-        AV.state._fibN = n;
-        AV.state._isDPAlgorithm = true;
-        AV.state._isTreeAlgorithm = false;
-        delete AV.state._searchTarget;
-
-        AV['fibonacci']._setTreeLegend(true);
-
-        var treeData = AV['fibonacci']._buildNaiveTree(n);
-        AV.renderGraph(treeData.nodes, treeData.edges);
-
-        /* Store original labels for snapshot reset */
-        var labels = {};
-        treeData.nodes.forEach(function(nd) {
-            labels[nd.id] = nd.label;
-        });
-        AV.state._dpNodeLabels = labels;
-
-        /* Set node text to label */
-        treeData.nodes.forEach(function(nd) {
-            var textEl = document.querySelector('.av-node[data-node="' + nd.id + '"] text');
-            if (textEl) textEl.textContent = nd.label;
-            AV.setNodeState(nd.id, 'pending');
-        });
-        document.querySelectorAll('.av-edge').forEach(function(e) {
-            e.setAttribute('class', 'av-edge av-edge-pending');
-        });
-
-        var panel = document.querySelector('.av-queue-panel');
-        if (panel) panel.remove();
-
-        AV['fibonacci']._injectNBanner(n, 2, 6);
-        AV._setDpStatLabels();
-    },
-
-    steps: function() {
-        var n = AV.state._fibN || 6;
-        return AV['fibonacci']._naiveSteps(n);
-    },
-
-    stepOptions: function() {
-        return { requestLabel: I18N.t('fibonacci.stepLabel_naive', null, 'Fibonacci \u2014 Naive') };
-    },
-
-    run: function() {
-        AV['fibonacci']['naive'].init();
-        AV.animateFlow(
-            AV['fibonacci']['naive'].steps(),
-            AV['fibonacci']['naive'].stepOptions()
-        );
-    }
-};
+    AV['fibonacci']['naive'] = withN(6, 6, callTree, {
+        view: [AV.parts.graph],
+        stats: ['calls', 'duplicate_calls'],
+        legend: [
+            { swatch: 'node-pending', key: 'pending', text: 'Pending' },
+            { swatch: 'node-computing', key: 'dp_computing', text: 'Computing' },
+            { swatch: 'node-visited', key: 'dp_computed', text: 'Computed' },
+            { swatch: 'node-duplicate', key: 'dp_duplicate', text: 'Computed Again' },
+            { swatch: 'edge-active', key: 'edge_exploring', text: 'Edge Exploring' }
+        ],
+        say: {
+            DP_RETURN: function(step) {
+                return step.formula
+                    ? ['av.log.dp_naive_return', 'Return {n} = {formula} = {value}']
+                    : ['av.log.dp_naive_base', 'Return {n}={value} (base case)'];
+            }
+        },
+        frame: function(data) { return AV.graphFrame(data, 'pending', 'pending'); },
+        steps: function(data) { return recursion(data.n, false); }
+    });
+})();

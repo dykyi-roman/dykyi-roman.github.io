@@ -1,17 +1,17 @@
-/* ===== BFS (Breadth-First Search) Algorithm ===== */
+/* ===== BFS (Breadth-First Search) ===== */
 
-AV['bfs'] = {};
+AV['bfs'] = { name: 'BFS' };
 
 AV['bfs'].modes = [
     { id: 'standard', label: 'Standard', desc: 'Classic BFS: explores a graph level by level using a FIFO queue. Starting from node A, it visits all neighbors before moving to the next depth level, producing a wave-like traversal pattern.' }
 ];
 
 AV['bfs'].depRules = [
-    { name: 'Time', role: 'O(V + E) \u2014 visits every vertex and edge once', type: 'good' },
-    { name: 'Space', role: 'O(V) \u2014 queue + visited set', type: 'info' },
-    { name: 'Shortest Path', role: 'Yes \u2014 finds shortest path in unweighted graphs', type: 'good' },
-    { name: 'Complete', role: 'Yes \u2014 always finds a solution if one exists', type: 'good' },
-    { name: 'Weighted Graphs', role: 'No \u2014 does not handle edge weights (use Dijkstra)', type: 'bad' },
+    { name: 'Time', role: 'O(V + E) — every vertex is visited once, every edge is checked at most twice', type: 'good' },
+    { name: 'Space', role: 'O(V) — queue + visited set', type: 'info' },
+    { name: 'Shortest Path', role: 'Yes — finds shortest path in unweighted graphs', type: 'good' },
+    { name: 'Complete', role: 'Yes — always finds a solution if one exists', type: 'good' },
+    { name: 'Weighted Graphs', role: 'No — does not handle edge weights (use Dijkstra)', type: 'bad' },
     { name: 'Data Structure', role: 'FIFO Queue', type: 'info' }
 ];
 
@@ -33,184 +33,85 @@ AV['bfs'].details = {
         tradeoffs: {
             pros: [
                 'Finds the shortest path in unweighted graphs',
-                'Complete \u2014 guaranteed to find a solution if reachable',
+                'Complete — guaranteed to find a solution if reachable',
                 'Simple and intuitive level-by-level exploration',
                 'Optimal for finding nearest neighbors or closest nodes',
                 'Foundation for many advanced algorithms (Dijkstra, A*)'
             ],
             cons: [
-                'O(V) space for the queue \u2014 can be large for wide graphs',
-                'Not suitable for weighted graphs \u2014 use Dijkstra instead',
+                'O(V) space for the queue — can be large for wide graphs',
+                'Not suitable for weighted graphs — use Dijkstra instead',
                 'Explores all nodes at current depth before going deeper',
-                'Less memory-efficient than DFS for deep, narrow graphs'
+                'Uses more memory than DFS on wide, shallow graphs — the queue holds a whole level'
             ],
             whenToUse: 'Use BFS when you need the shortest path in unweighted graphs, want to explore nodes by distance from source, or need level-order traversal. For weighted graphs, use Dijkstra. For exhaustive deep exploration, consider DFS.'
         }
     }
 };
 
-AV['bfs'].legendItems = [
-    { swatch: 'av-legend-node-start', i18nKey: 'av.legend.bfs_start' },
-    { swatch: 'av-legend-node-unvisited', i18nKey: 'av.legend.unvisited' },
-    { swatch: 'av-legend-node-queued', i18nKey: 'av.legend.in_queue' },
-    { swatch: 'av-legend-node-visiting', i18nKey: 'av.legend.visiting' },
-    { swatch: 'av-legend-node-visited', i18nKey: 'av.legend.visited' },
-    { swatch: 'av-legend-edge-active', i18nKey: 'av.legend.edge_exploring' },
-    { swatch: 'av-legend-visit-order', i18nKey: 'av.legend.bfs_order', swatchContent: '#' }
-];
+/* ===== Steps ===== */
+AV['bfs'].standard = AV.traversing({
+    view: [AV.parts.queue('queue'), AV.parts.graph],
 
-AV['bfs']._graph = {
-    nodes: [
-        { id: 'A', x: 450, y: 55 },
-        { id: 'B', x: 250, y: 160 },
-        { id: 'C', x: 650, y: 160 },
-        { id: 'D', x: 100, y: 290 },
-        { id: 'E', x: 350, y: 290 },
-        { id: 'F', x: 550, y: 290 },
-        { id: 'G', x: 450, y: 390 }
+    legend: [
+        { swatch: 'node-start', key: 'start_node', text: 'Start Node' },
+        { swatch: 'node-unvisited', key: 'unvisited', text: 'Unvisited' },
+        { swatch: 'node-queued', key: 'in_queue', text: 'In Queue' },
+        { swatch: 'node-visiting', key: 'visiting', text: 'Visiting' },
+        { swatch: 'node-visited', key: 'visited', text: 'Visited' },
+        { swatch: 'edge-active', key: 'edge_exploring', text: 'Edge Exploring' },
+        { swatch: 'visit-order', key: 'visit_order', text: 'Visit Order' }
     ],
-    edges: [
-        ['A', 'B'], ['A', 'C'],
-        ['B', 'D'], ['B', 'E'],
-        ['C', 'F'],
-        ['D', 'E'],
-        ['E', 'G'], ['F', 'G']
-    ],
-    adjacency: {
-        A: ['B', 'C'],
-        B: ['A', 'D', 'E'],
-        C: ['A', 'F'],
-        D: ['B', 'E'],
-        E: ['B', 'D', 'G'],
-        F: ['C', 'G'],
-        G: ['E', 'F']
-    },
-    levels: { A: 0, B: 1, C: 1, D: 2, E: 2, F: 2, G: 3 }
-};
 
-/* ---------- Mode: standard ---------- */
-
-AV['bfs'].standard = {
-    init: function() {
-        var g = AV['bfs']._graph;
-        AV.renderGraph(g.nodes, g.edges);
-        AV['bfs']._addLevelBands();
-        AV['bfs']._markStartNode('A');
-        AV.renderQueue([]);
-        AV._setGraphStatLabels();
+    say: {
+        ENQUEUE: ['av.log.enqueue', 'Enqueue {node} (level {level}) | Queue: [{queue}]'],
+        DEQUEUE: ['av.log.dequeue', 'Dequeue {node} (level {level}), neighbors to check: {count} | Queue: [{queue}]'],
+        EDGE: function(step) {
+            return step.known
+                ? ['av.log.edge_discovered', 'Edge {from}→{to}: {to} is already discovered — skip']
+                : ['av.log.edge_enqueue', 'Edge {from}→{to}: {to} is new — enqueue it'];
+        },
+        VISIT: ['av.log.visit', '{node} done (level {level}), all neighbors explored | Queue: [{queue}]'],
+        COMPLETE: ['av.log.complete', 'BFS complete: {visited}/{total} nodes on {levels} levels']
     },
 
-    steps: function() {
-        var g = AV['bfs']._graph;
-        var adj = g.adjacency;
-        var start = 'A';
-        var steps = [];
-        var visited = {};
+    /* The rows of the example are its levels */
+    data: function() {
+        return Object.assign(AV.exampleGraph(), { levels: [55, 160, 290, 390] });
+    },
+
+    steps: function(data) {
+        var level = {};    /* of every discovered node */
         var queue = [];
+        var steps = [];
+        var node;
 
-        var levels = g.levels;
-        var maxLevel = 0;
-        Object.keys(levels).forEach(function(k) { if (levels[k] > maxLevel) maxLevel = levels[k]; });
-
-        /* Enqueue start */
-        queue.push(start);
-        visited[start] = true;
-        steps.push({ type: 'ENQUEUE', node: start, queue: queue.slice(), level: levels[start] });
-
-        while (queue.length > 0) {
-            var current = queue.shift();
-            var neighbors = adj[current] || [];
-            steps.push({ type: 'DEQUEUE', node: current, queue: queue.slice(), level: levels[current], neighborCount: neighbors.length });
-
-            for (var i = 0; i < neighbors.length; i++) {
-                var neighbor = neighbors[i];
-                steps.push({ type: 'EXPLORE_EDGE', from: current, to: neighbor, alreadyVisited: !!visited[neighbor], queue: queue.slice() });
-
-                if (!visited[neighbor]) {
-                    visited[neighbor] = true;
-                    queue.push(neighbor);
-                    steps.push({ type: 'ENQUEUE', node: neighbor, queue: queue.slice(), level: levels[neighbor] });
-                }
-            }
-
-            steps.push({ type: 'VISIT', node: current, queue: queue.slice(), level: levels[current] });
+        function discover(found, depth) {
+            level[found] = depth;
+            queue.push(found);
+            steps.push({ type: 'ENQUEUE', node: found, level: depth, queue: queue.slice() });
         }
 
-        steps.push({ type: 'COMPLETE', queue: [], totalVisited: Object.keys(visited).length, totalNodes: g.nodes.length, maxLevel: maxLevel });
-        return steps;
-    },
+        function explore(next) {
+            var known = next.node in level;
+            steps.push({ type: 'EDGE', from: node, to: next.node, known: known });
+            if (!known) discover(next.node, level[node] + 1);
+        }
 
-    stepOptions: function() {
-        return { requestLabel: I18N.t('bfs.stepLabel', null, 'BFS \u2014 Standard') };
-    },
+        discover(data.start, 0);
+        while (queue.length > 0) {
+            node = queue.shift();
+            var neighbors = AV.neighbors(data, node);
+            steps.push({ type: 'DEQUEUE', node: node, level: level[node], count: neighbors.length, queue: queue.slice() });
+            neighbors.forEach(explore);
+            steps.push({ type: 'VISIT', node: node, level: level[node], queue: queue.slice() });
+        }
 
-    run: function() {
-        var g = AV['bfs']._graph;
-        AV.renderGraph(g.nodes, g.edges);
-        AV['bfs']._addLevelBands();
-        AV['bfs']._markStartNode('A');
-        AV.renderQueue([]);
-        AV._setGraphStatLabels();
-        AV.animateFlow(
-            AV['bfs'].standard.steps(),
-            AV['bfs'].standard.stepOptions()
+        /* The last node is on the last level */
+        steps.push(
+            { type: 'COMPLETE', visited: Object.keys(level).length, total: data.nodes.length, levels: level[node] + 1 },
+            { type: 'DONE' }
         );
+        return steps;
     }
-};
-
-/* ---------- BFS Visual Helpers ---------- */
-
-AV['bfs']._addLevelBands = function() {
-    var svg = document.querySelector('.av-graph-svg');
-    if (!svg) return;
-
-    var bands = [
-        { y: 20, h: 90, level: 0 },
-        { y: 120, h: 110, level: 1 },
-        { y: 250, h: 90, level: 2 },
-        { y: 350, h: 80, level: 3 }
-    ];
-
-    /* Insert bands before edges (first children) */
-    var firstChild = svg.firstChild;
-
-    bands.forEach(function(b) {
-        var rect = AV._createSVG('rect', {
-            x: 0, y: b.y,
-            width: 900, height: b.h,
-            'class': 'av-level-band',
-            fill: b.level % 2 === 0 ? 'rgba(6,182,212,0.03)' : 'rgba(6,182,212,0.06)',
-            rx: 4
-        });
-        svg.insertBefore(rect, firstChild);
-
-        var label = AV._createSVG('text', {
-            x: 16, y: b.y + 18,
-            'class': 'av-level-label'
-        });
-        label.textContent = I18N.t('av.bfs.level', { n: b.level }, 'Level ' + b.level);
-        svg.insertBefore(label, firstChild);
-    });
-};
-
-AV['bfs']._markStartNode = function(nodeId) {
-    var node = document.querySelector('.av-node[data-node="' + nodeId + '"]');
-    if (!node) return;
-
-    node.className.baseVal = 'av-node av-node-start';
-
-    /* Avoid duplicate rings */
-    if (node.querySelector('.av-start-ring')) return;
-
-    /* Add pulsing ring */
-    var circle = node.querySelector('circle:not(.av-visit-order-bg)');
-    if (!circle) return;
-    var cx = circle.getAttribute('cx');
-    var cy = circle.getAttribute('cy');
-
-    var ring = AV._createSVG('circle', {
-        cx: cx, cy: cy, r: 32,
-        'class': 'av-start-ring'
-    });
-    node.insertBefore(ring, node.firstChild);
-};
+});

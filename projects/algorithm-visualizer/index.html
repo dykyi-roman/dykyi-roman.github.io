@@ -46,13 +46,13 @@
 
         <!-- Category Bar -->
         <div class="av-category-bar" role="tablist" aria-label="Algorithm category">
-            <button class="av-category active" data-category="sorting" role="tab" aria-selected="true">Sorting</button>
-            <button class="av-category" data-category="searching" role="tab" aria-selected="false">Searching</button>
-            <button class="av-category" data-category="graph" role="tab" aria-selected="false">Graph</button>
-            <button class="av-category" data-category="tree" role="tab" aria-selected="false">Tree</button>
-            <button class="av-category" data-category="dp" role="tab" aria-selected="false">Dynamic Programming</button>
-            <button class="av-category" data-category="string" role="tab" aria-selected="false">String</button>
-            <button class="av-category" data-category="hashing" role="tab" aria-selected="false">Hashing</button>
+            <button class="av-category active" data-category="sorting" role="tab" aria-selected="true" data-i18n="av.category.sorting">Sorting</button>
+            <button class="av-category" data-category="searching" role="tab" aria-selected="false" data-i18n="av.category.searching">Searching</button>
+            <button class="av-category" data-category="graph" role="tab" aria-selected="false" data-i18n="av.category.graph">Graph</button>
+            <button class="av-category" data-category="tree" role="tab" aria-selected="false" data-i18n="av.category.tree">Tree</button>
+            <button class="av-category" data-category="dp" role="tab" aria-selected="false" data-i18n="av.category.dp">Dynamic Programming</button>
+            <button class="av-category" data-category="string" role="tab" aria-selected="false" data-i18n="av.category.string">String</button>
+            <button class="av-category" data-category="hashing" role="tab" aria-selected="false" data-i18n="av.category.hashing">Hashing</button>
         </div>
 
         <!-- Algorithm Navigation -->
@@ -60,11 +60,11 @@
             <button class="av-tab active" data-algorithm="bubble-sort" role="tab" aria-selected="true">Bubble Sort</button>
             <button class="av-tab" data-algorithm="selection-sort" role="tab" aria-selected="false">Selection Sort</button>
             <button class="av-tab" data-algorithm="insertion-sort" role="tab" aria-selected="false">Insertion Sort</button>
-            <button class="av-tab disabled" data-algorithm="merge-sort" role="tab" aria-selected="false">Merge Sort</button>
-            <button class="av-tab disabled" data-algorithm="quick-sort" role="tab" aria-selected="false">Quick Sort</button>
-            <button class="av-tab disabled" data-algorithm="heap-sort" role="tab" aria-selected="false">Heap Sort</button>
-            <button class="av-tab disabled" data-algorithm="counting-sort" role="tab" aria-selected="false">Counting Sort</button>
-            <button class="av-tab disabled" data-algorithm="radix-sort" role="tab" aria-selected="false">Radix Sort</button>
+            <button class="av-tab" data-algorithm="merge-sort" role="tab" aria-selected="false">Merge Sort</button>
+            <button class="av-tab" data-algorithm="quick-sort" role="tab" aria-selected="false">Quick Sort</button>
+            <button class="av-tab" data-algorithm="heap-sort" role="tab" aria-selected="false">Heap Sort</button>
+            <button class="av-tab" data-algorithm="counting-sort" role="tab" aria-selected="false">Counting Sort</button>
+            <button class="av-tab" data-algorithm="radix-sort" role="tab" aria-selected="false">Radix Sort</button>
         </div>
 
         <!-- Mode Tabs -->
@@ -74,28 +74,26 @@
         <div class="global-controls-placeholder" id="controls-placeholder"></div>
         <div class="global-controls" id="global-controls">
             <div class="controls-left">
-                <button class="ctrl-btn run-btn" id="btn-run" title="Run algorithm animation" data-i18n-title="ui.btn.run.animate.tooltip">&#x25B6; <span data-i18n="ui.btn.run.animate">Run</span></button>
+                <button class="ctrl-btn run-btn" id="btn-run" title="Run the algorithm from the beginning" data-i18n-title="av.btn.run.tooltip">&#x25B6; <span data-i18n="ui.btn.run.animate">Animate Flow</span></button>
                 <button class="ctrl-btn pause-btn" id="btn-pause" title="Pause / Resume animation" data-i18n-title="ui.btn.pause.tooltip" disabled>&#x23F8; <span data-i18n="ui.btn.pause">Pause</span></button>
-                <button class="ctrl-btn reset-btn" id="btn-reset" title="Reset and generate new array" data-i18n-title="ui.btn.reset.tooltip">&#x21BA; <span data-i18n="ui.btn.reset">Reset</span></button>
+                <button class="ctrl-btn reset-btn" id="btn-reset" title="Start over with a new input" data-i18n-title="av.btn.reset.tooltip">&#x21BA; <span data-i18n="ui.btn.reset">Reset</span></button>
                 <button class="step-btn" id="btn-step-mode" title="Toggle step-by-step mode" data-i18n-title="ui.btn.step_mode.tooltip">&#x23ED; <span data-i18n="ui.btn.step_mode">Step Mode</span></button>
-                <button class="step-btn" id="btn-step-back" title="Step back" style="display:none" data-i18n-title="ui.btn.step_back.tooltip" disabled>&#x23EE;</button>
-                <button class="step-btn" id="btn-step-fwd" title="Step forward" style="display:none" data-i18n-title="ui.btn.step_fwd.tooltip" disabled>&#x23ED;</button>
-                <label class="speed-label" for="speed-range" data-i18n="ui.speed.label">Speed:</label>
-                <input type="range" class="speed-range" id="speed-range" min="100" max="1200" value="600" step="50">
-                <span class="speed-value" id="speed-value">Normal</span>
+                <button class="step-btn" id="btn-step-back" title="Step back" data-i18n-title="ui.btn.step_back.tooltip" hidden disabled>&#x23EE;</button>
+                <button class="step-btn" id="btn-step-fwd" title="Step forward" data-i18n-title="ui.btn.step_fwd.tooltip" hidden disabled>&#x23ED;</button>
+                <label class="speed-label">
+                    <span data-i18n="ui.speed.label">Speed:</span>
+                    <input type="range" class="speed-range" id="speed-range" min="100" max="1200" value="600" step="50">
+                </label>
             </div>
-            <div class="controls-right">
-                <div class="stat-item"><span class="stat-label" data-i18n="av.stat.comparisons">Comparisons</span><span class="stat-value" id="stat-comparisons">0</span></div>
-                <div class="stat-item"><span class="stat-label" data-i18n="av.stat.swaps">Swaps</span><span class="stat-value" id="stat-swaps">0</span></div>
-            </div>
+            <div class="controls-right" id="av-stats"></div>
         </div>
 
         <!-- Algorithm Description -->
         <div class="av-desc" id="av-desc"></div>
 
         <!-- Collapsible Principles & Key Concepts -->
-        <div class="av-details" id="av-details" style="display:none">
-            <button class="av-details-toggle" id="av-details-toggle" aria-expanded="false">
+        <div class="av-details">
+            <button class="av-details-toggle" id="av-details-toggle" aria-expanded="false" aria-controls="av-details-body">
                 <span class="av-details-toggle-icon">&#x25B6;</span>
                 <span data-i18n="ui.details.title">Principles &amp; Key Concepts</span>
             </button>
@@ -105,18 +103,12 @@
         <!-- Main Visualization Area -->
         <div class="viz-area" id="viz-area">
             <div id="av-canvas"></div>
-            <!-- Bar Legend -->
-            <div class="av-legend">
-                <div class="av-legend-item"><span class="av-legend-swatch av-legend-default"></span> <span data-i18n="av.legend.default">Default</span></div>
-                <div class="av-legend-item"><span class="av-legend-swatch av-legend-comparing"></span> <span data-i18n="av.legend.comparing">Comparing</span></div>
-                <div class="av-legend-item"><span class="av-legend-swatch av-legend-swapping"></span> <span data-i18n="av.legend.swapping">Swapping</span></div>
-                <div class="av-legend-item"><span class="av-legend-swatch av-legend-sorted"></span> <span data-i18n="av.legend.sorted">Sorted</span></div>
-            </div>
+            <div class="av-legend" id="av-legend"></div>
         </div>
 
         <!-- Trade-offs Panel -->
-        <div class="av-tradeoffs" id="tradeoffs-panel" style="display:none">
-            <button class="av-tradeoffs-toggle" id="tradeoffs-toggle" aria-expanded="false">
+        <div class="av-tradeoffs">
+            <button class="av-tradeoffs-toggle" id="tradeoffs-toggle" aria-expanded="false" aria-controls="tradeoffs-body">
                 <span class="av-tradeoffs-toggle-icon">&#x25B6;</span>
                 <span data-i18n="ui.tradeoffs.title">Trade-offs: Pros, Cons &amp; When to Use</span>
             </button>
@@ -124,7 +116,7 @@
         </div>
 
         <!-- Complexity Panel -->
-        <div class="dep-rules-panel" id="dep-rules-panel">
+        <div class="dep-rules-panel">
             <div class="dep-rules-header" data-i18n="av.complexity.title">Complexity &amp; Properties</div>
             <div class="dep-rules-body" id="dep-rules-body"></div>
         </div>
@@ -162,6 +154,11 @@
 </script>
 <script src="../../resources/back-to-top.js"></script>
 <script src="js/engine.js"></script>
+<script src="js/player.js"></script>
+<script src="js/views/input.js"></script>
+<script src="js/views/bars.js"></script>
+<script src="js/views/graph.js"></script>
+<script src="js/views/strings.js"></script>
 <script src="js/bubble-sort.js"></script>
 <script src="js/selection-sort.js"></script>
 <script src="js/insertion-sort.js"></script>

@@ -1,136 +1,97 @@
 /* ===== Adapter Pattern ===== */
 
-PV['adapter'] = {};
+PV.patterns['adapter'] = {};
 
-PV['adapter'].modes = [
+PV.patterns['adapter'].modes = [
     { id: 'payment', label: 'Payment Gateway', desc: 'StripeAdapter adapts the StripeAPI to the PaymentProcessor interface. The client calls pay(amount) on the processor without knowing the underlying payment service. The adapter translates the call into the Stripe-specific createCharge() method.' }
 ];
 
-PV['adapter'].depRules = [
+PV.patterns['adapter'].depRules = [
     { name: 'Target (PaymentProcessor)', role: 'Defines the interface the client expects' },
     { name: 'Adapter (StripeAdapter)', role: 'Converts the Target interface to the Adaptee interface' },
-    { name: 'Adaptee (StripeAPI)', role: 'The existing class with an incompatible interface' },
+    { name: 'Adaptee (StripeAPI)', role: 'Existing class with an incompatible interface' },
     { name: 'Client', role: 'Uses the Target interface to interact with the Adaptee through the Adapter' }
 ];
 
-/* ---------- Shared render functions ---------- */
-
-function renderAdapterPayment() {
-    var canvas = document.getElementById('pv-canvas');
-    canvas.innerHTML =
-        '<div class="layout-pattern-hierarchy" style="gap: 50px; padding: 30px 20px;">' +
-            /* Row 1: Client */
-            '<div class="pv-hierarchy-row" style="justify-content: center;">' +
-                PV.renderClass('cls-ad-client', 'Client', {
-                    methods: ['processPayment(amount)'],
-                    tooltip: I18N.t('adapter.tooltip.client', null, 'Client calls pay(amount) on the PaymentProcessor interface without knowing the concrete implementation')
-                }) +
-            '</div>' +
-            PV.renderArrowConnector(I18N.t('ui.legend.uses', null, 'uses')) +
-            /* Row 2: PaymentProcessor interface */
-            '<div class="pv-hierarchy-row" style="justify-content: center;">' +
-                PV.renderClass('cls-ad-target', 'PaymentProcessor', {
-                    stereotype: 'interface',
-                    methods: ['pay(amount): bool'],
-                    tooltip: I18N.t('adapter.tooltip.target', null, 'Target interface that the client expects — defines pay(amount) contract')
-                }) +
-            '</div>' +
-            /* Row 3: StripeAdapter + StripeAPI */
-            '<div class="pv-hierarchy-row" style="gap: 100px; margin-top: 40px;">' +
-                PV.renderClass('cls-ad-adapter', 'StripeAdapter', {
-                    fields: ['stripeApi: StripeAPI'],
-                    methods: ['pay(amount): bool'],
-                    tooltip: I18N.t('adapter.tooltip.adapter', null, 'Adapter that implements PaymentProcessor and delegates to StripeAPI by converting the call')
-                }) +
-                PV.renderClass('cls-ad-adaptee', 'StripeAPI', {
-                    methods: ['createCharge(cents, currency): string'],
-                    tooltip: I18N.t('adapter.tooltip.adaptee', null, 'Adaptee with an incompatible interface — accepts cents and currency instead of a simple amount')
-                }) +
-            '</div>' +
-            /* Row 4: Object instances */
-            '<div class="pv-hierarchy-row" style="gap: 100px; margin-top: 20px;">' +
-                PV.renderObject('obj-adapter', ':StripeAdapter', { tooltip: I18N.t('adapter.tooltip.obj-adapter', null, 'Runtime instance of StripeAdapter processing the payment') }) +
-                PV.renderObject('obj-adaptee', ':StripeAPI', { tooltip: I18N.t('adapter.tooltip.obj-adaptee', null, 'Runtime instance of StripeAPI executing the charge') }) +
-            '</div>' +
-            /* Flow Legend */
-            '<div class="pv-flow-legend">' +
-                '<div class="legend-item"><span class="legend-line-sync"></span> ' + I18N.t('ui.legend.flow', null, 'Flow') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-create"></span> ' + I18N.t('ui.legend.create', null, 'Create') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-response"></span> ' + I18N.t('ui.legend.response', null, 'Response') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-inherit"></span> ' + I18N.t('ui.legend.inherit', null, 'Inherit') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-aggregate"></span> ' + I18N.t('ui.legend.aggregate', null, 'Aggregate') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-depend"></span> ' + I18N.t('ui.legend.uses', null, 'Uses') + '</div>' +
-                '<div class="legend-item"><span style="display:inline-block;width:20px;height:14px;border:2px dashed var(--pv-accent);border-radius:2px;background:var(--pv-accent-bg);"></span> ' + I18N.t('ui.legend.object', null, 'Object') + '</div>' +
-            '</div>' +
-        '</div>';
-
-    setTimeout(function() {
-        PV.renderRelation('cls-ad-adapter', 'cls-ad-target', 'inherit');
-        PV.renderRelation('cls-ad-adapter', 'cls-ad-adaptee', 'aggregate');
-        PV.renderRelation('cls-ad-client', 'cls-ad-target', 'depend');
-    }, 50);
-}
-
-/* ---------- Details ---------- */
-
-PV['adapter'].details = {
+PV.patterns['adapter'].details = {
     payment: {
         principles: [
-            'Interface conversion: the Adapter translates one interface into another that the client expects',
-            'Single Responsibility: the Adapter has one job — convert between interfaces without adding business logic',
-            'Open/Closed Principle: new adapters can be added for different payment services without modifying existing code',
-            'Composition over inheritance: the Adapter holds a reference to the Adaptee rather than extending it',
-            'Dependency Inversion: the client depends on the PaymentProcessor abstraction, not on StripeAPI directly'
+            'Convert the interface of a class into another interface that clients expect',
+            'Single Responsibility: the adapter handles only interface translation, not business logic',
+            'Open/Closed Principle: new adapters can be added without changing existing client code',
+            'Program to an interface (PaymentProcessor), not an implementation (StripeAPI)',
+            'Composition over inheritance: the object adapter wraps the adaptee rather than extending it'
         ],
         concepts: [
-            { term: 'Target Interface', definition: 'The interface the client expects (PaymentProcessor). All adapters must implement this interface, enabling polymorphic usage.' },
-            { term: 'Adapter', definition: 'The class that bridges the gap between Target and Adaptee. It implements the Target interface and delegates calls to the Adaptee after converting parameters.' },
-            { term: 'Adaptee', definition: 'The existing class with an incompatible interface (StripeAPI). It has useful functionality but cannot be used directly by the client.' },
-            { term: 'Object Adapter vs Class Adapter', definition: 'Object Adapter uses composition (holds a reference to the Adaptee). Class Adapter uses multiple inheritance (not available in most languages). Object Adapter is more flexible and widely preferred.' }
+            { term: 'Target Interface', definition: 'The interface the client expects (PaymentProcessor). All interactions go through this abstraction, keeping the client decoupled from concrete services.' },
+            { term: 'Adapter', definition: 'A class (StripeAdapter) that implements the Target interface and translates calls to the Adaptee. It bridges the gap between incompatible interfaces.' },
+            { term: 'Adaptee', definition: 'The existing class (StripeAPI) with an incompatible interface. It has the functionality the client needs but cannot be used directly.' },
+            { term: 'Object Adapter vs Class Adapter', definition: 'Object adapter uses composition (wraps the adaptee); class adapter uses multiple inheritance. Object adapter is more flexible and preferred in most languages.' }
         ],
         tradeoffs: {
             pros: [
-                'Decouples client from third-party APIs — swap payment providers without changing client code',
-                'Single Responsibility — conversion logic is isolated in one class',
-                'Open/Closed Principle — add new adapters for PayPal, Square, etc. without touching existing code',
-                'Testability — easily mock the PaymentProcessor interface in unit tests'
+                'Enables integration of incompatible interfaces without modifying existing code',
+                'Single Responsibility — interface conversion is isolated in the adapter class',
+                'Open/Closed Principle — new adapters added without changing client or adaptee',
+                'Promotes reuse of existing functionality through wrapping'
             ],
             cons: [
-                'Adds an extra layer of indirection — more classes to navigate',
-                'Can mask performance issues in the Adaptee behind a simple interface',
-                'If the Adaptee interface changes frequently, the Adapter must be updated too',
-                'Overuse can lead to too many thin wrapper classes that add little value'
+                'Adds an extra layer of indirection, increasing complexity',
+                'Multiple adapters for the same adaptee can lead to code duplication',
+                'Can hide important interface differences that should be addressed at design level',
+                'Performance overhead from delegation through the adapter layer'
             ],
-            whenToUse: 'Use when you need to integrate a class with an incompatible interface into your system, when wrapping third-party or legacy APIs, or when you want to create a reusable class that cooperates with unrelated classes having incompatible interfaces.'
+            whenToUse: 'Use when you need to integrate a class with an incompatible interface into your system, wrap legacy or third-party code behind a stable interface, or provide a unified API over multiple services with different interfaces.'
         }
     }
 };
 
-/* ---------- Mode: payment ---------- */
+/* ===== Diagram & Flow ===== */
 
-PV['adapter'].payment = {
-    init: function() {
-        renderAdapterPayment();
-    },
-    steps: function() {
-        return [
-            { elementId: 'cls-ad-client', label: 'Client', description: 'Client calls processor.pay(100)', descriptionKey: 'adapter.step.payment.0', logType: 'REQUEST' },
-            { elementId: 'cls-ad-target', label: 'PaymentProcessor', description: 'Polymorphic call: PaymentProcessor resolves to StripeAdapter', descriptionKey: 'adapter.step.payment.1', logType: 'FLOW' },
-            { elementId: 'cls-ad-adapter', label: 'StripeAdapter', description: 'StripeAdapter.pay(100) received', descriptionKey: 'adapter.step.payment.2', logType: 'FLOW' },
-            { elementId: 'cls-ad-adapter', label: 'StripeAdapter', description: 'Translate: cents = amount * 100', descriptionKey: 'adapter.step.payment.3', logType: 'FLOW', noArrowFromPrev: true, badgePosition: 'right' },
-            { elementId: 'cls-ad-adaptee', label: 'StripeAPI', description: 'Call stripeApi.createCharge(10000, "usd")', descriptionKey: 'adapter.step.payment.4', logType: 'FLOW' },
-            { elementId: 'obj-adaptee', label: 'StripeAPI', description: 'StripeAPI processes charge', descriptionKey: 'adapter.step.payment.5', logType: 'FLOW', spawnId: 'obj-adaptee' },
-            { elementId: 'obj-adapter', label: 'StripeAdapter', description: 'StripeAPI returns charge ID "ch_1234"', descriptionKey: 'adapter.step.payment.6', logType: 'RESPONSE', spawnId: 'obj-adapter' },
-            { elementId: 'cls-ad-client', label: 'Client', description: 'StripeAdapter returns true to Client', descriptionKey: 'adapter.step.payment.7', logType: 'RESPONSE', arrowFromId: 'obj-adapter' }
-        ];
-    },
-    stepOptions: function() { return { requestLabel: I18N.t('adapter.stepLabel.payment', null, 'Adapt payment via Adapter pattern') }; },
-    run: function() {
-        PV.animateFlow(PV['adapter'].payment.steps(), PV['adapter'].payment.stepOptions());
-    }
-};
+PV.registerMode('adapter', 'payment', {
+    request: 'Adapt payment via Adapter pattern',
 
-PV['adapter'].codeExamples = {
+    view: function(v) {
+        return v.row([
+            v.cls('ad-client', 'Client', { methods: ['checkout(amount)'], tip: ['client', 'Client that uses PaymentProcessor interface to process payments'] }),
+            v.cls('ad-target', 'PaymentProcessor', { stereotype: 'interface', methods: [{ text: 'pay(amount): bool', abstract: true }], tip: ['target', 'Target interface defining the pay(amount) contract the client expects'] })
+        ], { gap: 200, style: 'align-items:center' }) +
+        v.row([
+            v.col([
+                v.cls('ad-adapter', 'StripeAdapter', { fields: ['stripeApi: StripeAPI'], methods: ['pay(amount): bool'], tip: ['adapter', 'Adapter converting PaymentProcessor calls to StripeAPI calls'] }),
+                v.obj('ad-obj-adapter', ':StripeAdapter', { tip: ['obj-adapter', 'Runtime instance of StripeAdapter'] })
+            ]),
+            v.col([
+                v.cls('ad-adaptee', 'StripeAPI', { methods: ['createCharge(cents, currency): string'], tip: ['adaptee', 'Existing Stripe API with incompatible createCharge() interface'] }),
+                v.obj('ad-obj-adaptee', ':StripeAPI', { tip: ['obj-adaptee', 'Runtime instance of StripeAPI used by the adapter'] })
+            ])
+        ], { gap: 170, style: 'margin-top:30px' });
+    },
+    relations: [
+        ['ad-client', 'ad-target', 'depend'],
+        ['ad-adapter', 'ad-target', 'implement'],
+        ['ad-adapter', 'ad-adaptee', 'aggregate'],
+        ['ad-obj-adapter', 'ad-obj-adaptee', 'link']
+    ],
+    steps: [
+        { elementId: 'ad-adapter', label: 'new StripeAdapter(stripeApi)',
+              description: 'The adapter wraps a StripeAPI object; from here on the client sees only a PaymentProcessor', logType: 'CREATE', arrowFromId: 'ad-client', spawnId: ['ad-obj-adaptee', 'ad-obj-adapter'] },
+        { elementId: 'ad-adapter', label: 'pay(100.00)',
+              description: 'The client calls the interface it knows', logType: 'REQUEST', arrowFromId: 'ad-client' },
+        { elementId: 'ad-adapter', label: 'cents = round(100.00 * 100)',
+              description: 'Stripe counts in cents, so the adapter converts the amount', logType: 'FLOW' },
+        { elementId: 'ad-adaptee', label: 'createCharge(10000, "usd")',
+              description: 'One call is translated into another: different name, different arguments', logType: 'FLOW' },
+        { elementId: 'ad-adapter', label: 'return "ch_1234"',
+              description: 'StripeAPI answers in its own format — with a charge ID', logType: 'RESPONSE' },
+        { elementId: 'ad-client', label: 'return true',
+              description: 'The adapter turns the ID into the bool that PaymentProcessor promises', logType: 'RESPONSE' }
+    ]
+});
+
+/* ===== Code Examples ===== */
+
+PV.patterns['adapter'].codeExamples = {
     payment: {
         php: `<?php
 declare(strict_types=1);
@@ -157,7 +118,7 @@ readonly class StripeAdapter implements PaymentProcessor
 
     public function pay(float $amount): bool
     {
-        $cents = (int) ($amount * 100);
+        $cents = (int) round($amount * 100); // a plain cast turns 19.99 into 1998
         $chargeId = $this->stripeApi->createCharge($cents, 'usd');
 
         return $chargeId !== '';
@@ -176,6 +137,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"fmt"
+	"math"
 )
 
 type PaymentProcessor interface {
@@ -199,7 +161,7 @@ func NewStripeAdapter(api *StripeAPI) *StripeAdapter {
 }
 
 func (a *StripeAdapter) Pay(amount float64) bool {
-	cents := int(amount * 100)
+	cents := int(math.Round(amount * 100)) // a plain cast turns 19.99 into 1998
 	chargeId := a.stripeApi.CreateCharge(cents, "usd")
 	return chargeId != ""
 }
@@ -236,7 +198,7 @@ class StripeAdapter(PaymentProcessor):
 
     @override
     def pay(self, amount: float) -> bool:
-        cents = int(amount * 100)
+        cents = round(amount * 100)  # int() turns 19.99 into 1998
         charge_id = self._stripe_api.create_charge(cents, "usd")
         return charge_id != ""
 
@@ -247,18 +209,16 @@ processor: PaymentProcessor = StripeAdapter(stripe_api)
 success = processor.pay(100.00)
 print("Payment succeeded" if success else "Payment failed")`,
 
-        rust: `use rand::Rng;
-
-trait PaymentProcessor {
+        rust: `trait PaymentProcessor {
     fn pay(&self, amount: f64) -> bool;
 }
 
 struct StripeAPI;
 
 impl StripeAPI {
-    fn create_charge(&self, cents: i64, _currency: &str) -> String {
-        let id: u32 = rand::thread_rng().gen();
-        format!("ch_{:08x}", id)
+    fn create_charge(&self, cents: i64, currency: &str) -> String {
+        // Stripe-specific logic
+        format!("ch_{currency}_{cents:08x}")
     }
 }
 
@@ -274,7 +234,7 @@ impl StripeAdapter {
 
 impl PaymentProcessor for StripeAdapter {
     fn pay(&self, amount: f64) -> bool {
-        let cents = (amount * 100.0) as i64;
+        let cents = (amount * 100.0).round() as i64; // a plain cast turns 19.99 into 1998
         let charge_id = self.stripe_api.create_charge(cents, "usd");
         !charge_id.is_empty()
     }

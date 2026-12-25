@@ -1,149 +1,130 @@
 /* ===== State Pattern ===== */
 
-PV['state'] = {};
+PV.patterns['state'] = {};
 
-PV['state'].modes = [
-    { id: 'order', label: 'Order', desc: 'Order lifecycle state machine: an Order transitions through DraftState → PaidState → ShippedState → DeliveredState. Each state encapsulates its own behavior and decides the next transition, eliminating complex conditionals.' }
+PV.patterns['state'].modes = [
+    { id: 'order', label: 'Order Lifecycle', desc: 'An Order (context) delegates behavior to its current OrderState. As the order progresses through Draft → Paid → Shipped → Delivered, each state determines which transitions are valid and handles them differently.' }
 ];
 
-PV['state'].depRules = [
+PV.patterns['state'].depRules = [
     { name: 'Order (Context)', role: 'Maintains current state and delegates behavior' },
     { name: 'OrderState (interface)', role: 'Declares pay(), ship(), deliver() methods' },
     { name: 'DraftState', role: 'Initial state, can transition to Paid' },
     { name: 'PaidState', role: 'Payment received, can transition to Shipped' },
     { name: 'ShippedState', role: 'In transit, can transition to Delivered' },
-    { name: 'DeliveredState', role: 'Final state' }
+    { name: 'DeliveredState', role: 'Final state, no further transitions' }
 ];
 
-/* ---------- Shared render functions ---------- */
-
-function renderStateOrder() {
-    var canvas = document.getElementById('pv-canvas');
-    canvas.innerHTML =
-        '<div class="layout-pattern-hierarchy" style="gap: 50px; padding: 30px 20px;">' +
-            /* Row 1: Order (Context) */
-            '<div class="pv-hierarchy-row" style="justify-content: center;">' +
-                PV.renderClass('cls-st-context', 'Order', {
-                    fields: ['state: OrderState'],
-                    methods: ['pay()', 'ship()', 'deliver()', 'setState(state)'],
-                    tooltip: I18N.t('state.tooltip.context', null, 'Context — maintains a reference to the current state and delegates all behavior to it')
-                }) +
-            '</div>' +
-            PV.renderArrowConnector(I18N.t('state.arrow.delegates', null, 'delegates to')) +
-            /* Row 2: OrderState interface */
-            '<div class="pv-hierarchy-row" style="justify-content: center;">' +
-                PV.renderClass('cls-st-state', 'OrderState', {
-                    stereotype: 'interface',
-                    methods: ['pay(order)', 'ship(order)', 'deliver(order)'],
-                    tooltip: I18N.t('state.tooltip.state', null, 'State interface — declares methods for each possible action; concrete states implement transition logic')
-                }) +
-            '</div>' +
-            /* Row 3: Concrete states */
-            '<div class="pv-hierarchy-row" style="gap: 40px; margin-top: 40px;">' +
-                PV.renderClass('cls-st-draft', 'DraftState', {
-                    methods: ['pay(order)'],
-                    tooltip: I18N.t('state.tooltip.draft', null, 'Initial state — only pay() triggers a transition to PaidState')
-                }) +
-                PV.renderClass('cls-st-paid', 'PaidState', {
-                    methods: ['ship(order)'],
-                    tooltip: I18N.t('state.tooltip.paid', null, 'Payment received — only ship() triggers a transition to ShippedState')
-                }) +
-                PV.renderClass('cls-st-shipped', 'ShippedState', {
-                    methods: ['deliver(order)'],
-                    tooltip: I18N.t('state.tooltip.shipped', null, 'In transit — only deliver() triggers a transition to DeliveredState')
-                }) +
-                PV.renderClass('cls-st-delivered', 'DeliveredState', {
-                    methods: [],
-                    tooltip: I18N.t('state.tooltip.delivered', null, 'Final state — no further transitions allowed')
-                }) +
-            '</div>' +
-            /* Row 4: Object instances */
-            '<div class="pv-hierarchy-row" style="gap: 40px; margin-top: 20px;">' +
-                PV.renderObject('obj-draft', ':DraftState', { tooltip: I18N.t('state.tooltip.obj-draft', null, 'Runtime DraftState instance — handles pay() and transitions to PaidState') }) +
-                PV.renderObject('obj-paid', ':PaidState', { tooltip: I18N.t('state.tooltip.obj-paid', null, 'Runtime PaidState instance — handles ship() and transitions to ShippedState') }) +
-                PV.renderObject('obj-shipped', ':ShippedState', { tooltip: I18N.t('state.tooltip.obj-shipped', null, 'Runtime ShippedState instance — handles deliver() and transitions to DeliveredState') }) +
-                PV.renderObject('obj-delivered', ':DeliveredState', { tooltip: I18N.t('state.tooltip.obj-delivered', null, 'Runtime DeliveredState instance — final state, order complete') }) +
-            '</div>' +
-            /* Flow Legend */
-            '<div class="pv-flow-legend">' +
-                '<div class="legend-item"><span class="legend-line-sync"></span> ' + I18N.t('ui.legend.flow', null, 'Flow') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-create"></span> ' + I18N.t('ui.legend.create', null, 'Create') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-response"></span> ' + I18N.t('ui.legend.response', null, 'Response') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-inherit"></span> ' + I18N.t('ui.legend.inherit', null, 'Inherit') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-compose"></span> ' + I18N.t('ui.legend.compose', null, 'Compose') + '</div>' +
-                '<div class="legend-item"><span style="display:inline-block;width:20px;height:14px;border:2px dashed var(--pv-accent);border-radius:2px;background:var(--pv-accent-bg);"></span> ' + I18N.t('ui.legend.object', null, 'Object') + '</div>' +
-            '</div>' +
-        '</div>';
-
-    setTimeout(function() {
-        PV.renderRelation('cls-st-draft', 'cls-st-state', 'inherit');
-        PV.renderRelation('cls-st-paid', 'cls-st-state', 'inherit', -4);
-        PV.renderRelation('cls-st-shipped', 'cls-st-state', 'inherit', 4);
-        PV.renderRelation('cls-st-delivered', 'cls-st-state', 'inherit');
-        PV.renderRelation('cls-st-context', 'cls-st-state', 'compose');
-    }, 50);
-}
-
-/* ---------- Details ---------- */
-
-PV['state'].details = {
+PV.patterns['state'].details = {
     order: {
         principles: [
-            'State encapsulation: each state class contains only the behavior relevant to that state, hiding internal transition logic from the Context',
-            'Eliminating conditionals: instead of long if/else or switch blocks on a status field, behavior is dispatched polymorphically via the current state object',
-            'Open/Closed Principle: new states can be added without modifying existing state classes or the Context',
-            'Single Responsibility per state: DraftState knows only how to handle pay(), PaidState only ship(), etc. — each class has one reason to change',
-            'Explicit state transitions: transitions are visible in code as setState() calls inside concrete states, making the lifecycle easy to trace and debug'
+            'State encapsulation: each state is a separate class with its own behavior',
+            'Eliminates conditionals: no switch/if chains — polymorphism handles state-specific logic',
+            'Open/Closed Principle: a new state is a new class; only the state that leads into it has to change',
+            'Single Responsibility: each state class handles only its own transitions',
+            'Explicit transitions: state changes are clear and traceable through setState() calls'
         ],
         concepts: [
-            { term: 'Context', definition: 'The object (Order) whose behavior changes depending on its internal state. It holds a reference to the current state and delegates method calls to it.' },
-            { term: 'State', definition: 'An interface (OrderState) that declares all actions the Context can perform. Each concrete state implements these methods differently.' },
-            { term: 'Concrete State', definition: 'A class (DraftState, PaidState, ShippedState, DeliveredState) that implements the State interface for a specific lifecycle phase.' },
-            { term: 'Transition', definition: 'The act of replacing the current state with a new one via setState(). Triggered from within a concrete state when a valid action occurs.' }
+            { term: 'Context', definition: 'The Order class that maintains a reference to the current state and delegates behavior to it.' },
+            { term: 'State', definition: 'The OrderState interface declaring methods for all possible actions (pay, ship, deliver).' },
+            { term: 'Concrete State', definition: 'A specific state implementation (DraftState, PaidState, etc.) that handles transitions from that state.' },
+            { term: 'Transition', definition: 'A state change triggered by a method call. Each state determines which transitions are valid.' }
         ],
         tradeoffs: {
             pros: [
-                'Eliminates complex conditional logic — behavior is cleanly distributed across state classes',
-                'Easy to add new states without modifying existing ones (Open/Closed Principle)',
-                'Each state class is small, focused, and independently testable',
-                'State transitions are explicit and traceable — no hidden side effects'
+                'Organizes state-specific code into separate classes',
+                'Makes state transitions explicit and easy to trace',
+                'Eliminates complex conditional logic for state-dependent behavior',
+                'A new state touches only its neighbours in the transition graph, not Order'
             ],
             cons: [
-                'Increases the number of classes — one class per state can be verbose for simple lifecycles',
-                'Transitions are scattered across state classes — harder to see the full state machine at a glance',
-                'Overkill when an object has only two or three states with trivial logic',
-                'Context and states are tightly coupled — states must know about the Context to call setState()'
+                'Can be overkill for objects with few simple states',
+                'Increases the number of classes in the system',
+                'State transitions can be hard to track when distributed across classes',
+                'Shared data between states requires careful design'
             ],
-            whenToUse: 'Use when an object\'s behavior depends on its state and must change at runtime, when state-specific logic is spread across many conditionals, or when you need a clear, extensible model of an object lifecycle (e.g., order processing, document workflow, UI components).'
+            whenToUse: 'Use when an object\'s behavior depends on its state and changes at runtime, when operations have large conditional statements based on state, or when you want to model a finite state machine with clear transitions.'
         }
     }
 };
 
-/* ---------- Mode: order ---------- */
+/* ===== Diagram & Flow ===== */
 
-PV['state'].order = {
-    init: function() {
-        renderStateOrder();
-    },
-    steps: function() {
-        return [
-            { elementId: 'cls-st-context', label: 'Order', description: 'New order created in DraftState', descriptionKey: 'state.step.order.0', logType: 'REQUEST' },
-            { elementId: 'cls-st-draft', label: 'DraftState', description: 'Current state: Draft', descriptionKey: 'state.step.order.1', logType: 'FLOW' },
-            { elementId: 'obj-draft', label: ':DraftState', description: 'DraftState: order.pay() → transition to PaidState', descriptionKey: 'state.step.order.2', logType: 'CREATE', spawnId: 'obj-draft' },
-            { elementId: 'cls-st-paid', label: 'PaidState', description: 'State changed to PaidState', descriptionKey: 'state.step.order.3', logType: 'FLOW', arrowFromId: 'cls-st-draft' },
-            { elementId: 'obj-paid', label: ':PaidState', description: 'PaidState: order.ship() → transition to ShippedState', descriptionKey: 'state.step.order.4', logType: 'CREATE', spawnId: 'obj-paid' },
-            { elementId: 'cls-st-shipped', label: 'ShippedState', description: 'State changed to ShippedState', descriptionKey: 'state.step.order.5', logType: 'FLOW', arrowFromId: 'cls-st-paid' },
-            { elementId: 'obj-shipped', label: ':ShippedState', description: 'ShippedState: order.deliver() → transition to DeliveredState', descriptionKey: 'state.step.order.6', logType: 'CREATE', spawnId: 'obj-shipped' },
-            { elementId: 'obj-delivered', label: ':DeliveredState', description: 'DeliveredState: order complete, no more transitions', descriptionKey: 'state.step.order.7', logType: 'RESPONSE', spawnId: 'obj-delivered', arrowFromId: 'cls-st-delivered' }
-        ];
-    },
-    stepOptions: function() { return { requestLabel: I18N.t('state.stepLabel.order', null, 'Order lifecycle state transitions') }; },
-    run: function() {
-        PV.animateFlow(PV['state'].order.steps(), PV['state'].order.stepOptions());
-    }
-};
+PV.registerMode('state', 'order', {
+    request: 'Order lifecycle via State pattern',
 
-PV['state'].codeExamples = {
+    view: function(v) {
+        var methods = ['pay(order)', 'ship(order)', 'deliver(order)'];
+        var declare = methods.map(function(text) { return { text: text, abstract: true }; });
+        return v.row([
+            v.cls('sa-client', 'Client', { methods: ['processOrder()'], tip: ['client', 'Works with Order alone and never sees the state classes'] }),
+            v.cls('sa-context', 'Order', {
+                fields: [{ text: 'state =', live: 'sa-val-state', value: 'null' }],
+                methods: ['setState(state)', 'pay()', 'ship()', 'deliver()'],
+                tip: ['context', 'Order maintains current state and delegates pay/ship/deliver calls to it']
+            }),
+            v.cls('sa-state', 'OrderState', { stereotype: 'interface', methods: declare, tip: ['state', 'OrderState interface — declares pay(), ship(), deliver() for all states'] })
+        ], { gap: 140, style: 'align-items:center' }) +
+        v.row([
+            v.col([
+                v.cls('sa-draft', 'DraftState', { methods: methods, tip: ['draft', 'DraftState: initial state, only pay() is valid'] }),
+                v.obj('sa-obj-draft', ':DraftState', { tip: ['obj-draft', 'Runtime DraftState instance — initial order state'] })
+            ]),
+            v.col([
+                v.cls('sa-paid', 'PaidState', { methods: methods, tip: ['paid', 'PaidState: payment received, only ship() is valid'] }),
+                v.obj('sa-obj-paid', ':PaidState', { tip: ['obj-paid', 'Runtime PaidState instance after payment'] })
+            ]),
+            v.col([
+                v.cls('sa-shipped', 'ShippedState', { methods: methods, tip: ['shipped', 'ShippedState: in transit, only deliver() is valid'] }),
+                v.obj('sa-obj-shipped', ':ShippedState', { tip: ['obj-shipped', 'Runtime ShippedState instance after shipping'] })
+            ]),
+            v.col([
+                v.cls('sa-delivered', 'DeliveredState', { methods: methods, tip: ['delivered', 'DeliveredState: final state, no transitions allowed'] }),
+                v.obj('sa-obj-delivered', ':DeliveredState', { tip: ['obj-delivered', 'Runtime DeliveredState instance — order complete'] })
+            ])
+        ], { gap: 66, style: 'margin-top:80px' });
+    },
+    relations: [
+        ['sa-client', 'sa-context', 'depend'],
+        ['sa-context', 'sa-state', 'aggregate'],
+        ['sa-draft', 'sa-state', 'implement'],
+        ['sa-paid', 'sa-state', 'implement'],
+        ['sa-shipped', 'sa-state', 'implement'],
+        ['sa-delivered', 'sa-state', 'implement']
+    ],
+    steps: [
+        { elementId: 'sa-context', label: 'new Order()',
+              description: 'A new order starts as a draft', logType: 'CREATE', arrowFromId: 'sa-client', spawnId: 'sa-obj-draft', values: { 'sa-val-state': ':DraftState' } },
+        { elementId: 'sa-context', label: 'pay()',
+              description: 'The client calls the order and does not ask what state it is in', logType: 'REQUEST', arrowFromId: 'sa-client' },
+        { elementId: 'sa-obj-draft', label: 'state.pay(order)',
+              description: 'Order passes the call and itself to the current state', logType: 'FLOW' },
+        { elementId: 'sa-context', label: 'order.setState(new PaidState())',
+              description: 'DraftState accepts the payment and replaces itself with PaidState', logType: 'CREATE', spawnId: 'sa-obj-paid', values: { 'sa-val-state': ':PaidState' } },
+        { elementId: 'sa-context', label: 'ship()',
+              description: 'The next request goes to the same Order', logType: 'REQUEST', arrowFromId: 'sa-client' },
+        { elementId: 'sa-obj-paid', label: 'state.ship(order)',
+              description: 'Now PaidState answers: a draft would have refused to ship', logType: 'FLOW' },
+        { elementId: 'sa-context', label: 'order.setState(new ShippedState())',
+              description: 'The order moves on to ShippedState', logType: 'CREATE', spawnId: 'sa-obj-shipped', values: { 'sa-val-state': ':ShippedState' } },
+        { elementId: 'sa-context', label: 'deliver()',
+              description: 'The parcel has arrived', logType: 'REQUEST', arrowFromId: 'sa-client' },
+        { elementId: 'sa-obj-shipped', label: 'state.deliver(order)',
+              description: 'ShippedState handles the delivery', logType: 'FLOW' },
+        { elementId: 'sa-context', label: 'order.setState(new DeliveredState())',
+              description: 'The last transition: DeliveredState is final', logType: 'CREATE', spawnId: 'sa-obj-delivered', values: { 'sa-val-state': ':DeliveredState' } },
+        { elementId: 'sa-context', label: 'pay()',
+              description: 'The very first call once more', logType: 'REQUEST', arrowFromId: 'sa-client' },
+        { elementId: 'sa-obj-delivered', label: 'state.pay(order)',
+              description: 'The same pay() now lands in a state that allows nothing', logType: 'FLOW' },
+        { elementId: 'sa-client', label: 'throw "Order already delivered."',
+              description: 'One call, two outcomes, and not a single if in Order', logType: 'RESPONSE' }
+    ]
+});
+
+/* ===== Code Examples ===== */
+
+PV.patterns['state'].codeExamples = {
     order: {
         php: `<?php
 declare(strict_types=1);

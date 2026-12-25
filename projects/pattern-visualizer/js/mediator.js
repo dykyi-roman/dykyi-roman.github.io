@@ -1,130 +1,95 @@
 /* ===== Mediator Pattern ===== */
 
-PV['mediator'] = {};
+PV.patterns['mediator'] = {};
 
-PV['mediator'].modes = [
-    { id: 'chatroom', label: 'Chat Room', desc: 'A ChatRoom mediator coordinates communication between users. Instead of users talking directly to each other, they send messages through the ChatRoom, which broadcasts to all other participants. This decouples users from one another — they only know the mediator.' }
+PV.patterns['mediator'].modes = [
+    { id: 'chatroom', label: 'Chat Room', desc: 'A ChatRoom (mediator) coordinates communication between User objects. Instead of users referencing each other directly, they send messages through the ChatRoom, which broadcasts to all participants except the sender.' }
 ];
 
-PV['mediator'].depRules = [
-    { name: 'Mediator (Interface)', role: 'Defines the sendMessage(message, sender) contract for colleague communication' },
-    { name: 'ChatRoom', role: 'Concrete mediator that manages users and routes messages to all except the sender' },
-    { name: 'User', role: 'Colleague class that communicates with other users exclusively through the mediator' },
-    { name: 'Alice, Bob, Charlie', role: 'Concrete user instances that send and receive messages via the ChatRoom' }
+PV.patterns['mediator'].depRules = [
+    { name: 'Mediator (interface)', role: 'Defines sendMessage(message, sender) contract' },
+    { name: 'ChatRoom', role: 'Concrete mediator that routes messages between users' },
+    { name: 'User', role: 'Colleague that communicates via the mediator' }
 ];
 
-/* ---------- Shared render functions ---------- */
-
-function renderMediatorChatroom() {
-    var canvas = document.getElementById('pv-canvas');
-    canvas.innerHTML =
-        '<div class="layout-pattern-hierarchy" style="gap: 50px; padding: 30px 20px;">' +
-            /* Row 1: Mediator + ChatRoom side by side */
-            '<div class="pv-hierarchy-row" style="justify-content: center; gap: 120px;">' +
-                PV.renderClass('cls-md-mediator', 'Mediator', {
-                    stereotype: 'interface',
-                    methods: ['sendMessage(msg, sender)'],
-                    tooltip: I18N.t('mediator.tooltip.mediator', null, 'Mediator interface — defines the contract for routing messages between colleagues')
-                }) +
-                PV.renderClass('cls-md-chatroom', 'ChatRoom', {
-                    fields: ['users: User[]'],
-                    methods: ['sendMessage(msg, sender)', 'addUser(user)'],
-                    tooltip: I18N.t('mediator.tooltip.chatroom', null, 'Concrete mediator — manages registered users and broadcasts messages to all except the sender')
-                }) +
-            '</div>' +
-            PV.renderArrowConnector(I18N.t('mediator.arrow.mediates', null, 'mediates')) +
-            /* Row 3: User class */
-            '<div class="pv-hierarchy-row">' +
-                PV.renderClass('cls-md-user', 'User', {
-                    fields: ['name: string', 'mediator: Mediator'],
-                    methods: ['send(msg)', 'receive(msg, from)'],
-                    tooltip: I18N.t('mediator.tooltip.user', null, 'Colleague class — communicates with other users exclusively through the mediator, never directly')
-                }) +
-            '</div>' +
-            /* Row 4: Concrete user instances */
-            '<div class="pv-hierarchy-row" style="gap: 120px; margin-top: 20px;">' +
-                PV.renderObject('obj-alice', 'Alice', { tooltip: I18N.t('mediator.tooltip.obj-alice', null, 'Concrete user instance — sends and receives messages through the ChatRoom mediator') }) +
-                PV.renderObject('obj-bob', 'Bob', { tooltip: I18N.t('mediator.tooltip.obj-bob', null, 'Concrete user instance — receives broadcast messages from the ChatRoom') }) +
-                PV.renderObject('obj-charlie', 'Charlie', { tooltip: I18N.t('mediator.tooltip.obj-charlie', null, 'Concrete user instance — receives broadcast messages from the ChatRoom') }) +
-            '</div>' +
-            '<div class="pv-flow-legend">' +
-                '<div class="legend-item"><span class="legend-line-sync"></span> ' + I18N.t('ui.legend.flow', null, 'Flow') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-create"></span> ' + I18N.t('ui.legend.create', null, 'Create') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-response"></span> ' + I18N.t('ui.legend.response', null, 'Response') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-inherit"></span> ' + I18N.t('ui.legend.inherit', null, 'Inherit') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-compose"></span> ' + I18N.t('ui.legend.aggregate', null, 'Aggregate') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-depend"></span> ' + I18N.t('ui.legend.depend', null, 'Depend') + '</div>' +
-                '<div class="legend-item"><span style="display:inline-block;width:20px;height:14px;border:2px dashed var(--pv-accent);border-radius:2px;background:var(--pv-accent-bg);"></span> ' + I18N.t('ui.legend.object', null, 'Object') + '</div>' +
-            '</div>' +
-        '</div>';
-
-    setTimeout(function() {
-        PV.renderRelation('cls-md-chatroom', 'cls-md-mediator', 'inherit');
-        PV.renderRelation('cls-md-chatroom', 'cls-md-user', 'aggregate');
-        PV.renderRelation('cls-md-user', 'cls-md-mediator', 'depend');
-    }, 50);
-}
-
-/* ---------- Details ---------- */
-
-PV['mediator'].details = {
+PV.patterns['mediator'].details = {
     chatroom: {
         principles: [
-            'Centralize communication: colleagues never reference each other directly — all interaction flows through the mediator',
-            'Single Responsibility: the mediator encapsulates the interaction protocol, keeping colleagues focused on their own behavior',
-            'Open/Closed Principle: new colleagues can join without modifying existing ones — only the mediator needs awareness',
-            'Loose coupling: colleagues depend on the mediator abstraction, not on concrete peers, making the system easier to evolve',
-            'Replace many-to-many relationships with one-to-many: each colleague communicates only with the mediator, reducing the overall coupling graph'
+            'Centralized communication: all inter-object communication goes through the mediator',
+            'Loose coupling: colleagues know only the mediator interface, not each other',
+            'Single Responsibility: the mediator handles coordination, colleagues handle their own logic',
+            'Simplified protocols: many-to-many relationships become one-to-many via the mediator',
+            'Open/Closed Principle: new colleague types can be added without changing existing ones'
         ],
         concepts: [
-            { term: 'Mediator', definition: 'An interface declaring the communication contract (sendMessage). Colleagues hold a reference to this abstraction, not to each other.' },
-            { term: 'Concrete Mediator', definition: 'The ChatRoom implements the Mediator interface, maintaining a list of registered users and routing messages to all participants except the sender.' },
-            { term: 'Colleague', definition: 'The User class that communicates through the mediator. It calls send() which delegates to mediator.sendMessage(), and exposes receive() for incoming messages.' },
-            { term: 'Message', definition: 'The data payload routed by the mediator. The mediator decides who receives it based on the routing policy (broadcast, targeted, filtered).' }
+            { term: 'Mediator', definition: 'An interface declaring sendMessage() for routing messages between colleagues.' },
+            { term: 'Concrete Mediator', definition: 'ChatRoom implements the mediator interface and knows all registered users to route messages.' },
+            { term: 'Colleague', definition: 'User objects that communicate through the mediator rather than directly with each other.' },
+            { term: 'Message', definition: 'Data sent from one colleague to others, routed through the mediator.' }
         ],
         tradeoffs: {
             pros: [
-                'Decouples colleagues from each other — they only know the mediator interface',
-                'Centralizes complex communication logic in one place, making it easier to understand and maintain',
-                'Adding new colleagues requires no changes to existing ones — just register with the mediator',
-                'Simplifies many-to-many relationships into manageable one-to-many connections'
+                'Reduces coupling — components communicate through a single mediator',
+                'Centralizes complex communication logic in one place',
+                'Components can be reused independently of the mediator',
+                'Simplifies object protocols from many-to-many to one-to-many'
             ],
             cons: [
-                'The mediator can become a God Object if it absorbs too much logic from colleagues',
-                'Single point of failure — if the mediator breaks, all communication stops',
-                'Indirection makes it harder to trace message flow during debugging',
-                'Performance overhead for high-frequency messaging due to the routing layer'
+                'Mediator can become a God Object if too much logic accumulates',
+                'Single point of failure — if the mediator fails, all communication stops',
+                'Can be harder to understand the flow when all communication is indirect',
+                'Performance bottleneck if all messages route through one object'
             ],
-            whenToUse: 'Use when a set of objects communicate in complex, hard-to-maintain ways with many-to-many dependencies. The mediator simplifies the interaction by centralizing the communication protocol, especially in chat systems, UI component coordination, or event-driven architectures.'
+            whenToUse: 'Use when a set of objects communicate in complex but well-defined ways, when reusing an object is difficult because it references many other objects, or when you want to customize behavior distributed between several classes without creating many subclasses.'
         }
     }
 };
 
-/* ---------- Mode: chatroom ---------- */
+/* ===== Diagram & Flow ===== */
 
-PV['mediator'].chatroom = {
-    init: function() {
-        renderMediatorChatroom();
-    },
-    steps: function() {
-        return [
-            { elementId: 'cls-md-chatroom', label: 'ChatRoom', description: 'Users join the chat room', descriptionKey: 'mediator.step.chatroom.0', logType: 'REQUEST' },
-            { elementId: 'obj-alice', label: 'Alice', description: 'Alice joins ChatRoom', descriptionKey: 'mediator.step.chatroom.1', logType: 'CREATE', spawnId: 'obj-alice' },
-            { elementId: 'obj-bob', label: 'Bob', description: 'Bob joins ChatRoom', descriptionKey: 'mediator.step.chatroom.2', logType: 'CREATE', spawnId: 'obj-bob' },
-            { elementId: 'obj-charlie', label: 'Charlie', description: 'Charlie joins ChatRoom', descriptionKey: 'mediator.step.chatroom.3', logType: 'CREATE', spawnId: 'obj-charlie' },
-            { elementId: 'cls-md-user', label: 'User', description: 'Alice calls send("Hello everyone!")', descriptionKey: 'mediator.step.chatroom.4', logType: 'FLOW', arrowFromId: 'obj-alice' },
-            { elementId: 'cls-md-chatroom', label: 'ChatRoom', description: 'ChatRoom broadcasts to all except sender', descriptionKey: 'mediator.step.chatroom.5', logType: 'FLOW' },
-            { elementId: 'obj-bob', label: 'Bob', description: 'Bob.receive("Hello everyone!", Alice)', descriptionKey: 'mediator.step.chatroom.6', logType: 'RESPONSE', arrowFromId: 'cls-md-chatroom' },
-            { elementId: 'obj-charlie', label: 'Charlie', description: 'Charlie.receive("Hello everyone!", Alice)', descriptionKey: 'mediator.step.chatroom.7', logType: 'RESPONSE', arrowFromId: 'cls-md-chatroom' }
-        ];
-    },
-    stepOptions: function() { return { requestLabel: I18N.t('mediator.stepLabel.chatroom', null, 'Chat room communication via Mediator') }; },
-    run: function() {
-        PV.animateFlow(PV['mediator'].chatroom.steps(), PV['mediator'].chatroom.stepOptions());
-    }
-};
+PV.registerMode('mediator', 'chatroom', {
+    request: 'Chat room communication via Mediator pattern',
 
-PV['mediator'].codeExamples = {
+    view: function(v) {
+        return v.row([
+            v.cls('md-user', 'User', { fields: ['name: string', 'mediator: Mediator'], methods: ['send(message)', 'receive(message, from)', 'getName(): string'], tip: ['user', 'User communicates through the mediator, not directly with other users'] }),
+            v.cls('md-mediator', 'Mediator', { stereotype: 'interface', methods: [{ text: 'sendMessage(message, sender)', abstract: true }], tip: ['mediator', 'Mediator interface — declares sendMessage() for routing messages'] })
+        ], { gap: 190, style: 'align-items:center' }) +
+        v.cls('md-chatroom', 'ChatRoom', { fields: ['users: User[] = [alice, bob, charlie]'], methods: ['addUser(user)', 'sendMessage(message, sender)'], tip: ['chatroom', 'ChatRoom manages users and broadcasts messages to all except sender'] }) +
+        v.row([
+            v.obj('md-obj-alice', 'alice :User', { visible: true, tip: ['obj-alice', 'Alice — a user in the chat room'] }),
+            v.obj('md-obj-bob', 'bob :User', { visible: true, tip: ['obj-bob', 'Bob — a user in the chat room'] }),
+            v.obj('md-obj-charlie', 'charlie :User', { visible: true, tip: ['obj-charlie', 'Charlie — a user in the chat room'] })
+        ], { gap: 150, style: 'margin-top:90px' });
+    },
+    relations: [
+        ['md-user', 'md-mediator', 'aggregate'],
+        ['md-chatroom', 'md-mediator', 'implement'],
+        ['md-chatroom', 'md-user', 'aggregate', { shift: 26 }]
+    ],
+    steps: [
+        { elementId: 'md-obj-alice', label: 'alice.send("Hello everyone!")',
+              description: 'Alice wants to say something. She has no reference to Bob or Charlie', logType: 'REQUEST' },
+        { elementId: 'md-chatroom', label: 'mediator.sendMessage(message, this)',
+              description: 'She knows only the mediator and gives the message to it', logType: 'FLOW' },
+        { elementId: 'md-obj-bob', label: 'receive("Hello everyone!", "Alice")',
+              description: 'ChatRoom walks its users and skips the sender; Bob is first', logType: 'FLOW' },
+        { elementId: 'md-obj-charlie', label: 'receive("Hello everyone!", "Alice")',
+              description: 'Charlie gets the same message', logType: 'FLOW', arrowFromId: 'md-chatroom' },
+        { elementId: 'md-obj-bob', label: 'bob.send("Hi, Alice!")',
+              description: 'Bob answers in the same way', logType: 'REQUEST', noArrowFromPrev: true },
+        { elementId: 'md-chatroom', label: 'mediator.sendMessage(message, this)',
+              description: 'Again only through the mediator', logType: 'FLOW' },
+        { elementId: 'md-obj-alice', label: 'receive("Hi, Alice!", "Bob")',
+              description: 'Now Alice is a recipient', logType: 'FLOW' },
+        { elementId: 'md-obj-charlie', label: 'receive("Hi, Alice!", "Bob")',
+              description: 'A fourth user would mean one more addUser() and no change in User', logType: 'FLOW', arrowFromId: 'md-chatroom' }
+    ]
+});
+
+/* ===== Code Examples ===== */
+
+PV.patterns['mediator'].codeExamples = {
     chatroom: {
         php: `<?php
 declare(strict_types=1);
@@ -189,7 +154,8 @@ $chatRoom->addUser($alice);
 $chatRoom->addUser($bob);
 $chatRoom->addUser($charlie);
 
-$alice->send('Hello everyone!');`,
+$alice->send('Hello everyone!');
+$bob->send('Hi, Alice!');`,
 
         go: `package main
 
@@ -245,6 +211,7 @@ func main() {
 	chatRoom.AddUser(charlie)
 
 	alice.Send("Hello everyone!")
+	bob.Send("Hi, Alice!")
 }`,
 
         python: `from abc import ABC, abstractmethod
@@ -294,7 +261,8 @@ chat_room.add_user(alice)
 chat_room.add_user(bob)
 chat_room.add_user(charlie)
 
-alice.send("Hello everyone!")`,
+alice.send("Hello everyone!")
+bob.send("Hi, Alice!")`,
 
         rust: `use std::cell::RefCell;
 use std::rc::Rc;
@@ -364,6 +332,7 @@ fn main() {
     chat_room.add_user(charlie.clone());
 
     alice.send("Hello everyone!");
+    bob.send("Hi, Alice!");
 }`
     }
 };

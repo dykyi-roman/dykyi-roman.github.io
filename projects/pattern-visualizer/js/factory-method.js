@@ -1,90 +1,19 @@
 /* ===== Factory Method Pattern ===== */
 
-PV['factory-method'] = {};
+PV.patterns['factory-method'] = {};
 
-PV['factory-method'].modes = [
+PV.patterns['factory-method'].modes = [
     { id: 'logistics', label: 'Logistics', desc: 'Logistics app where each transport type has its own creator subclass implementing createTransport(). The parent Logistics class defines planDelivery() which calls the abstract createTransport() — each subclass decides which Transport to instantiate.' }
 ];
 
-PV['factory-method'].depRules = [
+PV.patterns['factory-method'].depRules = [
     { name: 'Creator (Abstract)', role: 'Declares the factory method returning a Product; may provide default implementation' },
     { name: 'Concrete Creator', role: 'Overrides factory method to return specific Product type' },
     { name: 'Product (Interface)', role: 'Common interface for all objects the factory method creates' },
     { name: 'Concrete Product', role: 'Implements the Product interface' }
 ];
 
-/* ===== Render: Logistics ===== */
-function renderFactoryMethodLogistics() {
-    var canvas = document.getElementById('pv-canvas');
-    canvas.innerHTML =
-        '<div class="layout-pattern-hierarchy" style="gap: 45px; padding: 30px 20px;">' +
-            /* Row 1: Abstract Creator + Product Interface */
-            '<div class="pv-hierarchy-row" style="gap: 140px;">' +
-                PV.renderClass('fm-logistics', 'Logistics', {
-                    stereotype: 'abstract',
-                    methods: ['<em>createTransport(): Transport</em>', 'planDelivery()'],
-                    tooltip: I18N.t('factory-method.tooltip.logistics', null, 'Abstract creator that declares the factory method createTransport() and uses it inside planDelivery()')
-                }) +
-                PV.renderClass('fm-transport', 'Transport', {
-                    stereotype: 'interface',
-                    methods: ['deliver()'],
-                    tooltip: I18N.t('factory-method.tooltip.transport', null, 'Product interface defining the contract all concrete transports must implement')
-                }) +
-            '</div>' +
-            /* Row 2: Creators with instances (left) | Products (right) */
-            '<div style="display: flex; gap: 30px; justify-content: center; align-items: flex-start; margin-top: 60px;">' +
-                /* SeaLogistics + :Ship */
-                '<div style="display: flex; flex-direction: column; align-items: center; gap: 20px;">' +
-                    PV.renderClass('fm-sea-logistics', 'SeaLogistics', {
-                        methods: ['createTransport(): Ship'],
-                        tooltip: I18N.t('factory-method.tooltip.sea-logistics', null, 'Concrete creator that overrides createTransport() to return a Ship instance')
-                    }) +
-                    PV.renderObject('obj-fm-ship', ':Ship', { tooltip: I18N.t('factory-method.tooltip.obj-ship', null, 'Runtime Ship instance created by SeaLogistics') }) +
-                '</div>' +
-                /* RoadLogistics + :Truck */
-                '<div style="display: flex; flex-direction: column; align-items: center; gap: 20px;">' +
-                    PV.renderClass('fm-road-logistics', 'RoadLogistics', {
-                        methods: ['createTransport(): Truck'],
-                        tooltip: I18N.t('factory-method.tooltip.road-logistics', null, 'Concrete creator that overrides createTransport() to return a Truck instance')
-                    }) +
-                    PV.renderObject('obj-fm-truck', ':Truck', { tooltip: I18N.t('factory-method.tooltip.obj-truck', null, 'Runtime Truck instance created by RoadLogistics') }) +
-                '</div>' +
-                /* Spacer */
-                '<div style="width: 60px;"></div>' +
-                /* Truck */
-                PV.renderClass('fm-truck', 'Truck', {
-                    methods: ['deliver()'],
-                    tooltip: I18N.t('factory-method.tooltip.truck', null, 'Concrete product implementing Transport — delivers goods by road')
-                }) +
-                /* Ship */
-                PV.renderClass('fm-ship', 'Ship', {
-                    methods: ['deliver()'],
-                    tooltip: I18N.t('factory-method.tooltip.ship', null, 'Concrete product implementing Transport — delivers goods by sea')
-                }) +
-            '</div>' +
-            /* Legend */
-            '<div class="pv-flow-legend">' +
-                '<div class="legend-item"><span class="legend-line-sync"></span> ' + I18N.t('ui.legend.flow', null, 'Flow') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-create"></span> ' + I18N.t('ui.legend.create', null, 'Create') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-response"></span> ' + I18N.t('ui.legend.response', null, 'Response') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-inherit"></span> ' + I18N.t('ui.legend.inherit', null, 'Inherit') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-depend"></span> ' + I18N.t('ui.legend.uses', null, 'Uses') + '</div>' +
-                '<div class="legend-item"><span style="display:inline-block;width:20px;height:14px;border:2px dashed var(--pv-accent);border-radius:2px;background:var(--pv-accent-bg);"></span> ' + I18N.t('ui.legend.object', null, 'Object') + '</div>' +
-                '<div class="legend-item"><span style="color:#10B981;font-weight:bold;font-size:13px;">✓</span> ' + I18N.t('ui.legend.property', null, 'Property') + '</div>' +
-            '</div>' +
-        '</div>';
-
-    setTimeout(function() {
-        PV.renderRelation('fm-road-logistics', 'fm-logistics', 'inherit');
-        PV.renderRelation('fm-sea-logistics', 'fm-logistics', 'inherit');
-        PV.renderRelation('fm-truck', 'fm-transport', 'inherit');
-        PV.renderRelation('fm-ship', 'fm-transport', 'inherit');
-        PV.renderRelation('fm-logistics', 'fm-transport', 'depend');
-    }, 50);
-}
-
-/* ===== Details ===== */
-PV['factory-method'].details = {
+PV.patterns['factory-method'].details = {
     logistics: {
         principles: [
             'The Creator class declares a factory method that subclasses override to produce different Products',
@@ -117,30 +46,69 @@ PV['factory-method'].details = {
     }
 };
 
-/* ===== Mode: logistics ===== */
-PV['factory-method'].logistics = {
-    init: function() {
-        renderFactoryMethodLogistics();
-    },
-    steps: function() {
-        return [
-            { elementId: 'fm-logistics', label: 'Client calls planDelivery()', description: 'Client invokes planDelivery() on the abstract Logistics reference', descriptionKey: 'factory-method.step.logistics.0', logType: 'REQUEST', badgePosition: 'top' },
-            { elementId: 'fm-logistics', label: 'Logistics.planDelivery()', description: 'planDelivery() internally calls the abstract createTransport() factory method', descriptionKey: 'factory-method.step.logistics.1', logType: 'FLOW', noArrowFromPrev: true, badgePosition: 'left' },
-            { elementId: 'fm-road-logistics', label: 'RoadLogistics.createTransport()', description: 'Concrete creator overrides createTransport() to instantiate a Truck', descriptionKey: 'factory-method.step.logistics.2', logType: 'FLOW', arrowFromId: 'fm-logistics' },
-            { elementId: 'fm-truck', label: 'new Truck()', description: 'Truck constructor is invoked by RoadLogistics', descriptionKey: 'factory-method.step.logistics.3', logType: 'CREATE', spawnId: 'obj-fm-truck', spawnLabel: ':Truck', arrowFromId: 'fm-road-logistics' },
-            { elementId: 'obj-fm-truck', label: ':Truck', description: 'Truck instance is returned to planDelivery()', descriptionKey: 'factory-method.step.logistics.4', logType: 'FLOW', noArrowFromPrev: true, badgePosition: 'right' },
-            { elementId: 'fm-transport', label: 'Transport.deliver()', description: 'planDelivery() calls deliver() on the returned Transport reference', descriptionKey: 'factory-method.step.logistics.5', logType: 'FLOW', arrowFromId: 'fm-logistics', badgePosition: 'top' },
-            { elementId: 'obj-fm-truck', label: 'Truck.deliver()', description: 'Concrete Truck executes delivery by road', descriptionKey: 'factory-method.step.logistics.6', logType: 'FLOW', arrowFromId: 'fm-transport' },
-            { elementId: 'fm-logistics', label: 'Delivery complete', description: 'planDelivery() finishes — goods delivered by Truck', descriptionKey: 'factory-method.step.logistics.7', logType: 'RESPONSE', arrowFromId: 'obj-fm-truck' }
-        ];
-    },
-    stepOptions: function() { return { requestLabel: I18N.t('factory-method.stepLabel.logistics', null, 'Plan delivery — subclass selects transport') }; },
-    run: function() {
-        PV.animateFlow(PV['factory-method'].logistics.steps(), PV['factory-method'].logistics.stepOptions());
-    }
-};
+/* ===== Diagram & Flow ===== */
 
-PV['factory-method'].codeExamples = {
+PV.registerMode('factory-method', 'logistics', {
+    request: 'Plan delivery — subclass selects transport',
+
+    view: function(v) {
+        return v.cls('fm-client', 'Client', { methods: ['ship(logistics)'], tip: ['client', 'Calls planDelivery() and depends only on the abstract Logistics class'] }) +
+        v.row([
+            v.col([
+                v.cls('fm-logistics', 'Logistics', {
+                    stereotype: 'abstract',
+                    methods: [{ text: '#createTransport(): Transport', abstract: true }, 'planDelivery()'],
+                    tip: ['logistics', 'Abstract creator that declares the factory method createTransport() and uses it inside planDelivery()']
+                }),
+                v.row([
+                    v.cls('fm-road-logistics', 'RoadLogistics', { methods: ['#createTransport(): Transport'], tip: ['road-logistics', 'Concrete creator that overrides createTransport() to return a Truck instance'] }),
+                    v.cls('fm-sea-logistics', 'SeaLogistics', { methods: ['#createTransport(): Transport'], tip: ['sea-logistics', 'Concrete creator that overrides createTransport() to return a Ship instance'] })
+                ], { gap: 24 })
+            ], { gap: 90 }),
+            v.col([
+                v.cls('fm-transport', 'Transport', { stereotype: 'interface', methods: [{ text: 'deliver()', abstract: true }], tip: ['transport', 'Product interface defining the contract all concrete transports must implement'] }),
+                v.row([
+                    v.col([v.cls('fm-truck', 'Truck', { methods: ['deliver()'], tip: ['truck', 'Concrete product implementing Transport — delivers goods by road'] }), v.obj('fm-obj-truck', ':Truck', { tip: ['obj-truck', 'Runtime Truck instance created by RoadLogistics'] })]),
+                    v.col([v.cls('fm-ship', 'Ship', { methods: ['deliver()'], tip: ['ship', 'Concrete product implementing Transport — delivers goods by sea'] }), v.obj('fm-obj-ship', ':Ship', { tip: ['obj-ship', 'Runtime Ship instance created by SeaLogistics'] })])
+                ], { gap: 30 })
+            ], { gap: 100 })
+        ], { gap: 60 });
+    },
+    relations: [
+        ['fm-road-logistics', 'fm-logistics', 'inherit'],
+        ['fm-sea-logistics', 'fm-logistics', 'inherit'],
+        ['fm-truck', 'fm-transport', 'implement'],
+        ['fm-ship', 'fm-transport', 'implement'],
+        ['fm-logistics', 'fm-transport', 'depend'],
+        ['fm-client', 'fm-logistics', 'depend']
+    ],
+    steps: [
+        { elementId: 'fm-logistics', label: 'planDelivery()',
+              description: 'The client holds a RoadLogistics object but knows it only as Logistics', logType: 'REQUEST', arrowFromId: 'fm-client' },
+        { elementId: 'fm-road-logistics', label: 'createTransport()',
+              description: 'planDelivery() calls the factory method, and the override in RoadLogistics runs', logType: 'FLOW' },
+        { elementId: 'fm-truck', label: 'new Truck()',
+              description: 'The subclass, not the base class, decides that the product is a Truck', logType: 'CREATE', spawnId: 'fm-obj-truck' },
+        { elementId: 'fm-logistics', label: 'return Transport',
+              description: 'The Truck comes back to planDelivery() as a Transport', logType: 'RESPONSE', arrowFromId: 'fm-road-logistics' },
+        { elementId: 'fm-obj-truck', label: 'deliver()',
+              description: 'planDelivery() calls deliver() on the returned Transport reference', logType: 'FLOW', arrowFromId: 'fm-logistics' },
+        { elementId: 'fm-client', label: '"by road"',
+              description: 'planDelivery() finishes — goods delivered by Truck', logType: 'RESPONSE', arrowFromId: 'fm-logistics' },
+        { elementId: 'fm-logistics', label: 'planDelivery()',
+              description: 'The same call on a SeaLogistics object — planDelivery() itself has not changed', logType: 'REQUEST', arrowFromId: 'fm-client' },
+        { elementId: 'fm-sea-logistics', label: 'createTransport()',
+              description: 'Now the override in SeaLogistics runs', logType: 'FLOW' },
+        { elementId: 'fm-ship', label: 'new Ship()',
+              description: 'SeaLogistics creates a Ship', logType: 'CREATE', spawnId: 'fm-obj-ship' },
+        { elementId: 'fm-client', label: '"by sea"',
+              description: 'Goods delivered by Ship: a new transport needs a new subclass, not a change in Logistics', logType: 'RESPONSE', arrowFromId: 'fm-logistics' }
+    ]
+});
+
+/* ===== Code Examples ===== */
+
+PV.patterns['factory-method'].codeExamples = {
     logistics: {
         php: `<?php
 declare(strict_types=1);

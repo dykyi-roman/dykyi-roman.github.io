@@ -22,70 +22,71 @@ Interactive visualizer for software architecture patterns — **MVC/MVP/MVVM**, 
 
 | Mode | Description |
 |------|-------------|
-| **HTTP Request** | HTTP request enters through Controller in Presentation layer, passes Request DTO to UseCase, delegates to AppService and domain services, dispatches domain events through EventDispatcher |
-| **Console Command** | Console command enters through CLI handler, delegates to AppService which orchestrates UseCase directly (no CommandBus). Dependencies always point inward |
-| **Message Consumer** | Async message enters through a message consumer, AppService handles orchestration, UseCase executes domain logic and dispatches domain events |
+| **HTTP Request** | HTTP request enters through Controller in the Presentation layer. Controller maps it to a Request DTO and calls AppService, which builds a Command and runs the UseCase. UseCase works with domain objects, saves them through the Repository interface and dispatches domain events through the EventDispatcher interface. Both interfaces belong to the Domain and are implemented in Infrastructure |
+| **Console Command** | Console command enters through a CLI handler and goes through AppService and UseCase just like an HTTP request: only the Presentation layer differs. Infrastructure handles persistence and cache. Dependencies always point towards the Domain |
+| **Message Consumer** | Async message enters through a message consumer and takes the same path: AppService, UseCase, Domain. The message is acknowledged only after the change is saved, so a failed attempt is delivered again |
 
 ### Clean Architecture (3 Modes)
 
 | Mode | Description |
 |------|-------------|
-| **HTTP Request** | Request flows from external Framework layer inward through Interface Adapters to Use Cases and Entities. Dependency Rule: inner layers never depend on outer layers |
-| **Console Command** | CLI adapter in the outer layer delegates inward to Use Cases. Same concentric ring structure with strict dependency direction |
-| **Message Consumer** | Message adapter triggers Use Case execution through the same inward-only dependency flow |
+| **HTTP Request** | Request flows inward through concentric rings: Frameworks & Drivers → Interface Adapters → Use Cases → Entities. The call to the database and the response go outward, but only through interfaces that the Use Cases ring declares itself. Dependencies always point inward — the Dependency Rule is the overriding principle |
+| **Console Command** | Console command enters through the outermost ring (Frameworks) and flows inward through adapters, InputBoundary, and use cases to entities. The same Dependency Rule applies — inner layers never reference outer layers |
+| **Message Consumer** | Async message arrives at the Frameworks ring, flows through Interface Adapters and InputBoundary to Use Cases and Entities. The result returns via OutputBoundary to the Presenter, which turns it into an acknowledgment for the broker |
 
 ### Hexagonal / Ports & Adapters (3 Modes)
 
 | Mode | Description |
 |------|-------------|
-| **HTTP Request** | HTTP adapter (driving port) sends request through the port to Application Core, which uses driven ports for persistence and external services |
-| **Console Command** | CLI adapter as a driving adapter, communicates with the core through ports. Core remains isolated from infrastructure |
-| **Message Consumer** | Message adapter drives the application core through an inbound port, core delegates outbound operations through driven ports |
+| **HTTP Request** | HTTP adapter (driving) receives the request and calls the input port, which the UseCase implements. The domain applies its rules, then the UseCase calls the output port, which a driven adapter (database) implements. Ports belong to the core, adapters stay outside |
+| **Console Command** | CLI adapter (driving) triggers the same input port. The core is completely agnostic to whether it was triggered by HTTP, CLI, or message |
+| **Message Consumer** | Message adapter (driving) consumes from queue. The hexagonal core processes identically - only the driving adapter differs |
 
 ### CQRS (3 Modes)
 
 | Mode | Description |
 |------|-------------|
-| **HTTP Request** | Command and Query paths are separated. Write side: Command → CommandBus → Handler → Aggregate → Event Store. Read side: Query → QueryBus → Handler → Read Model |
-| **Console Command** | CLI dispatches Commands through the CommandBus to write-side handlers. Read model projections keep query side in sync |
-| **Message Consumer** | Async message enters as a Command, processed through the write pipeline with event publication and read model synchronization |
+| **HTTP Request** | HTTP write request enters the Command Side: Command → CommandBus → CommandHandler → Aggregate → Write DB. The client gets its answer right away, the event reaches the Read Model later. Event Sourcing is often paired with CQRS, but it is a separate decision |
+| **Console Command** | Console query goes through the Query Side: Query → QueryBus → QueryHandler → ReadModel → Read DB, and the data comes back the same way. Read models are optimized for specific query patterns |
+| **Message Consumer** | An event from another service is translated into a command for the write side. The event that the write side publishes in turn updates the read side. Shows how CQRS handles eventual consistency |
 
 ### Event Sourcing (3 Modes)
 
 | Mode | Description |
 |------|-------------|
-| **HTTP Request** | State is derived from a sequence of events. Command creates events stored in Event Store. Projections rebuild read models from the event stream |
-| **Console Command** | CLI triggers command that produces domain events. Events are appended to the store, projections update materialized views |
-| **Message Consumer** | Async message triggers event generation. Full audit trail maintained in Event Store with snapshot support for performance |
+| **HTTP Request** | Command arrives via HTTP. The aggregate is rebuilt from its past events, checks the command and, instead of updating a row, emits a new event. The event is appended to the Event Store, the single source of truth, and read models catch up later |
+| **Console Command** | Demonstrates state reconstruction: all events from the Event Store are replayed in order to rebuild the current aggregate state. This is the core advantage of Event Sourcing |
+| **Message Consumer** | Events from the Event Store are projected into read-optimized views (projections). Each projection can build a different representation of the same event stream |
 
 ### Event-Driven Architecture (3 Modes)
 
 | Mode | Description |
 |------|-------------|
-| **HTTP (Publish)** | HTTP request triggers an action that publishes a domain event to the Event Bus. Multiple consumers react independently with no direct coupling |
-| **Choreography** | Services react to events independently without central coordination. Each service listens for relevant events and publishes new ones. Flow emerges from individual reactions |
-| **Orchestration (Saga)** | Saga orchestrator coordinates the distributed transaction, sending commands to services and managing compensation on failure |
+| **HTTP (Publish)** | HTTP request triggers an action that publishes a domain event to the Event Bus. Multiple consumers react independently, each to the events it has subscribed to. No direct coupling between producer and consumers |
+| **Choreography** | Services react to events independently without central coordination. Each service listens for events it cares about and publishes new events. The flow emerges from individual service reactions |
+| **Orchestration (Saga)** | A Saga orchestrator coordinates the distributed transaction. It sends commands to services and reacts to their responses, managing the overall workflow and compensation on failure |
 
 ### Microservices Architecture (4 Modes)
 
 | Mode | Description |
 |------|-------------|
-| **Sync (REST/gRPC)** | Synchronous request flows through the API Gateway to individual services. The gateway authenticates, routes, and aggregates responses. Services communicate via REST or gRPC through the gateway — never directly |
+| **Sync (REST/gRPC)** | Synchronous request enters through the API Gateway, which authenticates it and routes it to a service. Services call each other over REST or gRPC inside the Service Mesh: the gateway serves external clients only. The client waits until the whole chain has answered |
 | **Async (Events)** | Event-driven communication between services via a Message Queue. Services publish domain events after state changes. Other services consume relevant events and react independently. No direct service-to-service calls |
 | **Saga (Success)** | Successful distributed transaction coordinated by a Saga Orchestrator. Each step is a local transaction committed sequentially. All steps complete successfully and the order is fulfilled |
 | **Saga (Failure)** | Failed saga with compensating transactions executed in reverse order. Payment fails after inventory is reserved, triggering compensations to restore consistency |
 
-### Domain-Driven Design (7 Modes)
+### Domain-Driven Design (8 Modes)
 
 | Mode | Description |
 |------|-------------|
-| **HTTP Request** | Request flows through Presentation → Application → Domain layers. Aggregates enforce invariants, Domain Events propagate side effects, Repositories abstract persistence |
-| **Console Command** | CLI entry point delegates to Application layer Use Cases which orchestrate Aggregate operations and Domain Services |
-| **Message (Cross-Context)** | Domain Event from another Bounded Context arrives through the Anti-Corruption Layer, gets translated, and processed within the local context |
-| **Context Map** | Bird's-eye view of all Bounded Contexts and their strategic relationships: ACL, Shared Kernel, Customer-Supplier, Conformist |
-| **Open Host Service** | A context publishes a formal API (Open Host Service) with Published Language (OpenAPI/Protobuf). Multiple downstream contexts consume the same standardized contract |
-| **Saga (Cross-Context)** | Saga/Process Manager coordinates a business process spanning multiple Bounded Contexts. Each context owns its local transaction; the Saga orchestrates the overall workflow and handles compensation on failure |
-| **Domain Events** | A Domain Event propagates through the Event Bus to multiple contexts. Each consumer translates the event through its own ACL/Translator into its local Ubiquitous Language |
+| **HTTP Request** | HTTP request enters the Bounded Context through the Presentation layer (Controller). UseCase orchestrates domain logic and persists the Aggregate via Repository. Domain Events propagate between contexts through the EventBus |
+| **Console Command** | Console command triggers a use case within a Bounded Context. Domain logic stays isolated inside the context boundary, communicating with other contexts via Domain Events |
+| **Message (Cross-Context)** | Domain Event from another Bounded Context arrives through the Anti-Corruption Layer, gets translated, and processed within the local context. This demonstrates context mapping |
+| **Context Map** | Bird's-eye view of all Bounded Contexts and their strategic relationships: ACL, Shared Kernel, Customer-Supplier, Conformist. Before writing code, define how contexts relate to each other |
+| **Open Host Service** | A context publishes a formal API (Open Host Service) with Published Language (OpenAPI/Protobuf). Multiple downstream contexts consume the same standardized contract instead of point-to-point translations |
+| **Saga (Success)** | Saga/Process Manager coordinates a business process spanning multiple Bounded Contexts. Each context owns its local transaction; the Saga orchestrates the overall workflow. All steps succeed: Order → Payment → Shipment → COMPLETED |
+| **Saga (Failure)** | Payment fails after the Order is created. Saga Orchestrator triggers compensating transactions in reverse order: CancelOrder undoes the committed step. State machine reaches COMPENSATED instead of COMPLETED |
+| **Domain Events** | A Domain Event propagates through the Event Bus to multiple contexts. Each consumer translates the event through its own ACL/Translator into its local Ubiquitous Language, demonstrating eventual consistency |
 
 ### Global Controls
 
@@ -93,7 +94,7 @@ Interactive visualizer for software architecture patterns — **MVC/MVP/MVVM**, 
 |---------|-------------|
 | **Send Request** | Execute a request flow through the selected architecture pattern |
 | **Pause / Resume** | Freeze or resume the animation |
-| **Reset** | Clear all state, counters, logs, and re-initialize current mode |
+| **Reset** | Stop the flow, clear the counters and the log, and start the current mode afresh |
 | **Step Mode** | Toggle step-by-step execution with Back/Next navigation. Can be entered from a paused animation to continue step-by-step |
 | **Speed** | Adjustable animation speed: Slow, Normal, Fast, Ultra |
 
@@ -101,14 +102,17 @@ Interactive visualizer for software architecture patterns — **MVC/MVP/MVVM**, 
 
 - **Animated request flow** — step-by-step traversal through architecture layers with numbered steps
 - **SVG arrow connectors** — curved Bezier paths drawn between components with directional arrowheads
+- **Parallel steps** — what happens at the same moment lights up together and is numbered 3a, 3b, 3c
 - **Layer highlighting** — active layer glows during traversal, visited components retain visual state
 - **Step indicators** — numbered badges on arrows and components showing execution order
 - **Pattern description** — contextual description for the active mode
-- **Dependency rules panel** — allowed (green) and forbidden (red) dependency directions per pattern
+- **Dependency rules panel** — allowed (green) and forbidden (red) dependency directions per pattern, or per mode where the modes differ (MVC / MVP / MVVM, microservices, DDD)
 - **Collapsible Principles & Key Concepts** — pattern-specific principles and terminology
 - **Collapsible Trade-offs panel** — Pros, Cons & When to Use for each pattern/mode
-- **Color-coded event log** — timestamped entries with types: REQUEST, FLOW, COMMAND, EVENT, ERROR, RESPONSE. Supports Copy and Clear
-- **Live stats bar** — Layers traversed, Components hit (cumulative across requests)
+- **Color-coded event log** — timestamped entries, one colour per type (REQUEST, FLOW, COMMAND, EVENT, ASYNC, ERROR, COMPENSATE, RESPONSE, …). Supports Copy and Clear
+- **Live stats bar** — steps taken and zones reached in the current run; a zone is a layer, a ring or a service, and a mode without zones shows no counter
+- **Deep links** — `#ddd/saga-fail` opens an architecture and a mode
+- **Five languages** — en, ru, de, fr, es
 - **Architecture-specific color themes** — each pattern has its own accent color and dark background
 
 ### Architecture Color Themes
@@ -129,56 +133,83 @@ Interactive visualizer for software architecture patterns — **MVC/MVP/MVVM**, 
 
 ### Global Namespace Pattern
 
-All modules register on a shared `ARCHV` object (`window.ARCHV`). Each architecture file creates a namespace (e.g., `ARCHV.layered`, `ARCHV.clean`) with a `modes` array, `depRules` array, `details` object, and mode objects. Each mode object exposes:
+All modules register on a shared `ARCHV` object (`window.ARCHV`). Each architecture file is an IIFE that fills `ARCHV.{arch}`:
 
-- `init()` — renders the architecture diagram with layers, components, and connectors
-- `steps()` — returns an array of `{ elementId, label, description, logType, layerId }` objects that drive the animated flow
-- `run()` — executes the request flow: animates step-by-step traversal, draws arrows, updates stats, logs events
-- `stepOptions()` — returns options for step mode (e.g., `requestLabel`)
+- `modes` — `[{ id, label, desc }]`
+- `depRules` — one list of `{ from, to, allowed }`, or an object of lists keyed by mode
+- `details` — principles, concepts and trade-offs per mode
+- `zoneStat` — optional, how the zones are called in the stats bar
 
-Each architecture also defines a `details` object with per-mode `tradeoffs` containing `pros`, `cons`, and `whenToUse` arrays.
+and registers every mode with `ARCHV.defineMode(archId, modeId, spec)`:
+
+| Field | Description |
+|-------|-------------|
+| `render()` | Returns the HTML of the diagram, built from the `ARCHV.render*` helpers |
+| `steps` | The scenario, see below |
+| `requestLabel` | The line that opens the log |
+| `legend` | Optional labels for the arrow kinds; `false` for no legend. The kinds themselves are taken from the steps |
+
+`defineMode` turns the spec into the `init()`, `steps()`, `stepOptions()` and `run()` the app calls.
+
+### Steps
+
+A step is data: `{ elementId, label, description, logType, layerId }` plus what it needs of the following.
+
+| Field | Description |
+|-------|-------------|
+| `parallel` | Happens together with the step before it: same frame, numbered 3a, 3b, 3c |
+| `alsoIds` | Elements lit along with `elementId` |
+| `texts` | `{ elementId: text }` — texts the step changes on the diagram (the state of a saga) |
+| `arrowFromId`, `arrowToId` | Ends of the arrow. By default it runs from the previous step to this one |
+| `noArrowFromPrev` | No arrow at all |
+| `arrowKind` | Colour and line of the arrow, by default derived from `logType` |
+| `arrowBoth`, `arrowBow`, `arrowAlignId`, `arrowFromOffset`, `arrowToOffset`, `badgePosition` | Fine placement, for arrows that would otherwise run over each other |
 
 ### Application Lifecycle
 
 ```
 DOMContentLoaded
-  -> setupControls()              # bind Run, Pause, Reset, Speed, architecture tabs
-  -> readHash() || switchArch('mvc')     # restore from URL hash or default to MVC
-    -> renderModeTabs(archId)     # render mode buttons for selected architecture
-    -> switchMode(archId, modeId) # clear state, call mode.init(), show dep rules
+  -> I18N.load()                  # shared and project translations
+  -> readHash() or MVC            # restore from URL hash
+    -> switchArch(archId, modeId) # accent colour, mode tabs
+    -> switchMode(modeId)         # stop the run, mode.init(), rules, details, stats
 ```
+
+### How a Run Works
+
+The steps are grouped into frames. Painting frame `n` is one function, and Run, Step Mode and Back all use it, so they cannot draw different pictures. Everything on the canvas is derived from the frames painted so far: Back repaints the flow up to the previous frame, a resize redraws the arrows.
+
+Whatever changes the canvas — a mode switch, Reset, a second Run — bumps `ARCHV.state.runToken`; a loop that wakes up with an older token retires.
 
 ### Key Engine Components
 
-| Component | Function | Description |
-|-----------|----------|-------------|
-| `ARCHV.state` | State management | Current architecture, mode, running/paused state, step delay, stats counters |
-| `ARCHV.log()` | Event logging | Appends timestamped, type-coded entries to the event log panel |
-| `ARCHV.clearLog()` | Clear log | Clears all entries from the event log |
-| `ARCHV.copyLog()` | Copy log | Copies event log content to clipboard |
-| `ARCHV.updateStats()` | Stats display | Updates the stats bar DOM with current counter values |
-| `ARCHV.resetStats()` | Stats reset | Resets all counters (layers, components, deps, time, requests) to zero |
-| `ARCHV.addStats()` | Stats increment | Increments layers, components, deps, and time counters |
-| `ARCHV.nextRequestId()` | Request counter | Increments and returns the next request ID |
-| `ARCHV.animateFlow()` | Flow animation | Async step-by-step traversal with arrow drawing, layer highlighting, and stats |
-| `ARCHV.renderComponent()` | Component renderer | Generates `.archv-component` spans with icon, name, and optional tooltip |
-| `ARCHV.renderArrowConnector()` | Connector renderer | Generates vertical arrow dividers between layers with optional labels |
-| `ARCHV._drawArrow()` | Arrow drawing | SVG Bezier curve between two DOM elements with directional arrowheads |
-| `ARCHV._edgePoint()` | Edge calculation | Finds where a line from rect center toward target exits the bounding rect |
-| `ARCHV._drawStepBadge()` | Step badge | SVG numbered circle on the first step element |
-| `ARCHV.showDependencyRules()` | Dependency rules | Renders allowed/forbidden dependency directions in the rules panel |
-| `ARCHV.showTradeoffs()` | Trade-offs panel | Renders Pros, Cons & When to Use for current pattern/mode |
-| `ARCHV.setAccentColors()` | Theming | Sets `--archv-accent`, `--archv-accent-bg`, `--archv-accent-light` CSS variables per architecture |
-| `ARCHV.clearAnimations()` | Animation cleanup | Removes all SVG arrows, badges, and CSS animation classes |
-| `ARCHV.ensureTooltips()` | Tooltip init | Initializes hover tooltips on components |
-| `ARCHV.sleep()` | Pause support | Async delay with pause/resume capability |
-| `ARCHV.pause()` | Pause animation | Sets paused state, resolves pending sleep |
-| `ARCHV.resume()` | Resume animation | Clears paused state, resumes pending sleep |
-| `ARCHV.startStepMode()` | Step mode start | Initializes step-by-step execution with optional resume from index |
-| `ARCHV.stepForward()` | Step forward | Advances one step: highlights component, draws arrow, updates stats |
-| `ARCHV.stepBack()` | Step back | Reverses one step: redraws previous state from scratch |
-| `ARCHV.switchToStepMode()` | Pause-to-step | Converts a paused animation into step mode at the current step |
-| `ARCHV.exitStepMode()` | Exit step mode | Cleans up step mode state and restores normal controls |
+| Component | Description |
+|-----------|-------------|
+| `ARCHV.state` | Architecture, mode, running / paused, step delay and the flow on the canvas |
+| `ARCHV.defineMode()` | Registers a mode |
+| `ARCHV.text()` | Translation with the English text as a fallback |
+| `ARCHV.animateFlow()` | Plays the frames one after another |
+| `ARCHV.startStepMode()`, `stepForward()`, `stepBack()`, `exitStepMode()` | Step mode |
+| `ARCHV.switchToStepMode()` | Goes on by steps from where the paused run stands |
+| `ARCHV.pause()`, `ARCHV.resume()`, `ARCHV.sleep()` | Pause support |
+| `ARCHV.renderComponent()`, `renderComponents()`, `renderCard()`, `renderLayer()`, `renderContext()`, `renderBar()`, `renderArrowConnector()`, `renderLegend()` | HTML of the diagram |
+| `ARCHV.redrawMarks()` | Redraws arrows and badges, after a resize as well |
+| `ARCHV.updateStats()` | Counts zones and steps from the painted frames |
+| `ARCHV.syncControls()` | Draws the buttons from the state |
+| `ARCHV.showDetails()`, `showDependencyRules()` | Text panels |
+| `ARCHV.log()`, `clearLog()`, `copyLog()` | Event log |
+
+### Translations
+
+Texts live in `i18n/{lang}.json`, shared buttons and labels in `resources/i18n/ui.{lang}.json`. The English texts are also in the code, as fallbacks. Step descriptions are keyed by a hash of their English text (`arch.logtext.*`) and are translated into Russian only; German, French and Spanish show the English ones.
+
+### Checks
+
+```bash
+node verify.js
+```
+
+Walks the app through all the modes on a stand-in for the page and checks that every element a step points at is on the diagram and that each language has exactly the texts the app asks for. Run it after editing a scenario or a text.
 
 ## Project Structure
 
@@ -197,27 +228,17 @@ architecture-visualizer/
 │   ├── eventsourcing.js    # 3 modes: HTTP, Console, Message — event store & projections
 │   ├── eda.js              # 3 modes: HTTP, Choreography, Orchestration — event mesh layout
 │   ├── microservices.js    # 4 modes: Sync, Async, Saga Success, Saga Failure — gateway + services
-│   ├── ddd.js              # 7 modes: HTTP, Console, Message, Context Map, OHS, Saga, Domain Events
-│   └── app.js              # IIFE: architecture switching, mode tabs, control bindings, bootstrap
+│   ├── ddd.js              # 8 modes: HTTP, Console, Message, Context Map, OHS, Saga Success, Saga Failure, Domain Events
+│   └── app.js              # Architecture and mode switching, URL hash, control bindings, bootstrap
+├── i18n/                   # en, ru, de, fr, es
+├── verify.js               # Checks the scenarios and the translations: node verify.js
 ├── img.svg                 # Project preview image
 └── README.md
 ```
 
 ### Script Load Order
 
-Scripts must load in this exact order (each depends on the previous):
-
-1. `engine.js` — defines `ARCHV` namespace and all shared utilities
-2. `mvc.js` — registers `ARCHV.mvc` with MVC/MVP/MVVM triad layouts (default architecture)
-3. `layered.js` — registers `ARCHV.layered` with modes and rendering functions
-4. `clean.js` — registers `ARCHV.clean` with concentric ring visualization
-5. `hexagonal.js` — registers `ARCHV.hexagonal` with ports & adapters layout
-6. `cqrs.js` — registers `ARCHV.cqrs` with separated read/write paths
-7. `eventsourcing.js` — registers `ARCHV.eventsourcing` with event store flow
-8. `eda.js` — registers `ARCHV.eda` with event mesh and saga orchestration
-9. `microservices.js` — registers `ARCHV.microservices` with gateway, services, and saga layout
-10. `ddd.js` — registers `ARCHV.ddd` with DDD tactical and strategic patterns
-11. `app.js` — IIFE that reads all `ARCHV.*` namespaces and wires up the UI
+`engine.js` comes first (it defines `ARCHV`), `app.js` last (it starts everything). The architecture files between them do not depend on each other.
 
 ## Styling
 
@@ -240,22 +261,22 @@ The project uses its own `--archv-*` CSS variable namespace (separate from the s
 
 ### Responsive Breakpoints
 
-- **> 900px** — full layout with side-by-side components and dependency rules panel
-- **< 900px** — single column, stacked layers, simplified connectors
-- **< 600px** — architecture tabs wrap, controls stack, compact stats bar
+- **> 900px** — full layout
+- **< 900px** — architecture tabs in three columns, controls wrap; a diagram wider than the screen scrolls sideways and follows the active step
+- **< 600px** — smaller title, trade-offs in one column, log entries on two lines
 
 ## Tech Stack
 
 - **HTML5** — semantic markup with ARIA attributes (`role="tablist"`, `aria-selected`, `aria-expanded`, `aria-label`)
 - **CSS3** — custom properties, grid layout, flexbox, CSS animations, dark theme
-- **Vanilla JavaScript** — IIFE module in app.js, object literals for modes, async/await animations, SVG for arrow paths
+- **Vanilla JavaScript** — an IIFE per file, scenarios as data, async/await animations, SVG for arrow paths
 - **No dependencies** — zero npm packages, zero CDN libraries
 
 ## Running Locally
 
 ```bash
 # Any local HTTP server (required for fetch-based header loading)
-python -m http.server 8000
+python3 -m http.server 8000
 
 # Then open
 # http://localhost:8000/projects/architecture-visualizer/

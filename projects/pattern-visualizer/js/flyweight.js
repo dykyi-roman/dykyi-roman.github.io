@@ -1,139 +1,116 @@
 /* ===== Flyweight Pattern ===== */
 
-PV['flyweight'] = {};
+PV.patterns['flyweight'] = {};
 
-PV['flyweight'].modes = [
+PV.patterns['flyweight'].modes = [
     { id: 'forest', label: 'Forest Rendering', desc: 'TreeFactory shares TreeType objects (intrinsic state: name, color, texture) across many Tree instances (extrinsic state: x, y coordinates). When the factory receives a request for an existing type, it returns the cached object instead of creating a new one — drastically reducing memory usage.' }
 ];
 
-PV['flyweight'].depRules = [
+PV.patterns['flyweight'].depRules = [
     { name: 'Flyweight (TreeType)', role: 'Stores intrinsic (shared) state that can be reused across contexts' },
     { name: 'FlyweightFactory (TreeFactory)', role: 'Creates and manages flyweight objects, ensuring sharing' },
     { name: 'Context (Tree)', role: 'Stores extrinsic (unique) state and references a flyweight' },
     { name: 'Client', role: 'Maintains references to flyweights and computes/stores extrinsic state' }
 ];
 
-/* ---------- Shared render functions ---------- */
-
-function renderFlyweightForest() {
-    var canvas = document.getElementById('pv-canvas');
-    canvas.innerHTML =
-        '<div class="layout-pattern-hierarchy" style="gap: 40px; padding: 30px 20px;">' +
-            /* Row 1: Client */
-            '<div class="pv-hierarchy-row" style="justify-content: center;">' +
-                PV.renderClass('cls-fw-client', 'Client', {
-                    methods: ['plantTree(x, y, name, color, texture)'],
-                    tooltip: I18N.t('flyweight.tooltip.client', null, 'Client that plants trees by providing extrinsic coordinates and intrinsic type data to the factory')
-                }) +
-            '</div>' +
-            PV.renderArrowConnector(I18N.t('ui.legend.uses', null, 'uses')) +
-            /* Row 2: TreeFactory */
-            '<div class="pv-hierarchy-row" style="justify-content: center;">' +
-                PV.renderClass('cls-fw-factory', 'TreeFactory', {
-                    fields: ['cache: Map&lt;string, TreeType&gt;'],
-                    methods: ['getTreeType(name, color, texture): TreeType'],
-                    tooltip: I18N.t('flyweight.tooltip.factory', null, 'FlyweightFactory that caches TreeType objects — returns existing instance on cache hit, creates new one on miss')
-                }) +
-            '</div>' +
-            PV.renderArrowConnector(I18N.t('ui.legend.creates', null, 'creates')) +
-            /* Row 3: TreeType (Flyweight) */
-            '<div class="pv-hierarchy-row" style="justify-content: center;">' +
-                PV.renderClass('cls-fw-flyweight', 'TreeType', {
-                    fields: ['name: string', 'color: string', 'texture: string'],
-                    methods: ['render(x, y)'],
-                    tooltip: I18N.t('flyweight.tooltip.flyweight', null, 'Flyweight object storing intrinsic (shared) state — name, color, texture. Immutable and reused across many Tree contexts')
-                }) +
-            '</div>' +
-            /* Row 4: Tree objects referencing TreeType objects */
-            '<div class="pv-hierarchy-row" style="gap: 40px; margin-top: 20px; flex-wrap: wrap; justify-content: center;">' +
-                PV.renderObject('obj-oak-type', ':TreeType("Oak")', { tooltip: I18N.t('flyweight.tooltip.obj-oak-type', null, 'Shared flyweight for Oak trees — cached and reused by all Oak Tree instances') }) +
-                '<div style="margin-left: 30px;">' + PV.renderObject('obj-tree1', 'Tree(10,20)', { tooltip: I18N.t('flyweight.tooltip.obj-tree1', null, 'Tree at (10,20) referencing the shared OakType flyweight') }) + '</div>' +
-                '<div style="margin-left: 30px;">' + PV.renderObject('obj-tree2', 'Tree(50,70)', { tooltip: I18N.t('flyweight.tooltip.obj-tree2', null, 'Tree at (50,70) reusing the same OakType flyweight — no new TreeType created') }) + '</div>' +
-                '<div style="margin-left: 40px;">' + PV.renderObject('obj-pine-type', ':TreeType("Pine")', { tooltip: I18N.t('flyweight.tooltip.obj-pine-type', null, 'Shared flyweight for Pine trees — a separate cached type') }) + '</div>' +
-                PV.renderObject('obj-tree3', 'Tree(30,40)', { tooltip: I18N.t('flyweight.tooltip.obj-tree3', null, 'Tree at (30,40) referencing the shared PineType flyweight') }) +
-            '</div>' +
-            /* Flow Legend */
-            '<div class="pv-flow-legend">' +
-                '<div class="legend-item"><span class="legend-line-sync"></span> ' + I18N.t('ui.legend.flow', null, 'Flow') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-create"></span> ' + I18N.t('ui.legend.create', null, 'Create') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-response"></span> ' + I18N.t('ui.legend.response', null, 'Response') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-depend"></span> ' + I18N.t('ui.legend.uses', null, 'Uses') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-compose"></span> ' + I18N.t('ui.legend.compose', null, 'Compose') + '</div>' +
-                '<div class="legend-item"><span style="display:inline-block;width:20px;height:14px;border:2px dashed var(--pv-accent);border-radius:2px;background:var(--pv-accent-bg);"></span> ' + I18N.t('ui.legend.object', null, 'Object') + '</div>' +
-                '<div class="legend-item"><span style="color:#10B981;font-weight:bold;font-size:13px;">&#x2713;</span> ' + I18N.t('ui.legend.property', null, 'Property') + '</div>' +
-            '</div>' +
-        '</div>';
-
-    setTimeout(function() {
-        PV.renderRelation('cls-fw-factory', 'cls-fw-flyweight', 'depend');
-        PV.renderRelation('cls-fw-client', 'cls-fw-factory', 'depend');
-    }, 50);
-}
-
-/* ---------- Details ---------- */
-
-PV['flyweight'].details = {
+PV.patterns['flyweight'].details = {
     forest: {
         principles: [
-            'Separate intrinsic (shared) state from extrinsic (context-specific) state to minimize memory usage',
-            'Flyweight objects must be immutable — once created, their intrinsic state never changes',
-            'The factory is the single point of flyweight creation and lookup — clients never instantiate flyweights directly',
-            'Extrinsic state lives in the Context (Tree) and is passed to the flyweight at render time',
-            'Trading CPU for RAM: the lookup and parameter passing overhead is negligible compared to the memory savings when thousands of objects share the same flyweight'
+            'Share common state (intrinsic) across multiple objects to reduce memory consumption',
+            'Separate intrinsic state (shared, immutable) from extrinsic state (unique, context-dependent)',
+            'Use a factory to manage flyweight instances and ensure sharing',
+            'Flyweight objects must be immutable — their intrinsic state never changes after creation',
+            'Trade computation for memory: extrinsic state is recalculated or passed in rather than stored'
         ],
         concepts: [
-            { term: 'Intrinsic State', definition: 'Data that is shared across many contexts and stored inside the flyweight (TreeType: name, color, texture). It is context-independent and immutable.' },
-            { term: 'Extrinsic State', definition: 'Data that varies per context and is stored outside the flyweight (Tree: x, y coordinates). It is passed to the flyweight when operations are invoked.' },
-            { term: 'Flyweight Factory', definition: 'A factory that manages a pool of flyweight objects. It returns an existing flyweight if one with the requested intrinsic state exists, or creates and caches a new one otherwise.' },
-            { term: 'Immutability', definition: 'Flyweight objects must be immutable so they can be safely shared. Any mutable state must be extrinsic and managed by the context.' }
+            { term: 'Intrinsic State', definition: 'Shared data stored inside the flyweight (TreeType: name, color, texture). Immutable and context-independent — the same across all trees of this type.' },
+            { term: 'Extrinsic State', definition: 'Context-specific data stored outside the flyweight (Tree: x, y coordinates). Unique to each usage context and passed to the flyweight when needed.' },
+            { term: 'Flyweight Factory', definition: 'Creates and caches flyweight objects (TreeFactory). Returns existing instances for repeated requests, ensuring maximum sharing.' },
+            { term: 'Immutability', definition: 'Flyweight objects must be immutable to be safely shared. Any mutable state must be extrinsic and managed by the client or context.' }
         ],
         tradeoffs: {
             pros: [
-                'Dramatically reduces memory usage when many objects share identical intrinsic state',
-                'Centralizes object creation in the factory — easy to track and manage shared instances',
-                'Transparent to clients — Tree objects behave the same whether their TreeType is shared or unique',
-                'Scales well — adding thousands of trees costs only the extrinsic state per tree, not the full object'
+                'Dramatically reduces memory usage when many objects share common state',
+                'Flyweight factory ensures deduplication of shared state',
+                'Immutable shared objects are inherently thread-safe',
+                'Separating intrinsic/extrinsic state clarifies the data model'
             ],
             cons: [
-                'Increases code complexity — intrinsic vs. extrinsic state must be carefully identified and separated',
-                'Context objects must pass extrinsic state on every operation call, adding parameter overhead',
-                'Debugging is harder — multiple contexts reference the same flyweight object, making identity checks confusing',
-                'Not beneficial when few objects exist or when most state is extrinsic — the overhead outweighs the savings'
+                'Increased code complexity from splitting state into intrinsic and extrinsic',
+                'CPU overhead from recalculating or passing extrinsic state on each use',
+                'Debugging is harder when many objects reference the same flyweight',
+                'Not beneficial when objects have little shared state'
             ],
-            whenToUse: 'Use when an application creates a huge number of similar objects that consume significant memory, and most of their state can be extracted as shared intrinsic state — e.g., rendering forests, particle systems, character glyphs in a text editor.'
+            whenToUse: 'Use when an application creates a huge number of similar objects consuming significant memory, when most of the object state can be made extrinsic, and when the application does not depend on object identity.'
         }
     }
 };
 
-/* ---------- Mode: forest ---------- */
+/* ===== Diagram & Flow ===== */
 
-PV['flyweight'].forest = {
-    init: function() {
-        renderFlyweightForest();
-    },
-    steps: function() {
-        return [
-            { elementId: 'cls-fw-client', label: 'Client', description: 'Client needs tree "Oak" at (10,20)', descriptionKey: 'flyweight.step.forest.0', logType: 'REQUEST' },
-            { elementId: 'cls-fw-factory', label: 'TreeFactory', description: 'factory.getTreeType("Oak", "green", "oak.png")', descriptionKey: 'flyweight.step.forest.1', logType: 'FLOW', arrowFromOffset: {x: -0.2}, arrowToOffset: {x: -0.2} },
-            { elementId: 'cls-fw-factory', label: 'TreeFactory', description: 'Check cache — MISS', descriptionKey: 'flyweight.step.forest.2', logType: 'CACHE', noArrowFromPrev: true, badgePosition: 'left' },
-            { elementId: 'obj-oak-type', label: 'TreeType("Oak")', description: 'TreeType("Oak") created & cached', descriptionKey: 'flyweight.step.forest.3', logType: 'CREATE', spawnId: 'obj-oak-type', arrowFromOffset: {x: -0.35}, arrowToOffset: {x: -0.2} },
-            { elementId: 'obj-tree1', label: 'Tree(10,20)', description: 'Tree(10, 20, oakType) created', descriptionKey: 'flyweight.step.forest.4', logType: 'CREATE', spawnId: 'obj-tree1', arrowFromId: 'obj-oak-type' },
-            { elementId: 'cls-fw-client', label: 'Client', description: 'Tree(10,20) planted successfully', descriptionKey: 'flyweight.step.forest.5', logType: 'RESPONSE', arrowFromId: 'obj-tree1' },
-            { elementId: 'cls-fw-client', label: 'Client', description: 'Client needs "Oak" at (50,70)', descriptionKey: 'flyweight.step.forest.6', logType: 'REQUEST', noArrowFromPrev: true, badgePosition: 'top' },
-            { elementId: 'cls-fw-factory', label: 'TreeFactory', description: 'factory.getTreeType("Oak"...)', descriptionKey: 'flyweight.step.forest.7', logType: 'FLOW', arrowFromOffset: {x: 0.2}, arrowToOffset: {x: 0.2} },
-            { elementId: 'cls-fw-factory', label: 'TreeFactory', description: 'Check cache — HIT (same object reused)', descriptionKey: 'flyweight.step.forest.8', logType: 'CACHE', noArrowFromPrev: true, badgePosition: 'right' },
-            { elementId: 'obj-oak-type', label: 'TreeType("Oak")', description: 'Same TreeType returned from cache', descriptionKey: 'flyweight.step.forest.9', logType: 'RESPONSE', arrowFromId: 'cls-fw-factory', arrowFromOffset: {x: 0.35}, arrowToOffset: {x: 0.2} },
-            { elementId: 'obj-tree2', label: 'Tree(50,70)', description: 'Tree(50, 70, oakType) reuses flyweight', descriptionKey: 'flyweight.step.forest.10', logType: 'CREATE', spawnId: 'obj-tree2', arrowFromId: 'obj-oak-type' },
-            { elementId: 'cls-fw-client', label: 'Client', description: 'Tree(50,70) planted — shared TreeType', descriptionKey: 'flyweight.step.forest.11', logType: 'RESPONSE', arrowFromId: 'obj-tree2' }
-        ];
-    },
-    stepOptions: function() { return { requestLabel: I18N.t('flyweight.stepLabel.forest', null, 'Render forest with shared Flyweight objects') }; },
-    run: function() {
-        PV.animateFlow(PV['flyweight'].forest.steps(), PV['flyweight'].forest.stepOptions());
-    }
-};
+PV.registerMode('flyweight', 'forest', {
+    request: 'Render forest with shared Flyweight objects',
 
-PV['flyweight'].codeExamples = {
+    view: function(v) {
+        return v.row([
+            v.row([
+                v.cls('fw-tree', 'Tree', { fields: ['x: int', 'y: int', 'type: TreeType'], methods: ['render(): string'], tip: ['context', 'Context: the unique part of a tree — its coordinates — plus a reference to the shared type'] }),
+                v.cls('fw-client', 'Client', { methods: ['plantForest()'], tip: ['client', 'Client that plants trees using the factory'] })
+            ], { gap: 30, style: 'align-items:center' }),
+            v.row([
+                v.cls('fw-factory', 'TreeFactory', {
+                    fields: [{ text: 'cache: Map =', live: 'fw-val-cache', value: '{ }' }],
+                    methods: ['getTreeType(...): TreeType'],
+                    tip: ['factory', 'TreeFactory — caches and reuses TreeType flyweight objects']
+                }),
+                v.cls('fw-flyweight', 'TreeType', { fields: ['name: string', 'color: string', 'texture: string'], methods: ['render(x, y): string'], tip: ['flyweight', 'TreeType — shared intrinsic state (name, color, texture)'] })
+            ], { gap: 30, style: 'align-items:center' })
+        ], { gap: 100, style: 'align-items:center' }) +
+        v.row([
+            v.obj('fw-obj-tree1', ':Tree(10, 20)', { tip: ['obj-tree1', 'Tree at (10,20) referencing Oak TreeType'] }),
+            v.obj('fw-obj-tree2', ':Tree(50, 70)', { tip: ['obj-tree2', 'Tree at (50,70) reusing same Oak TreeType'] }),
+            v.obj('fw-obj-tree3', ':Tree(30, 40)', { tip: ['obj-tree3', 'Tree at (30,40) referencing Pine TreeType'] })
+        ], { gap: 90, style: 'margin-top:70px' }) +
+        v.row([
+            v.obj('fw-obj-oak', ':TreeType("Oak")', { tip: ['obj-oak-type', 'Cached Oak TreeType flyweight instance'] }),
+            v.obj('fw-obj-pine', ':TreeType("Pine")', { tip: ['obj-pine-type', 'Cached Pine TreeType flyweight instance'] })
+        ], { gap: 130, style: 'margin-top:40px' });
+    },
+    relations: [
+        ['fw-client', 'fw-tree', 'depend'],
+        ['fw-client', 'fw-factory', 'depend'],
+        ['fw-factory', 'fw-flyweight', 'aggregate'],
+        ['fw-obj-tree1', 'fw-obj-oak', 'link'],
+        ['fw-obj-tree2', 'fw-obj-oak', 'link'],
+        ['fw-obj-tree3', 'fw-obj-pine', 'link']
+    ],
+    steps: [
+        { elementId: 'fw-factory', label: 'getTreeType("Oak", ...)',
+              description: 'The client is going to plant an oak at (10, 20) and asks the factory for its type', logType: 'REQUEST', arrowFromId: 'fw-client' },
+        { elementId: 'fw-obj-oak', label: 'new TreeType("Oak", ...)',
+              description: 'Not in the cache yet: the factory creates the flyweight and keeps it', logType: 'CREATE', spawnId: 'fw-obj-oak', values: { 'fw-val-cache': '{ Oak }' } },
+        { elementId: 'fw-obj-tree1', label: 'new Tree(10, 20, oakType)',
+              description: 'The Tree stores only its coordinates and a reference to the type', logType: 'CREATE', arrowFromId: 'fw-client', spawnId: 'fw-obj-tree1' },
+        { elementId: 'fw-factory', label: 'getTreeType("Oak", ...)',
+              description: 'Another oak, now at (50, 70)', logType: 'REQUEST', arrowFromId: 'fw-client' },
+        { elementId: 'fw-factory', label: 'cache["Oak"]',
+              description: 'Found: the factory returns the same TreeType, nothing is created', logType: 'CACHE' },
+        { elementId: 'fw-obj-tree2', label: 'new Tree(50, 70, oakType)',
+              description: 'The second tree points to the object the first one already uses', logType: 'CREATE', arrowFromId: 'fw-client', spawnId: 'fw-obj-tree2' },
+        { elementId: 'fw-factory', label: 'getTreeType("Pine", ...)',
+              description: 'A pine at (30, 40): a different name, color and texture', logType: 'REQUEST', arrowFromId: 'fw-client' },
+        { elementId: 'fw-obj-pine', label: 'new TreeType("Pine", ...)',
+              description: 'A new combination, so the factory creates a second flyweight', logType: 'CREATE', spawnId: 'fw-obj-pine', values: { 'fw-val-cache': '{ Oak, Pine }' } },
+        { elementId: 'fw-obj-tree3', label: 'new Tree(30, 40, pineType)',
+              description: 'Three trees share two types; with a million trees there would still be two', logType: 'CREATE', arrowFromId: 'fw-client', spawnId: 'fw-obj-tree3' },
+        { elementId: 'fw-obj-oak', label: 'type.render(50, 70)',
+              description: 'To draw itself, a Tree passes its own coordinates to the shared type', logType: 'FLOW', arrowFromId: 'fw-obj-tree2' }
+    ]
+});
+
+/* ===== Code Examples ===== */
+
+PV.patterns['flyweight'].codeExamples = {
     forest: {
         php: `<?php
 declare(strict_types=1);
@@ -187,9 +164,10 @@ $tree1 = new Tree(10, 20, $oakType);
 $tree2 = new Tree(50, 70, $factory->getTreeType('Oak', 'green', 'oak.png'));
 $tree3 = new Tree(30, 40, $factory->getTreeType('Pine', 'dark-green', 'pine.png'));
 
-echo $tree1->render(); // Oak at (10,20) [green, oak.png]
-echo $tree2->render(); // Oak at (50,70) [green, oak.png]
-// $oakType === the TreeType inside $tree2 — same object, shared via cache`,
+echo $tree1->render(), PHP_EOL; // Oak at (10,20) [green, oak.png]
+echo $tree2->render(), PHP_EOL; // Oak at (50,70) [green, oak.png]
+echo $tree3->render(), PHP_EOL; // Pine at (30,40) [dark-green, pine.png]
+var_dump($oakType === $factory->getTreeType('Oak', 'green', 'oak.png')); // true: same object from the cache`,
 
         go: `package main
 

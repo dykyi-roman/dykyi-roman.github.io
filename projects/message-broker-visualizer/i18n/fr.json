@@ -4,329 +4,416 @@
 
   "mb.broker.rabbitmq": "RabbitMQ",
   "mb.broker.kafka": "Apache Kafka",
-  "mb.broker.redis": "Redis Pub/Sub",
-
-  "ui.tooltip.burst": "Envoyer 5 messages rapidement",
-  "ui.tooltip.error": "Le prochain message reçoit NACK",
-  "ui.tooltip.pause": "Pause/Reprise de la simulation",
-  "ui.tooltip.reset": "Réinitialiser tout l'état",
+  "mb.broker.redis": "Redis",
 
   "ui.breadcrumb.home": "Accueil",
   "ui.breadcrumb.projects": "Projets",
+
+  "ui.tooltip.burst": "Cinq messages de chaque producteur, à la suite",
+  "ui.tooltip.error": "Le prochain message échoue ; appuyez à nouveau pour annuler",
+  "ui.tooltip.pause": "Arrêter les consommateurs ; les producteurs continuent de publier",
+  "ui.tooltip.reset": "Recommencer ce mode à zéro",
+
   "ui.btn.run.burst": "Rafale",
   "ui.simulate_error": "Simuler une erreur",
   "ui.btn.pause": "Pause",
   "ui.btn.resume": "Reprendre",
   "ui.btn.reset": "Réinitialiser",
   "ui.publisher_confirms": "Confirmations de l'éditeur :",
-  "ui.stat.sent": "Envoyés",
-  "ui.stat.delivered": "Livrés",
-  "ui.stat.in_queue": "En file d'attente",
-  "ui.stat.msg_sec": "msg/sec",
-  "ui.details.title": "Principes et concepts clés",
-  "ui.details.principles": "Principes",
-  "ui.details.concepts": "Concepts clés",
-  "ui.log.header": "Journal d'événements",
+  "ui.btn.connect": "Connecter",
+  "ui.btn.disconnect": "Déconnecter",
+  "ui.btn.send": "Envoyer",
+  "ui.btn.send_request": "Envoyer une requête",
+  "ui.btn.emit": "Émettre un événement",
   "ui.btn.copy": "Copier",
   "ui.btn.clear": "Effacer",
   "ui.btn.copied": "Copié !",
+
+  "ui.stat.sent": "Envoyés",
+  "ui.stat.delivered": "Livrés",
+  "ui.stat.in_queue": "En file d'attente",
+  "ui.stat.lag": "Lag",
+  "ui.stat.msg_sec": "msg/sec",
+  "ui.card.sent": "Envoyés",
+  "ui.card.received": "Reçus",
+  "ui.card.processed": "Traités",
+  "ui.card.replies": "Réponses",
+  "ui.card.ack": "ACK",
+  "ui.card.nack": "NACK",
+  "ui.card.lost": "Perdus",
+  "ui.card.dups": "Doublons",
+  "ui.card.events": "Événements",
+  "ui.card.pending": "En attente",
+
   "ui.producers": "Producteurs",
   "ui.consumers": "Consommateurs",
   "ui.status.live": "en direct",
   "ui.status.paused": "en pause",
   "ui.status.error": "erreur",
-  "ui.log.error_nack": "Le prochain message déclenchera une erreur du broker (NACK)",
-  "ui.log.paused": "Broker en pause — consommateurs arrêtés",
-  "ui.log.resumed": "Broker repris — livraison des messages en file d'attente",
+  "ui.status.ready": "prêt",
+  "ui.status.busy": "occupé",
+
+  "ui.details.title": "Principes et concepts clés",
+  "ui.details.principles": "Principes",
+  "ui.details.concepts": "Concepts clés",
+
+  "ui.log.header": "Journal d'événements",
+  "ui.log.error_armed": "Le prochain message échouera",
+  "ui.log.error_disarmed": "Échec annulé",
+  "ui.log.paused": "Consommateurs en pause : les producteurs continuent de publier",
+  "ui.log.resumed": "Consommateurs relancés",
   "ui.log.reset": "État réinitialisé",
   "ui.log.confirms_on": "Confirmations de l'éditeur : ACTIVÉ",
   "ui.log.confirms_off": "Confirmations de l'éditeur : DÉSACTIVÉ",
-
   "ui.log.type.SEND": "ENVOYER",
   "ui.log.type.ROUTE": "ROUTE",
-  "ui.log.type.RECV": "REÇEVOIR",
-  "ui.log.type.ERROR": "ERREUR",
-  "ui.log.type.DRAIN": "DRAIN",
+  "ui.log.type.QUEUE": "FILE",
+  "ui.log.type.RECV": "RECEVOIR",
+  "ui.log.type.ACK": "ACK",
   "ui.log.type.REPLY": "RÉPONSE",
   "ui.log.type.CONFIRM": "CONFIRMER",
-  "ui.log.type.ACK": "ACK",
+  "ui.log.type.DRAIN": "DRAIN",
   "ui.log.type.SEEK": "SEEK",
   "ui.log.type.PMATCH": "PMATCH",
-  "ui.log.type.QUEUE": "FILE",
+  "ui.log.type.ERROR": "ERREUR",
 
-  "rabbitmq.name": "RabbitMQ",
+  "rabbitmq.log.send": "msg_id={id} → {target}",
+  "rabbitmq.log.send_key": "msg_id={id} routing_key=\"{key}\" → {target}",
+  "rabbitmq.log.route": "msg_id={id} routé vers {queues}",
+  "rabbitmq.log.unroutable": "msg_id={id} : aucune file liée pour « {key} », l'exchange abandonne le message",
+  "rabbitmq.log.enqueue": "msg_id={id} stocké dans {queue} (en attente : {count})",
+  "rabbitmq.log.recv": "msg_id={id} → {worker}",
+  "rabbitmq.log.redelivered": "msg_id={id} → {worker} (nouvelle livraison, redelivered=true)",
+  "rabbitmq.log.ack": "msg_id={id} basic.ack de {worker} : retiré de la file",
+  "rabbitmq.log.nack_requeue": "msg_id={id} échec de {worker} : basic.nack, requeue=true, retour dans la file",
+  "rabbitmq.log.nack_discard": "msg_id={id} échec de {worker} : basic.nack, requeue=false, message abandonné",
+  "rabbitmq.log.conn_lost": "msg_id={id} {worker} déconnecté avant l'ack : le message retourne dans la file",
+  "rabbitmq.log.drain": "{worker} est de retour, messages en attente : {count}",
+  "rabbitmq.log.confirm_ack": "msg_id={id} basic.ack du broker : accepté",
+  "rabbitmq.log.confirm_nack": "msg_id={id} basic.nack du broker : non stocké, à republier",
+  "rabbitmq.log.rpc_req": "msg_id={id} correlation_id={corrId} reply_to=amq.gen-reply → rpc_queue",
+  "rabbitmq.log.rpc_reply": "Le serveur répond dans amq.gen-reply, correlation_id={corrId}",
+  "rabbitmq.log.rpc_res": "Le client a associé la réponse à sa requête, correlation_id={corrId}",
+  "rabbitmq.log.rpc_timeout": "Pas de réponse : le client abandonne correlation_id={corrId}",
+  "rabbitmq.log.invalid_key": "« {key} » n'est pas valide : il faut des mots séparés par des points",
+
+  "rabbitmq.ui.add_pattern": "ajouter une liaison",
+  "rabbitmq.ui.remove_pattern": "Supprimer la liaison",
+  "rabbitmq.ui.rpc_waiting": "en attente dans rpc_queue",
+  "rabbitmq.ui.rpc_processing": "le serveur traite la requête",
+  "rabbitmq.ui.rpc_replied": "réponse reçue",
+  "rabbitmq.ui.rpc_timeout": "délai dépassé : pas de réponse",
 
   "rabbitmq.modes.hello.label": "1. Direct Queue",
-  "rabbitmq.modes.hello.desc": "P -> Queue -> C. Le producteur ecrit dans une file nommee, le Consumer lit depuis celle-ci. Un a un.",
-
+  "rabbitmq.modes.hello.desc": "P → Queue → C. Le producteur écrit dans une file nommée, le Consumer lit depuis celle-ci. Un à un.",
   "rabbitmq.modes.work.label": "2. Round-Robin",
-  "rabbitmq.modes.work.desc": "La file distribue les taches entre les workers en round-robin. Chaque message est traite par exactement un worker. Utilise pour le traitement parallele des taches lourdes.",
-
+  "rabbitmq.modes.work.desc": "La file distribue les tâches aux workers à tour de rôle, et prefetch_count=1 ne donne la suivante qu'après l'ack. Chaque tâche est traitée par un seul worker ; s'il échoue ou se déconnecte, elle retourne dans la file. Utilisé pour le traitement parallèle de tâches lourdes.",
   "rabbitmq.modes.pubsub.label": "3. Pub/Sub",
-  "rabbitmq.modes.pubsub.desc": "Le Fanout Exchange diffuse chaque message a tous les abonnes simultanement. Utilise pour la journalisation, l'invalidation de cache, les mises a jour en temps reel.",
-
+  "rabbitmq.modes.pubsub.desc": "Le Fanout Exchange diffuse chaque message à tous les abonnés simultanément. Utilisé pour la journalisation, l'invalidation de cache, les mises à jour en temps réel.",
   "rabbitmq.modes.routing.label": "4. Routing",
-  "rabbitmq.modes.routing.desc": "Le Direct Exchange livre les messages uniquement aux files dont la binding key correspond exactement. La routing key est definie par le producteur.",
-
+  "rabbitmq.modes.routing.desc": "Le Direct Exchange livre les messages uniquement aux files dont la binding key correspond exactement. La routing key est définie par le producteur.",
   "rabbitmq.modes.topics.label": "5. Topics",
-  "rabbitmq.modes.topics.desc": "Le Topic Exchange fait correspondre la routing key par patterns : * -- exactement un mot, # -- n'importe quel nombre de mots. Filtrage flexible des evenements par hierarchie.",
-
+  "rabbitmq.modes.topics.desc": "Le Topic Exchange fait correspondre la routing key par patterns : * — exactement un mot, # — n'importe quel nombre de mots. Filtrage flexible des événements par hiérarchie.",
   "rabbitmq.modes.rpc.label": "6. RPC",
-  "rabbitmq.modes.rpc.desc": "RPC via file : le client envoie une requete avec correlation_id et la file reply_to. Le serveur traite et repond. Le client attend la reponse dans sa file temporaire.",
-
+  "rabbitmq.modes.rpc.desc": "RPC via file : le client envoie une requête avec correlation_id et la file reply_to. Le serveur traite et répond. Le client attend la réponse dans sa file temporaire.",
   "rabbitmq.modes.confirms.label": "7. Confirms",
-  "rabbitmq.modes.confirms.desc": "Publisher Confirms -- le broker acquitte l'ecriture de chaque message via ACK/NACK. Garantit la livraison at-least-once cote producteur.",
+  "rabbitmq.modes.confirms.desc": "Publisher Confirms : le broker répond à chaque message par un ACK dès qu'il l'a pris en charge, ou par un NACK s'il n'a pas pu le stocker. Le producteur republie ce qui n'est pas confirmé, d'où une livraison at-least-once de son côté.",
 
   "rabbitmq.details.hello.principles": [
-    "Le pattern de messagerie le plus simple : un producteur envoie directement a une file nommee, un consumer lit depuis celle-ci",
-    "Les messages sont stockes dans la file jusqu'a ce qu'un consumer soit pret a les traiter (decouplage asynchrone)",
-    "Le default exchange (\"\") route les messages vers les files par nom -- aucune liaison explicite a l'exchange necessaire",
-    "Les messages sont supprimes de la file une fois acquittes par le consumer (at-most-once sans acquittement)",
-    "La file doit etre declaree avant utilisation ; le producteur et le consumer peuvent la declarer (operation idempotente)"
+    "Le pattern de messagerie le plus simple : un producteur envoie directement à une file nommée, un consumer lit depuis celle-ci",
+    "Les messages sont stockés dans la file jusqu'à ce qu'un consumer soit prêt à les traiter (découplage asynchrone)",
+    "Le default exchange (\"\") route les messages vers les files par nom — aucune liaison explicite à l'exchange nécessaire",
+    "Les messages sont supprimés de la file une fois acquittés par le consumer (at-most-once sans acquittement)",
+    "La file doit être déclarée avant utilisation ; le producteur et le consumer peuvent la déclarer (opération idempotente)"
   ],
   "rabbitmq.details.hello.concepts": [
-    { "term": "Queue", "definition": "Tampon FIFO qui stocke les messages jusqu'a leur consommation. Les files durables survivent aux redemarrages du broker." },
-    { "term": "Default Exchange", "definition": "Exchange sans nom (\"\") qui route les messages vers la file dont le nom correspond a la routing key." },
-    { "term": "Acknowledgment", "definition": "Le consumer envoie un ACK apres traitement. Sans ACK, les messages sont relivres si le consumer se deconnecte." },
-    { "term": "Durable Queue", "definition": "File qui persiste a travers les redemarrages du broker. Combinee avec les messages persistants pour une durabilite complete." },
-    { "term": "Connection", "definition": "Connexion TCP au broker. Les channels sont des connexions virtuelles legeres multiplexees sur une seule connexion TCP." }
+    { "term": "Queue", "definition": "Tampon FIFO qui stocke les messages jusqu'à leur consommation. Les files durables survivent aux redémarrages du broker." },
+    { "term": "Default Exchange", "definition": "Exchange sans nom (\"\") qui route les messages vers la file dont le nom correspond à la routing key." },
+    { "term": "Acknowledgment", "definition": "Le consumer envoie un ACK après traitement. Sans ACK, les messages sont relivrés si le consumer se déconnecte." },
+    { "term": "Durable Queue", "definition": "File qui persiste à travers les redémarrages du broker. Combinée avec les messages persistants pour une durabilité complète." },
+    { "term": "Connection", "definition": "Connexion TCP au broker. Les channels sont des connexions virtuelles légères multiplexées sur une seule connexion TCP." }
   ],
 
   "rabbitmq.details.work.principles": [
-    "La work queue distribue les taches entre plusieurs workers via dispatching round-robin",
-    "Chaque message est livre a exactement un worker -- pattern des competing consumers",
-    "prefetch_count=1 garantit qu'un worker recoit le message suivant seulement apres avoir acquitte le message en cours",
-    "Le dispatch equitable empeche les workers rapides d'etre inactifs tandis que les workers lents sont surcharges",
+    "La work queue distribue les tâches entre plusieurs workers via dispatching round-robin",
+    "Chaque message est livré à exactement un worker — pattern des competing consumers",
+    "prefetch_count=1 garantit qu'un worker reçoit le message suivant seulement après avoir acquitté le message en cours",
+    "Le dispatch équitable empêche les workers rapides d'être inactifs tandis que les workers lents sont surchargés",
     "L'acquittement manuel garantit que les messages sont remis en file si un worker tombe en panne pendant le traitement"
   ],
   "rabbitmq.details.work.concepts": [
-    { "term": "Round-Robin", "definition": "Dispatch par defaut : le broker envoie les messages aux consumers en rotation. Ne tient pas compte de la charge du consumer." },
-    { "term": "Prefetch", "definition": "Parametre QoS (prefetch_count) limitant le nombre de messages non acquittes qu'un consumer peut detenir. Cle du dispatch equitable." },
-    { "term": "Competing Consumers", "definition": "Plusieurs consumers sur la meme file. Chaque message va a exactement un consumer. Permet la mise a l'echelle horizontale." },
-    { "term": "Message TTL", "definition": "Duree de vie des messages. Les messages expires sont dead-lettered ou supprimes. Defini par file ou par message." },
-    { "term": "Dead Letter", "definition": "Les messages rejetes, expires ou depassant la longueur de file sont routes vers un dead-letter exchange pour inspection." }
+    { "term": "Round-Robin", "definition": "Dispatch par défaut : le broker envoie les messages aux consumers en rotation. Ne tient pas compte de la charge du consumer." },
+    { "term": "Prefetch", "definition": "Paramètre QoS (prefetch_count) limitant le nombre de messages non acquittés qu'un consumer peut détenir. Clé du dispatch équitable." },
+    { "term": "Competing Consumers", "definition": "Plusieurs consumers sur la même file. Chaque message va à exactement un consumer. Permet la mise à l'échelle horizontale." },
+    { "term": "Message TTL", "definition": "Durée de vie des messages. Les messages expirés sont dead-lettered ou supprimés. Défini par file ou par message." },
+    { "term": "Dead Letter", "definition": "Les messages rejetés, expirés ou dépassant la longueur de file sont routés vers un dead-letter exchange pour inspection." }
   ],
 
   "rabbitmq.details.pubsub.principles": [
-    "Le fanout exchange diffuse chaque message a toutes les files liees -- veritable pattern publish/subscribe",
-    "Chaque abonne obtient sa propre file ; les messages sont copies dans chaque file liee independamment",
-    "Les producteurs ne savent pas quelles files existent -- decouplage total entre editeurs et abonnes",
-    "Les files temporaires (exclusive, auto-delete) sont typiques pour les abonnes n'ayant pas besoin de persistance",
-    "Ajouter un nouvel abonne ne necessite aucun changement cote producteur -- il suffit de lier une nouvelle file a l'exchange"
+    "Le fanout exchange diffuse chaque message à toutes les files liées — véritable pattern publish/subscribe",
+    "Chaque abonné obtient sa propre file ; les messages sont copiés dans chaque file liée indépendamment",
+    "Les producteurs ne savent pas quelles files existent — découplage total entre éditeurs et abonnés",
+    "Les files temporaires (exclusive, auto-delete) sont typiques pour les abonnés n'ayant pas besoin de persistance",
+    "Ajouter un nouvel abonné ne nécessite aucun changement côté producteur — il suffit de lier une nouvelle file à l'exchange"
   ],
   "rabbitmq.details.pubsub.concepts": [
-    { "term": "Fanout Exchange", "definition": "Ignore completement les routing keys. Livre une copie de chaque message a chaque file liee. Pattern un-vers-plusieurs." },
-    { "term": "Binding", "definition": "Lien entre un exchange et une file. Pour les fanout exchanges, la binding key est ignoree." },
-    { "term": "Exclusive Queue", "definition": "File qu'une seule connexion peut utiliser. Automatiquement supprimee lorsque la connexion se ferme. Ideale pour les abonnes temporaires." },
-    { "term": "Exchange", "definition": "Recoit les messages des producteurs et les route vers les files selon le type (fanout, direct, topic, headers)." },
-    { "term": "Auto-Delete", "definition": "File ou exchange automatiquement supprime lorsque le dernier consumer se deconnecte." }
+    { "term": "Fanout Exchange", "definition": "Ignore complètement les routing keys. Livre une copie de chaque message à chaque file liée. Pattern un-vers-plusieurs." },
+    { "term": "Binding", "definition": "Lien entre un exchange et une file. Pour les fanout exchanges, la binding key est ignorée." },
+    { "term": "Exclusive Queue", "definition": "File qu'une seule connexion peut utiliser. Automatiquement supprimée lorsque la connexion se ferme. Idéale pour les abonnés temporaires." },
+    { "term": "Exchange", "definition": "Reçoit les messages des producteurs et les route vers les files selon le type (fanout, direct, topic, headers)." },
+    { "term": "Auto-Delete", "definition": "Une file est supprimée quand son dernier consumer se désabonne, un exchange quand la dernière file en est déliée." }
   ],
 
   "rabbitmq.details.routing.principles": [
-    "Le direct exchange route les messages uniquement vers les files dont la binding key correspond exactement a la routing key",
-    "Plusieurs files peuvent etre liees au meme exchange avec la meme routing key -- les messages sont copies dans toutes",
-    "Une file peut avoir plusieurs liaisons avec differentes routing keys pour recevoir des messages de plusieurs sources",
-    "La routing key est definie par le producteur a la publication ; la binding key est definie par le consumer a la liaison",
-    "Le direct exchange permet le filtrage selectif des messages -- les consumers recoivent uniquement les types de messages dont ils ont besoin"
+    "Le direct exchange route les messages uniquement vers les files dont la binding key correspond exactement à la routing key",
+    "Plusieurs files peuvent être liées au même exchange avec la même routing key — les messages sont copiés dans toutes",
+    "Une file peut avoir plusieurs liaisons avec différentes routing keys pour recevoir des messages de plusieurs sources",
+    "La routing key est définie par le producteur à la publication ; la binding key est définie par le consumer à la liaison",
+    "Le direct exchange permet le filtrage sélectif des messages — les consumers reçoivent uniquement les types de messages dont ils ont besoin"
   ],
   "rabbitmq.details.routing.concepts": [
-    { "term": "Direct Exchange", "definition": "Route les messages par correspondance exacte de routing key. Le message ne va qu'aux files liees avec la meme cle." },
-    { "term": "Routing Key", "definition": "Chaine definie par le producteur sur chaque message. Le direct exchange la compare aux binding keys pour les decisions de routage." },
-    { "term": "Binding Key", "definition": "Chaine specifiee lors de la liaison d'une file a un exchange. Doit correspondre exactement a la routing key pour les direct exchanges." },
-    { "term": "Selective Filtering", "definition": "Chaque consumer se lie avec des cles specifiques et ne recoit que les messages correspondants. Contrairement au fanout, tous les messages ne vont pas partout." },
-    { "term": "Multiple Bindings", "definition": "Une file peut se lier plusieurs fois avec differentes cles au meme exchange, recevant les messages correspondant a n'importe laquelle." }
+    { "term": "Direct Exchange", "definition": "Route les messages par correspondance exacte de routing key. Le message ne va qu'aux files liées avec la même clé." },
+    { "term": "Routing Key", "definition": "Chaîne définie par le producteur sur chaque message. Le direct exchange la compare aux binding keys pour les décisions de routage." },
+    { "term": "Binding Key", "definition": "Chaîne spécifiée lors de la liaison d'une file à un exchange. Doit correspondre exactement à la routing key pour les direct exchanges." },
+    { "term": "Selective Filtering", "definition": "Chaque consumer se lie avec des clés spécifiques et ne reçoit que les messages correspondants. Contrairement au fanout, tous les messages ne vont pas partout." },
+    { "term": "Multiple Bindings", "definition": "Une file peut se lier plusieurs fois avec différentes clés au même exchange, recevant les messages correspondant à n'importe laquelle." }
   ],
 
   "rabbitmq.details.topics.principles": [
-    "Le topic exchange fait correspondre les routing keys par patterns de mots separes par des points utilisant * (un mot) et # (zero ou plusieurs mots)",
-    "La routing key doit etre une chaine separee par des points (par exemple, \"order.created.eu\") -- maximum 255 octets",
-    "Le pattern * substitue exactement un mot ; # substitue zero ou plusieurs mots -- hierarchie de filtrage puissante",
-    "Un topic exchange with une liaison \"#\" se comporte comme un fanout ; sans jokers, il se comporte comme un direct",
-    "Les topic exchanges permettent des hierarchies d'evenements : \"order.*\" recoit tous les evenements de commande, \"*.created.*\" recoit tous les evenements de creation"
+    "Le topic exchange fait correspondre les routing keys par patterns de mots séparés par des points utilisant * (un mot) et # (zéro ou plusieurs mots)",
+    "La routing key doit être une chaîne séparée par des points (par exemple, \"order.created.eu\") — maximum 255 octets",
+    "Le pattern * substitue exactement un mot ; # substitue zéro ou plusieurs mots — hiérarchie de filtrage puissante",
+    "Un topic exchange avec une liaison \"#\" se comporte comme un fanout ; sans jokers, il se comporte comme un direct",
+    "Les topic exchanges permettent des hiérarchies d'événements : \"order.#\" reçoit tous les événements de commande, \"*.created.#\" tous les événements de création"
   ],
   "rabbitmq.details.topics.concepts": [
-    { "term": "Topic Exchange", "definition": "Route les messages par correspondance de patterns sur les routing keys separees par des points. Supporte les jokers * et #." },
-    { "term": "* Wildcard", "definition": "Correspond a exactement un mot dans la routing key. \"order.*.eu\" correspond a \"order.created.eu\" mais pas a \"order.eu\"." },
-    { "term": "# Wildcard", "definition": "Correspond a zero ou plusieurs mots. \"order.#\" correspond a \"order\", \"order.created\", \"order.created.eu\", etc." },
+    { "term": "Topic Exchange", "definition": "Route les messages par correspondance de patterns sur les routing keys séparées par des points. Supporte les jokers * et #." },
+    { "term": "* Wildcard", "definition": "Correspond à exactement un mot dans la routing key. \"order.*.eu\" correspond à \"order.created.eu\" mais pas à \"order.eu\"." },
+    { "term": "# Wildcard", "definition": "Correspond à zéro ou plusieurs mots. \"order.#\" correspond à \"order\", \"order.created\", \"order.created.eu\", etc." },
     { "term": "Word", "definition": "Un segment entre les points dans la routing key. \"stock.usd.nyse\" a trois mots : \"stock\", \"usd\", \"nyse\"." },
-    { "term": "Hierarchy", "definition": "Les cles topic forment une hierarchie naturelle (domain.event.region) permettant un abonnement flexible a n'importe quel niveau." }
+    { "term": "Hierarchy", "definition": "Les clés topic forment une hiérarchie naturelle (domain.event.region) permettant un abonnement flexible à n'importe quel niveau." }
   ],
 
   "rabbitmq.details.rpc.principles": [
-    "RPC via messagerie : le client envoie une requete avec la file reply_to et le correlation_id, le serveur traite et repond",
-    "Chaque client cree une callback queue exclusive pour recevoir les reponses -- une file par connexion client",
-    "Le correlation_id associe les reponses aux requetes, permettant plusieurs RPC en cours sur la meme callback queue",
-    "Le serveur est sans etat -- il consomme simplement de la file de requetes et publie a l'adresse reply_to",
-    "Le RPC via messagerie ajoute de la fiabilite (tentatives, persistance) mais introduit de la latence par rapport aux appels HTTP directs"
+    "RPC via messagerie : le client envoie une requête avec la file reply_to et le correlation_id, le serveur traite et répond",
+    "Chaque client crée une callback queue exclusive pour recevoir les réponses — une file par connexion client",
+    "Le correlation_id associe les réponses aux requêtes, permettant plusieurs RPC en cours sur la même callback queue",
+    "Le serveur est sans état — il consomme simplement de la file de requêtes et publie à l'adresse reply_to",
+    "Le RPC via messagerie ajoute de la fiabilité (tentatives, persistance) mais introduit de la latence par rapport aux appels HTTP directs"
   ],
   "rabbitmq.details.rpc.concepts": [
-    { "term": "Correlation ID", "definition": "Identifiant unique defini sur le message de requete. Le serveur le copie dans la reponse pour que le client puisse associer les paires requete-reponse." },
-    { "term": "Reply-To Queue", "definition": "File exclusive creee par le client. Son nom est envoye dans la propriete reply_to pour que le serveur sache ou envoyer la reponse." },
-    { "term": "Callback Queue", "definition": "Identique a la reply-to queue. Le client ecoute cette file pour les reponses RPC. Typiquement exclusive et auto-delete." },
-    { "term": "Request-Reply", "definition": "Pattern ou une partie envoie une requete et attend une reponse. Via messagerie, c'est asynchrone mais semble synchrone pour l'appelant." },
-    { "term": "Timeout", "definition": "Le client devrait definir un delai d'attente pour les reponses RPC. Si le serveur tombe, le client doit gerer l'absence de reponse gracieusement." }
+    { "term": "Correlation ID", "definition": "Identifiant unique défini sur le message de requête. Le serveur le copie dans la réponse pour que le client puisse associer les paires requête-réponse." },
+    { "term": "Reply-To Queue", "definition": "File exclusive créée par le client. Son nom est envoyé dans la propriété reply_to pour que le serveur sache où envoyer la réponse." },
+    { "term": "Callback Queue", "definition": "Identique à la reply-to queue. Le client écoute cette file pour les réponses RPC. Typiquement exclusive et auto-delete." },
+    { "term": "Request-Reply", "definition": "Pattern où une partie envoie une requête et attend une réponse. Via messagerie, c'est asynchrone mais semble synchrone pour l'appelant." },
+    { "term": "Timeout", "definition": "Le client devrait définir un délai d'attente pour les réponses RPC. Si le serveur tombe, le client doit gérer l'absence de réponse proprement." }
   ],
 
   "rabbitmq.details.confirms.principles": [
-    "Publisher confirms : le broker acquitte (ACK/NACK) chaque message apres son ecriture sur disque ou sa livraison",
-    "Sans confirms, le producteur n'a aucun moyen de savoir si le broker a recu et persiste le message",
-    "Les messages sont confirmes dans l'ordre ; un seul ACK with multiple=true peut confirmer tous les messages jusqu'a ce numero de sequence",
-    "NACK indique que le broker n'a pas pu traiter le message (par exemple, disque plein, erreur interne)",
+    "Publisher confirms : le broker acquitte un message dès qu'il en est responsable — transitoire quand toutes les files l'ont reçu, persistant quand il est sur disque, non routable immédiatement",
+    "Sans confirms, le producteur n'a aucun moyen de savoir si le broker a reçu et persisté le message",
+    "Les confirmations sont asynchrones et peuvent arriver dans le désordre ; un seul ACK avec multiple=true confirme tous les messages jusqu'à ce numéro de séquence",
+    "NACK signifie que le broker n'a pas pu accepter le message : erreur interne de la file, ou file pleine avec overflow=reject-publish",
     "Publisher confirms + consumer ACK + files durables + messages persistants = livraison at-least-once de bout en bout"
   ],
   "rabbitmq.details.confirms.concepts": [
-    { "term": "Publisher Confirm", "definition": "Le broker envoie un ACK au producteur apres avoir mis en file/persiste le message avec succes. Confirmation asynchrone." },
-    { "term": "Sequence Number", "definition": "Numero croissant de maniere monotone attribue a chaque message publie. Utilise pour suivre quels messages sont confirmes." },
-    { "term": "Batch Confirm", "definition": "ACK with multiple=true confirme tous les messages jusqu'au numero de sequence donne. Plus efficace que les confirmations par message." },
-    { "term": "NACK", "definition": "Acquittement negatif du broker. Indique que le message n'a pas ete traite. Le producteur devrait reessayer ou gerer l'echec." },
-    { "term": "At-Least-Once", "definition": "Garantie de livraison : le message est livre au moins une fois (peut etre duplique). Obtenu avec confirms + messages persistants + files durables." }
+    { "term": "Publisher Confirm", "definition": "Le broker envoie un ACK au producteur après avoir mis en file/persisté le message avec succès. Confirmation asynchrone." },
+    { "term": "Sequence Number", "definition": "Numéro croissant de manière monotone attribué à chaque message publié. Utilisé pour suivre quels messages sont confirmés." },
+    { "term": "Batch Confirm", "definition": "ACK avec multiple=true confirme tous les messages jusqu'au numéro de séquence donné. Plus efficace que les confirmations par message." },
+    { "term": "NACK", "definition": "Acquittement négatif du broker. Indique que le message n'a pas été traité. Le producteur devrait réessayer ou gérer l'échec." },
+    { "term": "At-Least-Once", "definition": "Garantie de livraison : le message est livré au moins une fois (peut être dupliqué). Obtenu avec confirms + messages persistants + files durables." }
   ],
 
-  "kafka.name": "Apache Kafka",
+  "kafka.log.send": "msg_id={id} {label} → P{part}",
+  "kafka.log.route": "msg_id={id} ajouté à P{part}, offset={offset}",
+  "kafka.log.replicated": "P{part}:{offset} copié sur les followers : {brokers}",
+  "kafka.log.recv": "msg_id={id} P{part}:{offset} → {group}/{consumer}, offset commité",
+  "kafka.log.error": "msg_id={id} P{part}:{offset} échec de {group}/{consumer} : offset non commité, l'enregistrement sera relu",
+  "kafka.log.rebalance": "[REBALANCE] {group} arrête la lecture jusqu'à la réaffectation des partitions",
+  "kafka.log.rebalance_done": "[REBALANCE] {group} : {assignment}",
+  "kafka.log.recreated": "Le topic est recréé, partitions : {count}. Un topic existant peut en gagner, jamais en perdre",
+  "kafka.log.retention_deleted": "La rétention a supprimé les plus anciens enregistrements : {count}",
+  "kafka.log.seek": "{group} seek → {positions}",
+  "kafka.log.replay_complete": "{group} a rejoué jusqu'à la fin du journal",
+  "kafka.log.out_of_range": "{group} P{part} : l'offset {offset} est déjà supprimé par la rétention, auto.offset.reset=earliest → {start}",
+  "kafka.log.lost": "msg_id={id} perdu en route : avec acks=0 le producteur ne le saura jamais",
+  "kafka.log.acked": "msg_id={id} le producteur a reçu son ack",
+  "kafka.log.ack_lost": "msg_id={id} est stocké mais l'ack est perdu : le producteur le renvoie",
+  "kafka.log.dedup": "msg_id={id} seq={seq} est déjà en P{part}:{offset} : le broker ignore la répétition",
+  "kafka.log.dup": "msg_id={id} est maintenant stocké deux fois : P{part}:{offset} et P{part}:{copy}",
+
+  "kafka.ui.partitions": "Partitions",
+  "kafka.ui.replication": "Facteur de réplication",
+  "kafka.ui.leader": "Leader : reçoit les écritures",
+  "kafka.ui.follower": "Follower : garde une copie",
+  "kafka.ui.rebalance": "Rebalance",
+  "kafka.ui.rebalancing": "rebalance en cours…",
+  "kafka.ui.idle": "inactif : aucune partition",
+  "kafka.ui.replay": "Rejouer",
+  "kafka.ui.from_offset": "Rejouer depuis cet offset",
+  "kafka.ui.retention": "Rétention, enregistrements par partition",
 
   "kafka.modes.partitions.label": "Partitions",
-  "kafka.modes.partitions.desc": "Kafka distribue les messages a travers les partitions. Strategies : Round-Robin (sans cle), Key-Based (hachage), ou Manual. Les messages au sein d'une partition sont strictement ordonnes.",
-
+  "kafka.modes.partitions.desc": "Kafka distribue les messages à travers les partitions. Stratégies : Round-Robin (sans clé), Key-Based (hachage), ou Manual. Les messages au sein d'une partition sont strictement ordonnés.",
   "kafka.modes.consumer-groups.label": "Consumer Groups",
-  "kafka.modes.consumer-groups.desc": "Chaque partition est consommee par exactement un consumer dans un groupe. Les groupes sont independants. L'offset est suivi par groupe.",
-
+  "kafka.modes.consumer-groups.desc": "Chaque partition est consommée par exactement un consumer dans un groupe. Les groupes sont indépendants. L'offset est suivi par groupe.",
   "kafka.modes.retention.label": "Retention & Replay",
-  "kafka.modes.retention.desc": "Kafka stocke les messages dans un journal ordonne. Le consumer group lit independamment et peut revenir en arriere dans l'offset pour rejouer. Les messages ne sont pas supprimes apres lecture.",
-
+  "kafka.modes.retention.desc": "Kafka conserve les messages dans un journal ordonné et la lecture ne les supprime pas : seule la rétention retire les plus anciens. Un consumer group peut reculer son offset et rejouer ce qui est encore stocké.",
   "kafka.modes.exactly-once.label": "Exactly-Once",
-  "kafka.modes.exactly-once.desc": "Garanties de livraison : at-most-once (perte possible), at-least-once (doublons possibles), exactly-once (producteur idempotent, ni perte ni doublon).",
+  "kafka.modes.exactly-once.desc": "Garanties de livraison en cas de panne réseau : at-most-once (acks=0) peut perdre un message, at-least-once (acks=all avec nouvelles tentatives) peut l'écrire deux fois, exactly-once (producteur idempotent et transactions) reconnaît la répétition à son numéro de séquence.",
 
   "kafka.details.partitions.principles": [
-    "Un topic Kafka est divise en partitions -- chaque partition est un journal ordonne et immuable de messages",
-    "Les messages au sein d'une meme partition sont strictement ordonnes ; aucune garantie d'ordre global entre partitions",
-    "Strategies d'affectation des partitions : Round-Robin (sans cle), Key-Based (hachage de la cle modulo nombre de partitions), Manual",
-    "Les partitions sont l'unite de parallelisme -- plus de partitions permettent a plus de consumers de lire en parallele",
-    "Chaque partition est repliquee entre les brokers (facteur de replication) pour la tolerance aux pannes"
+    "Un topic Kafka est divisé en partitions — chaque partition est un journal ordonné et immuable de messages",
+    "Les messages au sein d'une même partition sont strictement ordonnés ; aucune garantie d'ordre global entre partitions",
+    "Choix de la partition : par clé (hachage murmur2 modulo le nombre de partitions), manuel, ou sans clé — ici à tour de rôle, alors qu'un vrai producteur remplit depuis Kafka 2.4 un lot pour une partition avant de changer (sticky)",
+    "Les partitions sont l'unité de parallélisme — plus de partitions permettent à plus de consumers de lire en parallèle",
+    "Chaque partition est répliquée entre les brokers (facteur de réplication) pour la tolérance aux pannes"
   ],
   "kafka.details.partitions.concepts": [
-    { "term": "Partition", "definition": "Journal ordonne en mode append-only au sein d'un topic. Chaque message recoit un offset sequentiel. Les partitions permettent le parallelisme." },
-    { "term": "Offset", "definition": "Position sequentielle d'un message au sein d'une partition. Les consumers suivent leur position par offset." },
-    { "term": "Key-Based Routing", "definition": "Les messages avec la meme cle vont toujours dans la meme partition (hash(key) mod N). Garantit l'ordre par cle." },
-    { "term": "Leader/Follower", "definition": "Chaque partition a un leader (gere lectures/ecritures) et N-1 followers (repliquent les donnees). Election du leader en cas de panne." },
-    { "term": "ISR", "definition": "In-Sync Replicas -- les followers synchronises with le leader. Seuls les membres ISR peuvent devenir le nouveau leader." }
+    { "term": "Partition", "definition": "Journal ordonné en mode append-only au sein d'un topic. Chaque message reçoit un offset séquentiel. Les partitions permettent le parallélisme." },
+    { "term": "Offset", "definition": "Position séquentielle d'un message au sein d'une partition. Les consumers suivent leur position par offset." },
+    { "term": "Key-Based Routing", "definition": "Les messages de même clé vont dans la même partition (hash(key) mod N) tant que N ne change pas. Garantit l'ordre par clé." },
+    { "term": "Leader/Follower", "definition": "Chaque partition a un leader (gère lectures/écritures) et N-1 followers (répliquent les données). Élection du leader en cas de panne." },
+    { "term": "ISR", "definition": "In-Sync Replicas — les followers synchronisés avec le leader. Seuls les membres ISR peuvent devenir le nouveau leader." }
   ],
 
   "kafka.details.consumer-groups.principles": [
-    "Chaque partition est consommee par exactement un consumer au sein d'un consumer group -- pas de traitement en double",
-    "Les differents consumer groups sont independants -- chaque groupe traite le flux complet independamment",
-    "Lorsqu'un consumer rejoint ou quitte, les partitions sont reequilibrees entre les membres restants du groupe",
-    "S'il y a plus de consumers que de partitions dans un groupe, les consumers excedentaires restent inactifs",
-    "Le suivi des offsets du consumer group permet a chaque groupe de lire a son propre rythme"
+    "Dans un groupe, chaque partition est lue par exactement un consumer — deux membres ne partagent jamais une partition",
+    "Les différents consumer groups sont indépendants — chaque groupe traite le flux complet indépendamment",
+    "Lorsqu'un consumer rejoint ou quitte, les partitions sont rééquilibrées entre les membres restants du groupe",
+    "S'il y a plus de consumers que de partitions dans un groupe, les consumers excédentaires restent inactifs",
+    "Le suivi des offsets du consumer group permet à chaque groupe de lire à son propre rythme"
   ],
   "kafka.details.consumer-groups.concepts": [
-    { "term": "Consumer Group", "definition": "Groupe nomme de consumers lisant collectivement un topic. Chaque partition est affectee a exactement un membre." },
-    { "term": "Rebalance", "definition": "Reassignation des partitions declenchee lorsqu'un consumer rejoint, quitte ou tombe en panne. Cause une breve pause de traitement." },
-    { "term": "Group Coordinator", "definition": "Broker responsable de la gestion de l'adhesion au consumer group et de l'affectation des partitions." },
-    { "term": "Committed Offset", "definition": "Dernier offset traite par partition, stocke dans le topic __consumer_offsets. Permet la reprise apres redemarrage." },
-    { "term": "Lag", "definition": "Difference entre l'offset du dernier message et l'offset commite du consumer. Un lag eleve = le consumer prend du retard." }
+    { "term": "Consumer Group", "definition": "Groupe nommé de consumers lisant collectivement un topic. Chaque partition est affectée à exactement un membre." },
+    { "term": "Rebalance", "definition": "Réassignation des partitions déclenchée lorsqu'un consumer rejoint, quitte ou tombe en panne. Cause une brève pause de traitement." },
+    { "term": "Group Coordinator", "definition": "Broker responsable de la gestion de l'adhésion au consumer group et de l'affectation des partitions." },
+    { "term": "Committed Offset", "definition": "Offset du prochain enregistrement à lire, conservé par partition dans le topic __consumer_offsets. Un échec avant le commit entraîne une relecture." },
+    { "term": "Lag", "definition": "Distance entre l'offset commité et la fin du journal de la partition. Un lag élevé = le consumer prend du retard." }
   ],
 
   "kafka.details.retention.principles": [
     "Kafka conserve les messages en fonction du temps (retention.ms) ou de la taille (retention.bytes), pas du statut de consommation",
-    "Les messages ne sont PAS supprimes apres consommation -- plusieurs consumer groups peuvent relire les memes donnees",
-    "Le log compaction ne conserve que la derniere valeur par cle, permettant les patterns changelog/snapshot",
-    "Les consumers peuvent se positionner a n'importe quel offset (debut, fin, horodatage, offset specifique) pour le rejeu ou le retraitement",
-    "La politique de retention est definie par topic -- differents topics peuvent avoir des periodes de retention differentes"
+    "Les messages ne sont PAS supprimés après consommation — plusieurs consumer groups peuvent relire les mêmes données",
+    "Le log compaction ne conserve que la dernière valeur par clé, permettant les patterns changelog/snapshot",
+    "Les consumers peuvent se positionner à n'importe quel offset (début, fin, horodatage, offset spécifique) pour le rejeu ou le retraitement",
+    "La politique de rétention est définie par topic — différents topics peuvent avoir des périodes de rétention différentes"
   ],
   "kafka.details.retention.concepts": [
-    { "term": "Retention", "definition": "Combien de temps les messages sont conserves. retention.ms=604800000 (7 jours) par defaut. -1 signifie conserver indefiniment." },
-    { "term": "Log Compaction", "definition": "Au lieu de la suppression basee sur le temps, ne conserve que la derniere valeur par cle. Comme un changelog with deduplication." },
-    { "term": "Segment", "definition": "La particion est divisee en fichiers segments. La retention et la compaction operent sur des segments entiers, pas sur des messages individuels." },
-    { "term": "Offset Reset", "definition": "Ce qui se passe quand un consumer n'a pas d'offset commite : auto.offset.reset=earliest (depuis le debut) ou latest (uniquement les nouveaux messages)." },
-    { "term": "Replay", "definition": "Les consumers peuvent se positionner a un offset anterieur pour retraiter les messages. Permet de corriger des bugs et de reconstruire l'etat." }
+    { "term": "Retention", "definition": "Combien de temps les messages sont conservés. retention.ms=604800000 (7 jours) par défaut. -1 signifie conserver indéfiniment." },
+    { "term": "Log Compaction", "definition": "Au lieu de la suppression basée sur le temps, ne conserve que la dernière valeur par clé. Comme un changelog avec déduplication." },
+    { "term": "Segment", "definition": "La partition est divisée en fichiers segments. La rétention et la compaction opèrent sur des segments entiers, pas sur des messages individuels." },
+    { "term": "Offset Reset", "definition": "Ce qui se passe quand un consumer n'a pas d'offset commité : auto.offset.reset=earliest (depuis le début) ou latest (uniquement les nouveaux messages)." },
+    { "term": "Replay", "definition": "Les consumers peuvent se positionner à un offset antérieur pour retraiter les messages. Permet de corriger des bugs et de reconstruire l'état." }
   ],
 
   "kafka.details.exactly-once.principles": [
     "Trois garanties de livraison : at-most-once (perte possible), at-least-once (doublons possibles), exactly-once (ni perte, ni doublon)",
-    "Le producteur idempotent attribue des numeros de sequence par partition -- le broker deduplique les messages retentes",
-    "Les transactions permettent des ecritures atomiques a travers plusieurs partitions et topics (tout ou rien)",
-    "acks=all garantit que le leader attend la confirmation de toutes les repliques ISR avant d'acquitter la requete de production",
-    "La semantique exactly-once (EOS) combine producteur idempotent + transactions + isolation read_committed du consumer"
+    "Le producteur idempotent attribue des numéros de séquence par partition — le broker déduplique les messages retentés",
+    "Les transactions permettent des écritures atomiques à travers plusieurs partitions et topics (tout ou rien)",
+    "acks=all garantit que le leader attend la confirmation de toutes les répliques ISR avant d'acquitter la requête de production",
+    "La sémantique exactly-once (EOS) combine producteur idempotent + transactions + isolation read_committed du consumer"
   ],
   "kafka.details.exactly-once.concepts": [
-    { "term": "Idempotent Producer", "definition": "Le producteur attribue des numeros de sequence. Le broker detecte et rejette les messages dupliques des tentatives. enable.idempotence=true." },
-    { "term": "Producer ID (PID)", "definition": "ID unique attribue a chaque producteur par le broker. Combine with le numero de sequence pour la deduplication." },
-    { "term": "Transaction", "definition": "Ecriture atomique a travers les partitions. Tous les messages d'une transaction sont soit tous commites, soit tous annules." },
-    { "term": "acks=all", "definition": "Le producteur attend l'acquittement de toutes les repliques synchronisees. Garantie de durabilite la plus forte mais latence plus elevee." },
-    { "term": "read_committed", "definition": "Niveau d'isolation du consumer qui ne lit que les messages commites (non-transactionnels ou transactionnels commites)." }
+    { "term": "Idempotent Producer", "definition": "Le producteur attribue des numéros de séquence. Le broker détecte et rejette les messages dupliqués des tentatives. enable.idempotence=true." },
+    { "term": "Producer ID (PID)", "definition": "ID unique attribué à chaque producteur par le broker. Combiné avec le numéro de séquence pour la déduplication." },
+    { "term": "Transaction", "definition": "Écriture atomique à travers les partitions. Tous les messages d'une transaction sont soit tous commités, soit tous annulés." },
+    { "term": "acks=all", "definition": "Le producteur attend l'acquittement de toutes les répliques synchronisées. Garantie de durabilité la plus forte mais latence plus élevée." },
+    { "term": "read_committed", "definition": "Niveau d'isolation du consumer qui ne lit que les messages commités (non-transactionnels ou transactionnels commités)." }
   ],
 
-  "redis.name": "Redis",
+  "redis.log.publish": "msg_id={id} PUBLISH \"{channel}\"",
+  "redis.log.publish_reply": "msg_id={id} PUBLISH a renvoyé (integer) {count} : le nombre d'abonnés",
+  "redis.log.no_subs": "msg_id={id} PUBLISH a renvoyé (integer) 0 : personne n'écoute « {channel} », le message est perdu",
+  "redis.log.pmatch": "« {channel} » correspond au motif « {pattern} » de {worker}",
+  "redis.log.recv": "msg_id={id} → {worker} ({channel})",
+  "redis.log.missed": "msg_id={id} {worker} déconnecté avant la livraison : message perdu pour lui",
+  "redis.log.crash": "msg_id={id} {worker} a planté : Pub/Sub n'a ni ack ni nouvelle tentative, message perdu",
+  "redis.log.xadd": "XADD events * msg \"#{id}\"",
+  "redis.log.xadd_reply": "#{id} est stocké sous {entryId}",
+  "redis.log.xread_recv": "XREADGROUP {group} {consumer} → {entryId}, en attente de XACK",
+  "redis.log.xread_fail": "Échec de {group}/{consumer} sur {entryId} : l'entrée reste dans sa PEL",
+  "redis.log.xread_pel": "XREADGROUP {group} {consumer} … 0 → {entryId} : relit sa propre PEL",
+  "redis.log.xack": "XACK events {group} {entryId} : {consumer} a terminé",
+  "redis.log.setid": "XGROUP SETID events {group} 0 : le groupe relit le stream depuis le début",
+  "redis.log.es_emit": "XADD events * {event}",
+  "redis.log.es_reject": "{type} refusé : aucune commande au statut {statuses}",
+  "redis.log.es_fail": "{event} est dans le journal mais n'a pas été appliqué : la reconstruction le rétablira",
+  "redis.log.es_apply": "{event} appliqué à l'état",
+  "redis.log.es_rebuild": "L'état est effacé puis reconstruit à partir du journal",
+  "redis.log.es_rebuild_done": "État reconstruit, événements rejoués : {count}",
+
+  "redis.ui.subs": "abonnés : {count}",
+  "redis.ui.current_state": "État actuel",
+  "redis.ui.rebuild": "Reconstruire l'état depuis les événements",
+  "redis.ui.setid": "Ramener le groupe au début du stream",
 
   "redis.modes.pubsub.label": "Pub/Sub",
-  "redis.modes.pubsub.desc": "Redis Pub/Sub -- fire-and-forget. Les messages ne sont pas stockes. Si un abonne est deconnecte au moment de l'envoi, il ne recevra pas le message. Adapte aux evenements temps reel sans garanties.",
-
+  "redis.modes.pubsub.desc": "Redis Pub/Sub — fire-and-forget. Les messages ne sont pas stockés. Si un abonné est déconnecté au moment de l'envoi, il ne recevra pas le message. Adapté aux événements temps réel sans garanties.",
   "redis.modes.pattern.label": "Pattern Sub",
-  "redis.modes.pattern.desc": "Redis PSUBSCRIBE fait correspondre les canaux par patterns glob : * (tout caractere), ? (un caractere), [abc] (l'un des). Permet de s'abonner a plusieurs canaux a la fois.",
-
+  "redis.modes.pattern.desc": "Redis PSUBSCRIBE fait correspondre les canaux par patterns glob : * (tout caractère), ? (un caractère), [abc] (l'un des). Permet de s'abonner à plusieurs canaux à la fois.",
   "redis.modes.streams.label": "Streams",
-  "redis.modes.streams.desc": "Redis Streams -- journal d'evenements persistant avec consumer groups. Contrairement au Pub/Sub, les messages sont stockes et disponibles pour relecture. Supporte XACK pour les garanties at-least-once.",
-
+  "redis.modes.streams.desc": "Redis Streams — journal d'événements persistant avec consumer groups. Contrairement au Pub/Sub, les messages sont stockés et disponibles pour relecture. Supporte XACK pour les garanties at-least-once.",
   "redis.modes.eventsourcing.label": "Event Sourcing",
-  "redis.modes.eventsourcing.desc": "Event Sourcing : l'etat du systeme n'est pas stocke directement -- il est reconstruit en rejouant les evenements. Redis Stream stocke un journal immuable. La reconstruction rejoue l'historique complet.",
+  "redis.modes.eventsourcing.desc": "Event Sourcing : l'état du système n'est pas stocké directement — il est reconstruit en rejouant les événements. Redis Stream stocke un journal immuable. La reconstruction rejoue l'historique complet.",
 
   "redis.details.pubsub.principles": [
-    "Redis Pub/Sub est fire-and-forget : les messages ne sont PAS stockes et ne sont PAS persistes sur disque",
-    "Si un abonne est deconnecte au moment de la publication, il ne recevra jamais ce message",
-    "Il n'y a pas de mecanisme d'acquittement -- l'editeur ne sait pas si quelqu'un a recu le message",
-    "Les messages sont livres a tous les abonnes actuellement connectes au canal simultanement",
-    "Pub/Sub opere en dehors de l'espace de cles -- SUBSCRIBE/PUBLISH n'interagissent pas with les cles Redis normales"
+    "Redis Pub/Sub est fire-and-forget : les messages ne sont PAS stockés et ne sont PAS persistés sur disque",
+    "Si un abonné est déconnecté au moment de la publication, il ne recevra jamais ce message",
+    "PUBLISH ne renvoie que le nombre d'abonnés servis ; le publisher ne sait jamais s'ils ont traité le message",
+    "Les messages sont livrés à tous les abonnés actuellement connectés au canal simultanément",
+    "Pub/Sub opère en dehors de l'espace de clés — SUBSCRIBE/PUBLISH n'interagissent pas avec les clés Redis normales"
   ],
   "redis.details.pubsub.concepts": [
-    { "term": "Channel", "definition": "Bus de messages nomme. Les editeurs envoient a un canal, les abonnes l'ecoutent. Pas de persistance, pas d'historique." },
-    { "term": "SUBSCRIBE", "definition": "Bloque la connexion et ecoute les messages sur un ou plusieurs canaux. La connexion passe en mode abonnement uniquement." },
-    { "term": "PUBLISH", "definition": "Envoie un message a un canal. Retourne le nombre d'abonnes qui l'ont recu (0 si aucun)." },
-    { "term": "Fire-and-Forget", "definition": "Les messages sont immediatement dispatches aux abonnes actuels puis rejetes. Pas de tentative, pas de stockage." },
-    { "term": "Client State", "definition": "Un client abonne entre dans un mode special -- il ne peut executer que SUBSCRIBE, UNSUBSCRIBE, PSUBSCRIBE, PUNSUBSCRIBE, PING, RESET." }
+    { "term": "Channel", "definition": "Bus de messages nommé. Les éditeurs envoient à un canal, les abonnés l'écoutent. Pas de persistance, pas d'historique." },
+    { "term": "SUBSCRIBE", "definition": "Bloque la connexion et écoute les messages sur un ou plusieurs canaux. La connexion passe en mode abonnement uniquement." },
+    { "term": "PUBLISH", "definition": "Envoie un message à un canal. Retourne le nombre d'abonnés qui l'ont reçu (0 si aucun)." },
+    { "term": "Fire-and-Forget", "definition": "Les messages sont immédiatement distribués aux abonnés actuels puis rejetés. Pas de tentative, pas de stockage." },
+    { "term": "Client State", "definition": "En RESP2, un client abonné ne peut exécuter que SUBSCRIBE, UNSUBSCRIBE, PSUBSCRIBE, PUNSUBSCRIBE, PING, RESET, QUIT. En RESP3, toutes les commandes sont permises." }
   ],
 
   "redis.details.pattern.principles": [
-    "PSUBSCRIBE fait correspondre les canaux en utilisant des patterns de style glob : * (tout caractere), ? (un caractere), [abc] (classe de caracteres)",
-    "Un seul abonnement par pattern peut correspondre a plusieurs canaux simultanement sans connaitre leurs noms exacts",
-    "La correspondance de patterns est evaluee a chaque PUBLISH -- un grand nombre de patterns peut augmenter la charge CPU",
-    "Un client peut combiner SUBSCRIBE classique et PSUBSCRIBE -- il recoit les messages des deux",
-    "Si a la fois SUBSCRIBE et PSUBSCRIBE correspondent au meme canal, le client recoit le message deux fois"
+    "PSUBSCRIBE fait correspondre les canaux en utilisant des patterns de style glob : * (tout caractère), ? (un caractère), [abc] (classe de caractères)",
+    "Un seul abonnement par pattern peut correspondre à plusieurs canaux simultanément sans connaître leurs noms exacts",
+    "La correspondance de patterns est évaluée à chaque PUBLISH — un grand nombre de patterns peut augmenter la charge CPU",
+    "Un client peut combiner SUBSCRIBE classique et PSUBSCRIBE — il reçoit les messages des deux",
+    "Si à la fois SUBSCRIBE et PSUBSCRIBE correspondent au même canal, le client reçoit le message deux fois"
   ],
   "redis.details.pattern.concepts": [
-    { "term": "PSUBSCRIBE", "definition": "Abonnement par pattern glob. \"chat:*\" correspond a chat:room1, chat:room2, etc. Verifie a chaque publication." },
-    { "term": "* Glob", "definition": "Correspond a toute sequence de caracteres. \"events:*\" correspond a \"events:created\", \"events:deleted\", \"events:foo:bar\"." },
-    { "term": "? Glob", "definition": "Correspond a exactement un caractere. \"log?\" correspond a \"log1\", \"logA\", mais pas a \"log\" ni \"log12\"." },
-    { "term": "Pattern Count", "definition": "PUBSUB NUMPAT retourne le nombre d'abonnements par pattern actifs. Beaucoup de patterns = cout CPU plus eleve par publication." },
-    { "term": "Dual Delivery", "definition": "Si un client est abonne a la fois a \"chat:room1\" (exact) et \"chat:*\" (pattern), il recoit le meme message deux fois." }
+    { "term": "PSUBSCRIBE", "definition": "Abonnement par pattern glob. \"chat:*\" correspond à chat:room1, chat:room2, etc. Vérifié à chaque publication." },
+    { "term": "* Glob", "definition": "Correspond à toute séquence de caractères. \"events:*\" correspond à \"events:created\", \"events:deleted\", \"events:foo:bar\"." },
+    { "term": "? Glob", "definition": "Correspond à exactement un caractère. \"log?\" correspond à \"log1\", \"logA\", mais pas à \"log\" ni \"log12\"." },
+    { "term": "Pattern Count", "definition": "PUBSUB NUMPAT retourne le nombre d'abonnements par pattern actifs. Beaucoup de patterns = coût CPU plus élevé par publication." },
+    { "term": "Dual Delivery", "definition": "Si un client est abonné à la fois à \"chat:room1\" (exact) et \"chat:*\" (pattern), il reçoit le même message deux fois." }
   ],
 
   "redis.details.streams.principles": [
-    "Redis Streams fournit un journal persistant en mode append-only with consumer groups -- contrairement au Pub/Sub ephemere",
-    "Chaque entree a un ID unique auto-genere (timestamp-sequence) et une ou plusieurs paires champ-valeur",
-    "Les consumer groups suivent la progression par consumer ; les messages ne sont pas relivres aux autres membres du groupe",
-    "XACK acquitte explicitement le traitement -- les messages non acquittes restent dans la Pending Entries List (PEL)",
-    "XCLAIM permet de transferer la propriete de messages en attente d'un consumer defaillant a un autre"
+    "Redis Streams fournit un journal persistant en mode append-only avec consumer groups — contrairement au Pub/Sub éphémère",
+    "Chaque entrée a un ID unique auto-généré (timestamp-séquence) et une ou plusieurs paires champ-valeur",
+    "Les consumer groups suivent la progression par consumer ; les messages ne sont pas relivrés aux autres membres du groupe",
+    "XACK acquitte explicitement le traitement — les messages non acquittés restent dans la Pending Entries List (PEL)",
+    "XCLAIM permet de transférer la propriété de messages en attente d'un consumer défaillant à un autre"
   ],
   "redis.details.streams.concepts": [
-    { "term": "Stream", "definition": "Structure de donnees en journal append-only. Chaque entree a un ID + paires champ-valeur. Se persiste sur disque comme toute cle Redis." },
-    { "term": "Entry ID", "definition": "Format : timestamp-sequence (par exemple, 1234567890-0). Auto-genere, croissant de maniere monotone. Utilise pour les requetes de plage." },
-    { "term": "Consumer Group", "definition": "Groupe nomme qui lit depuis un stream. Chaque entree est livree a un consumer dans le groupe. Suit le last-delivered-id." },
-    { "term": "PEL", "definition": "Pending Entries List -- entrees livrees a un consumer mais pas encore acquittees via XACK. Permet la garantie de livraison at-least-once." },
-    { "term": "XCLAIM", "definition": "Transfere la propriete d'une entree en attente d'un consumer a un autre. Utilise pour gerer les defaillances de consumers." }
+    { "term": "Stream", "definition": "Structure de données en journal append-only. Chaque entrée a un ID + paires champ-valeur. Se persiste sur disque comme toute clé Redis." },
+    { "term": "Entry ID", "definition": "Format : timestamp-séquence (par exemple, 1234567890-0). Auto-généré, croissant de manière monotone. Utilisé pour les requêtes de plage." },
+    { "term": "Consumer Group", "definition": "Groupe nommé qui lit depuis un stream. Chaque entrée est livrée à un consumer dans le groupe. Suit le last-delivered-id." },
+    { "term": "PEL", "definition": "Pending Entries List — entrées livrées à un consumer mais pas encore acquittées via XACK. Permet la garantie de livraison at-least-once." },
+    { "term": "XCLAIM", "definition": "Transfère la propriété d'une entrée en attente d'un consumer à un autre. Utilisé pour gérer les défaillances de consumers." }
   ],
 
   "redis.details.eventsourcing.principles": [
-    "Event Sourcing : l'etat de l'application est derive en rejouant une sequence immuable d'evenements, pas stocke directement",
-    "Redis Stream sert de magasin d'evenements -- append-only, ordonne, persistant, with support des consumer groups",
-    "L'etat est reconstruit en lisant tous les evenements du stream et en appliquant la transformation de chaque evenement dans l'ordre",
-    "Des snapshots peuvent etre periodiquement sauvegardes pour eviter de rejouer l'historique complet pour la reconstruction de l'etat",
-    "Les evenements sont immuables -- pour corriger une erreur, ajoutez un evenement compensatoire plutot que de modifier l'historique"
+    "Event Sourcing : l'état de l'application est dérivé en rejouant une séquence immuable d'événements, pas stocké directement",
+    "Redis Stream sert de magasin d'événements — append-only, ordonné, persistant, avec support des consumer groups",
+    "L'état est reconstruit en lisant tous les événements du stream et en appliquant la transformation de chaque événement dans l'ordre",
+    "Des snapshots peuvent être périodiquement sauvegardés pour éviter de rejouer l'historique complet pour la reconstruction de l'état",
+    "Les événements sont immuables — pour corriger une erreur, ajoutez un événement compensatoire plutôt que de modifier l'historique"
   ],
   "redis.details.eventsourcing.concepts": [
-    { "term": "Event Store", "definition": "Journal persistant des evenements du domaine dans l'ordre. Redis Stream fournit cela avec XADD (ecriture) et XRANGE (lecture)." },
-    { "term": "State Rebuild", "definition": "Processus de rejeu de tous les evenements depuis le debut pour reconstruire l'etat actuel de l'application." },
-    { "term": "Projection", "definition": "Vue optimisee pour la lecture derivee du flux d'evenements. Peut etre reconstruite a tout moment en rejouant les evenements." },
-    { "term": "Compensating Event", "definition": "Un evenement qui inverse l'effet d'un evenement precedent. Les evenements ne sont jamais supprimes ou modifies -- seulement ajoutes." },
-    { "term": "Snapshot", "definition": "Capture periodique de l'etat actuel pour eviter de rejouer l'historique complet des evenements. Etat = snapshot + evenements apres le snapshot." }
+    { "term": "Event Store", "definition": "Journal persistant des événements du domaine dans l'ordre. Redis Stream fournit cela avec XADD (écriture) et XRANGE (lecture)." },
+    { "term": "State Rebuild", "definition": "Processus de rejeu de tous les événements depuis le début pour reconstruire l'état actuel de l'application." },
+    { "term": "Projection", "definition": "Vue optimisée pour la lecture dérivée du flux d'événements. Peut être reconstruite à tout moment en rejouant les événements." },
+    { "term": "Compensating Event", "definition": "Un événement qui inverse l'effet d'un événement précédent. Les événements ne sont jamais supprimés ou modifiés — seulement ajoutés." },
+    { "term": "Snapshot", "definition": "Capture périodique de l'état actuel pour éviter de rejouer l'historique complet des événements. État = snapshot + événements après le snapshot." }
   ]
 }

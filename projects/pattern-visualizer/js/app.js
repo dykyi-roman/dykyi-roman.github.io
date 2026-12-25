@@ -3,430 +3,228 @@
 (function() {
     'use strict';
 
-    var categoryPatterns = {
-        creational: ['simple-factory', 'static-factory', 'factory-method', 'abstract-factory', 'builder', 'prototype', 'singleton', 'pool'],
-        structural: ['adapter', 'bridge', 'composite', 'decorator', 'facade', 'flyweight', 'proxy'],
-        behavioral: ['observer', 'strategy', 'command', 'state', 'chain-of-responsibility', 'iterator', 'mediator', 'memento', 'template-method', 'visitor']
+    var categories = {
+        creational: [
+            ['simple-factory', 'Simple Factory'], ['static-factory', 'Static Factory'],
+            ['factory-method', 'Factory Method'], ['abstract-factory', 'Abstract Factory'],
+            ['builder', 'Builder'], ['prototype', 'Prototype'], ['singleton', 'Singleton'], ['pool', 'Object Pool']
+        ],
+        structural: [
+            ['adapter', 'Adapter'], ['bridge', 'Bridge'], ['composite', 'Composite'], ['decorator', 'Decorator'],
+            ['facade', 'Facade'], ['flyweight', 'Flyweight'], ['proxy', 'Proxy']
+        ],
+        behavioral: [
+            ['observer', 'Observer'], ['strategy', 'Strategy'], ['command', 'Command'], ['state', 'State'],
+            ['chain-of-responsibility', 'Chain of Responsibility'], ['iterator', 'Iterator'], ['mediator', 'Mediator'],
+            ['memento', 'Memento'], ['template-method', 'Template Method'], ['visitor', 'Visitor']
+        ]
     };
 
-    var activeCategory = 'creational';
+    function byId(id) { return document.getElementById(id); }
 
-    var patternNames = {
-        'simple-factory': 'Simple Factory', 'static-factory': 'Static Factory',
-        'factory-method': 'Factory Method', 'abstract-factory': 'Abstract Factory',
-        'builder': 'Builder', 'prototype': 'Prototype', 'singleton': 'Singleton', 'pool': 'Object Pool',
-        'adapter': 'Adapter', 'bridge': 'Bridge', 'composite': 'Composite', 'decorator': 'Decorator',
-        'facade': 'Facade', 'flyweight': 'Flyweight', 'proxy': 'Proxy',
-        'observer': 'Observer', 'strategy': 'Strategy', 'command': 'Command', 'state': 'State',
-        'chain-of-responsibility': 'Chain of Responsibility', 'iterator': 'Iterator', 'mediator': 'Mediator',
-        'memento': 'Memento', 'template-method': 'Template Method', 'visitor': 'Visitor'
-    };
-
-    function buildPatternConfig(id) {
-        return {
-            name: patternNames[id] || id,
-            modes: PV[id].modes,
-            initMode: function(modeId) {
-                var p = PV[id];
-                if (p[modeId]) p[modeId].init();
-            },
-            depRules: PV[id].depRules
-        };
+    function getCategory(patternId) {
+        return Object.keys(categories).filter(function(category) {
+            return categories[category].some(function(p) { return p[0] === patternId; });
+        })[0];
     }
 
-    var patternConfigs = {};
-    Object.keys(categoryPatterns).forEach(function(cat) {
-        categoryPatterns[cat].forEach(function(id) {
-            if (PV[id]) patternConfigs[id] = buildPatternConfig(id);
-        });
-    });
-
-    function getCategoryForPattern(patternId) {
-        var cats = Object.keys(categoryPatterns);
-        for (var i = 0; i < cats.length; i++) {
-            if (categoryPatterns[cats[i]].indexOf(patternId) !== -1) return cats[i];
-        }
-        return 'creational';
+    function hasMode(patternId, modeId) {
+        return PV.patterns[patternId].modes.some(function(m) { return m.id === modeId; });
     }
 
-    function switchCategory(category) {
-        activeCategory = category;
+    /* ===== URL Hash ===== */
 
-        document.querySelectorAll('.pv-category').forEach(function(btn) {
+    /* '#builder/house' or '#builder'; an unknown mode falls back to the first one of the pattern. */
+    function readHash() {
+        var parts = location.hash.slice(1).split('/');
+        if (!getCategory(parts[0])) return null;
+        return { pattern: parts[0], mode: hasMode(parts[0], parts[1]) ? parts[1] : PV.patterns[parts[0]].modes[0].id };
+    }
+
+    /* ===== Tabs ===== */
+    function renderCategory(patternId) {
+        var category = getCategory(patternId);
+        PV._each('.pv-category', function(btn) {
             var isCurrent = btn.dataset.category === category;
             btn.classList.toggle('active', isCurrent);
             btn.setAttribute('aria-selected', isCurrent);
         });
-
-        var patterns = categoryPatterns[category] || [];
-        var nav = document.getElementById('pv-nav');
-        nav.innerHTML = patterns.map(function(id, idx) {
-            var cls = 'pv-tab' + (idx === 0 ? ' active' : '');
-            return '<button class="' + cls + '" data-pattern="' + id + '" role="tab" aria-selected="' + (idx === 0) + '" data-i18n="' + id + '.name">' +
-                I18N.t(id + '.name', null, patternConfigs[id] ? patternConfigs[id].name : id) + '</button>';
+        byId('pv-nav').innerHTML = categories[category].map(function(p) {
+            var isCurrent = p[0] === patternId;
+            return '<button class="pv-tab' + (isCurrent ? ' active' : '') + '" data-pattern="' + p[0] + '" role="tab" aria-selected="' + isCurrent + '">' +
+                PV.esc(I18N.t(p[0] + '.name', null, p[1])) + '</button>';
         }).join('');
-
-        if (patterns.length > 0 && patternConfigs[patterns[0]]) {
-            switchPattern(patterns[0]);
-        }
     }
 
-    function updateHash(patternId, modeId) {
-        history.replaceState(null, '', '#' + patternId + '/' + modeId);
-    }
-
-    function readHash() {
-        var hash = location.hash.replace('#', '');
-        if (!hash) return null;
-        var parts = hash.split('/');
-        if (parts.length === 2 && patternConfigs[parts[0]]) {
-            var config = patternConfigs[parts[0]];
-            if (config.modes.some(function(m) { return m.id === parts[1]; })) {
-                return { pattern: parts[0], mode: parts[1] };
-            }
-        }
-        return null;
-    }
-
-    function switchPattern(patternId, modeId) {
-        PV.state.pattern = patternId;
-        PV.setAccentColors(patternId);
-
-        document.querySelectorAll('.pv-tab').forEach(function(tab) {
-            tab.classList.toggle('active', tab.dataset.pattern === patternId);
-            tab.setAttribute('aria-selected', tab.dataset.pattern === patternId);
-        });
-
-        PV.clearAnimations();
-        PV.clearLog();
-        PV.resetStats();
-        if (PV.stepMode.active) PV.exitStepMode();
-
-        var config = patternConfigs[patternId];
-        renderModeTabs(patternId);
-        switchMode(patternId, modeId || config.modes[0].id);
-
-        if (config.depRules) {
-            PV.showParticipants(config.depRules, patternId + '.depRules');
-        }
-    }
-
-    function renderModeTabs(patternId) {
-        var config = patternConfigs[patternId];
-        var tabsEl = document.getElementById('mode-tabs');
-        tabsEl.style.display = config.modes.length <= 1 ? 'none' : '';
-        tabsEl.innerHTML = config.modes.map(function(m) {
-            var label = I18N.t(patternId + '.modes.' + m.id + '.label', null, m.label);
-            return '<button class="mode-tab" data-mode="' + m.id + '" role="tab">' + label + '</button>';
+    function renderModeTabs(patternId, modeId) {
+        var modes = PV.patterns[patternId].modes;
+        var tabs = byId('mode-tabs');
+        tabs.style.display = modes.length > 1 ? '' : 'none';
+        tabs.innerHTML = modes.map(function(m) {
+            var isCurrent = m.id === modeId;
+            return '<button class="mode-tab' + (isCurrent ? ' active' : '') + '" data-mode="' + m.id + '" role="tab" aria-selected="' + isCurrent + '">' +
+                PV.esc(I18N.t(patternId + '.modes.' + m.id + '.label', null, m.label)) + '</button>';
         }).join('');
-
-        tabsEl.querySelectorAll('.mode-tab').forEach(function(tab) {
-            tab.onclick = function() { switchMode(patternId, tab.dataset.mode); };
-        });
     }
 
-    function switchMode(patternId, modeId) {
-        PV.state.mode = modeId;
-        updateHash(patternId, modeId);
-        var config = patternConfigs[patternId];
-        var modeConfig = config.modes.find(function(m) { return m.id === modeId; });
+    /* ===== Panels ===== */
+    function renderDetails(patternId, modeId) {
+        var details = PV.patterns[patternId].details[modeId];
+        var prefix = patternId + '.details.' + modeId;
+        var principles = I18N.ta(prefix + '.principles', details.principles);
+        var concepts = I18N.to(prefix + '.concepts', details.concepts);
 
-        document.querySelectorAll('.mode-tab').forEach(function(tab) {
-            tab.classList.toggle('active', tab.dataset.mode === modeId);
-        });
-
-        var descText = modeConfig ? I18N.t(patternId + '.modes.' + modeId + '.desc', null, modeConfig.desc) : '';
-        document.getElementById('pattern-desc').textContent = descText;
-
-        updatePatternDetails(patternId, modeId);
-
-        PV.clearAnimations();
-        PV.resetStats();
-        PV.clearLog();
-        if (PV.stepMode.active) PV.exitStepMode();
-
-        config.initMode(modeId);
-
-        var patternObj = PV[patternId];
-        var modeCodeExamples = patternObj && patternObj.codeExamples && patternObj.codeExamples[modeId];
-        PV.showCodeExamples(modeCodeExamples || null);
-
-        if (config.depRules) {
-            PV.showParticipants(config.depRules, patternId + '.depRules');
-        }
-    }
-
-    function getCurrentMode() {
-        var patternId = PV.state.pattern;
-        var modeId = PV.state.mode;
-        var p = PV[patternId];
-        return p && p[modeId] ? p[modeId] : null;
-    }
-
-    function updatePatternDetails(patternId, modeId) {
-        var container = document.getElementById('pattern-details');
-        var body = document.getElementById('pattern-details-body');
-        var toggle = document.getElementById('pattern-details-toggle');
-        if (!container || !body || !toggle) return;
-
-        var patternObj = PV[patternId];
-        var details = patternObj && patternObj.details && patternObj.details[modeId];
-        if (!details) {
-            container.style.display = 'none';
-            body.classList.remove('expanded');
-            toggle.setAttribute('aria-expanded', 'false');
-            return;
+        function section(titleKey, title, body) {
+            return '<div class="pattern-details-section">' +
+                '<div class="pattern-details-section-title">' + PV.esc(I18N.t(titleKey, null, title)) + '</div>' + body + '</div>';
         }
 
-        var i18nPrefix = patternId + '.details.' + modeId;
-        var principles = I18N.ta(i18nPrefix + '.principles', details.principles);
-        var concepts = I18N.to(i18nPrefix + '.concepts', details.concepts);
-
-        var html = '';
-        if (principles && principles.length) {
-            html += '<div class="pattern-details-section">' +
-                '<div class="pattern-details-section-title">' + I18N.t('ui.details.principles', null, 'Principles') + '</div>' +
-                '<ul class="pattern-details-list">' +
-                principles.map(function(p) { return '<li>' + p + '</li>'; }).join('') +
-                '</ul></div>';
-        }
-        if (concepts && concepts.length) {
-            html += '<div class="pattern-details-section">' +
-                '<div class="pattern-details-section-title">' + I18N.t('ui.details.concepts', null, 'Key Concepts') + '</div>' +
-                '<div class="pattern-concepts-grid">' +
+        byId('pattern-details-body').innerHTML =
+            section('ui.details.principles', 'Principles', '<ul class="pattern-details-list">' +
+                principles.map(function(p) { return '<li>' + PV.esc(p) + '</li>'; }).join('') + '</ul>') +
+            section('ui.details.concepts', 'Key Concepts', '<div class="pattern-concepts-grid">' +
                 concepts.map(function(c) {
                     return '<div class="pattern-concept">' +
-                        '<span class="pattern-concept-term">' + c.term + '</span>' +
-                        '<span class="pattern-concept-def">' + c.definition + '</span>' +
-                        '</div>';
-                }).join('') +
-                '</div></div>';
-        }
+                        '<span class="pattern-concept-term">' + PV.esc(c.term) + '</span>' +
+                        '<span class="pattern-concept-def">' + PV.esc(c.definition) + '</span></div>';
+                }).join('') + '</div>');
+        togglePanel('pattern-details', false);
+        byId('pattern-details').style.display = 'block';
+        PV.showTradeoffs(details.tradeoffs, prefix);
+    }
 
-        body.innerHTML = html;
-        body.classList.remove('expanded');
-        toggle.setAttribute('aria-expanded', 'false');
-        container.style.display = 'block';
+    function togglePanel(name, expanded) {
+        byId(name + '-toggle').setAttribute('aria-expanded', expanded);
+        byId(name + '-body').classList.toggle('expanded', expanded);
+    }
 
-        var tradeoffs = details.tradeoffs || null;
-        PV.showTradeoffs(tradeoffs, i18nPrefix);
+    /* ===== Switching ===== */
+    function show(patternId, modeId) {
+        var pattern = PV.patterns[patternId];
+        var mode = pattern.modes.filter(function(m) { return m.id === modeId; })[0] || pattern.modes[0];
+
+        PV.resetScene();
+        PV.clearLog();
+        PV.state.pattern = patternId;
+        PV.state.mode = mode.id;
+        history.replaceState(null, '', '#' + patternId + '/' + mode.id);
+
+        PV.setAccentColors(patternId);
+        renderCategory(patternId);
+        renderModeTabs(patternId, mode.id);
+        byId('pattern-desc').textContent = I18N.t(patternId + '.modes.' + mode.id + '.desc', null, mode.desc);
+        renderDetails(patternId, mode.id);
+        PV.showParticipants(pattern.depRules, patternId + '.depRules');
+        PV.showCodeExamples(pattern.codeExamples[mode.id]);
+
+        pattern[mode.id].init();
+        PV.updateControls();
+    }
+
+    function currentMode() {
+        return PV.patterns[PV.state.pattern][PV.state.mode];
+    }
+
+    /* ===== Controls ===== */
+    function updateSpeed() {
+        var range = byId('speed-range');
+        var v = parseInt(range.value, 10);
+        var level = v <= 300 ? ['slow', 'Slow'] : v <= 700 ? ['normal', 'Normal'] : v <= 1000 ? ['fast', 'Fast'] : ['ultra', 'Ultra'];
+        PV.state.stepDelay = 1300 - v;
+        range.title = I18N.t('ui.speed.' + level[0], null, level[1]);
+        range.setAttribute('aria-valuetext', range.title);
     }
 
     function setupControls() {
-        var pauseBtn = document.getElementById('btn-pause');
-
-        document.getElementById('btn-run').onclick = function() {
-            var mode = getCurrentMode();
-            if (mode && mode.run) {
-                PV.state.paused = false;
-                pauseBtn.disabled = false;
-                pauseBtn.innerHTML = '&#x23F8; ' + I18N.t('ui.btn.pause', null, 'Pause');
-                mode.run();
-            }
+        byId('btn-run').onclick = function() { currentMode().run(); };
+        byId('btn-pause').onclick = function() {
+            if (PV.state.paused) PV.resume();
+            else PV.pause();
         };
-
-        pauseBtn.onclick = function() {
-            if (!PV.state.running) return;
-            if (PV.state.paused) {
-                PV.resume();
-                pauseBtn.innerHTML = '&#x23F8; ' + I18N.t('ui.btn.pause', null, 'Pause');
-            } else {
-                PV.pause();
-                pauseBtn.innerHTML = '&#x25B6; ' + I18N.t('ui.btn.resume', null, 'Resume');
-            }
-        };
-
-        document.getElementById('btn-reset').onclick = function() {
-            PV.state.paused = false;
-            pauseBtn.disabled = true;
-            pauseBtn.innerHTML = '&#x23F8; ' + I18N.t('ui.btn.pause', null, 'Pause');
-            switchPattern(PV.state.pattern);
+        byId('btn-reset').onclick = function() {
+            PV.resetScene();
+            PV.clearLog();
             PV.log('REQUEST', I18N.t('ui.log.reset', null, 'State reset'));
         };
-
-        document.getElementById('btn-copy-log').onclick = function() {
-            PV.copyLog();
+        byId('btn-step-mode').onclick = function() {
+            var mode = currentMode();
+            if (PV.stepMode.active) PV.exitStepMode();
+            else if (PV.state.paused) PV.switchToStepMode();
+            else PV.startStepMode(mode.steps(), mode.stepOptions());
         };
-        document.getElementById('btn-clear-log').onclick = function() {
-            PV.clearLog();
+        byId('btn-step-fwd').onclick = PV.stepForward;
+        byId('btn-step-back').onclick = PV.stepBack;
+
+        byId('btn-copy-log').onclick = PV.copyLog;
+        byId('btn-clear-log').onclick = PV.clearLog;
+        byId('code-copy-btn').onclick = PV.copyCode;
+
+        var range = byId('speed-range');
+        range.value = I18N.loadSpeed() || range.value;
+        range.oninput = function() {
+            updateSpeed();
+            I18N.saveSpeed(range.value);
         };
+        updateSpeed();
 
-        var speedRange = document.getElementById('speed-range');
-        var speedValue = document.getElementById('speed-value');
-        function updateSpeedLabel(val) {
-            var v = parseInt(val);
-            PV.state.stepDelay = 1300 - v;
-            if (v <= 300) speedRange.title = I18N.t('ui.speed.slow', null, 'Slow');
-            else if (v <= 700) speedRange.title = I18N.t('ui.speed.normal', null, 'Normal');
-            else if (v <= 1000) speedRange.title = I18N.t('ui.speed.fast', null, 'Fast');
-            else speedRange.title = I18N.t('ui.speed.ultra', null, 'Ultra');
-        }
-        speedRange.oninput = function() { updateSpeedLabel(this.value); I18N.saveSpeed(this.value); };
-        var savedSpeed = I18N.loadSpeed();
-        if (savedSpeed) { speedRange.value = savedSpeed; }
-        updateSpeedLabel(speedRange.value);
-
-        document.getElementById('pattern-details-toggle').onclick = function() {
-            var body = document.getElementById('pattern-details-body');
-            var expanded = this.getAttribute('aria-expanded') === 'true';
-            this.setAttribute('aria-expanded', !expanded);
-            body.classList.toggle('expanded');
-        };
-
-        document.getElementById('tradeoffs-toggle').onclick = function() {
-            var body = document.getElementById('tradeoffs-body');
-            var expanded = this.getAttribute('aria-expanded') === 'true';
-            this.setAttribute('aria-expanded', !expanded);
-            body.classList.toggle('expanded');
-        };
-
-        document.getElementById('code-examples-toggle').onclick = function() {
-            var body = document.getElementById('code-examples-body');
-            var expanded = this.getAttribute('aria-expanded') === 'true';
-            this.setAttribute('aria-expanded', !expanded);
-            body.classList.toggle('expanded');
-        };
-
-        document.getElementById('code-copy-btn').onclick = function() {
-            PV.copyCode();
-        };
-
-        document.getElementById('btn-step-mode').onclick = function() {
-            if (PV.state.running && PV.state.paused) {
-                PV.switchToStepMode();
-                return;
-            }
-            if (PV.stepMode.active) {
-                PV.exitStepMode();
-                PV.clearAnimations(true);
-                return;
-            }
-            var mode = getCurrentMode();
-            if (!mode || !mode.run) return;
-            var steps = mode.steps ? mode.steps() : null;
-            if (!steps) return;
-            PV.startStepMode(steps, mode.stepOptions ? mode.stepOptions() : {});
-        };
-
-        document.getElementById('btn-step-fwd').onclick = function() { PV.stepForward(); };
-        document.getElementById('btn-step-back').onclick = function() { PV.stepBack(); };
-
-        /* Pattern tab delegation */
-        document.getElementById('pv-nav').addEventListener('click', function(e) {
-            var tab = e.target.closest('.pv-tab');
-            if (tab && tab.dataset.pattern) {
-                switchPattern(tab.dataset.pattern);
-            }
+        ['pattern-details', 'tradeoffs', 'code-examples'].forEach(function(name) {
+            var toggle = byId(name + '-toggle');
+            toggle.onclick = function() { togglePanel(name, toggle.getAttribute('aria-expanded') !== 'true'); };
         });
 
-        /* Category buttons */
-        document.querySelectorAll('.pv-category').forEach(function(btn) {
-            if (btn.disabled) return;
-            btn.onclick = function() { switchCategory(btn.dataset.category); };
+        byId('pv-nav').addEventListener('click', function(e) {
+            var tab = e.target.closest('.pv-tab');
+            if (tab) show(tab.dataset.pattern);
+        });
+        byId('mode-tabs').addEventListener('click', function(e) {
+            var tab = e.target.closest('.mode-tab');
+            if (tab) show(PV.state.pattern, tab.dataset.mode);
+        });
+        PV._each('.pv-category', function(btn) {
+            btn.onclick = function() { show(categories[btn.dataset.category][0][0]); };
         });
     }
 
+    /* ===== Sticky Global Controls ===== */
+    function setupStickyControls() {
+        var controls = byId('global-controls');
+        var placeholder = byId('controls-placeholder');
+        var marginBottom = 10;
+
+        window.addEventListener('scroll', function() {
+            var isFixed = controls.classList.contains('is-fixed');
+            var top = (isFixed ? placeholder : controls).getBoundingClientRect().top;
+            if (isFixed ? top < 0 : top > 0) return;
+            placeholder.style.height = isFixed ? '0' : (controls.offsetHeight + marginBottom) + 'px';
+            placeholder.classList.toggle('is-active', !isFixed);
+            controls.classList.toggle('is-fixed', !isFixed);
+        }, { passive: true });
+    }
+
+    /* ===== Bootstrap ===== */
     document.addEventListener('DOMContentLoaded', function() {
         I18N.onReady(function() {
             setupControls();
-            PV.ensureTooltips();
-            PV._updateStepButtons();
+            setupStickyControls();
+            PV.initTooltips();
             I18N.applyToDOM();
-            var saved = readHash();
-            if (saved) {
-                var cat = getCategoryForPattern(saved.pattern);
-                if (cat !== activeCategory) {
-                    activeCategory = cat;
-                    document.querySelectorAll('.pv-category').forEach(function(btn) {
-                        var isCurrent = btn.dataset.category === cat;
-                        btn.classList.toggle('active', isCurrent);
-                        btn.setAttribute('aria-selected', isCurrent);
-                    });
-                    var patterns = categoryPatterns[cat] || [];
-                    var nav = document.getElementById('pv-nav');
-                    nav.innerHTML = patterns.map(function(id) {
-                        return '<button class="pv-tab" data-pattern="' + id + '" role="tab" aria-selected="false" data-i18n="' + id + '.name">' +
-                            I18N.t(id + '.name', null, patternConfigs[id] ? patternConfigs[id].name : id) + '</button>';
-                    }).join('');
-                }
-                switchPattern(saved.pattern, saved.mode);
-            } else {
-                switchPattern('simple-factory');
-            }
+            document.documentElement.lang = I18N.lang;
+            var saved = readHash() || { pattern: 'simple-factory' };
+            show(saved.pattern, saved.mode);
         });
     });
 
     window.addEventListener('hashchange', function() {
         var saved = readHash();
         if (saved && (saved.pattern !== PV.state.pattern || saved.mode !== PV.state.mode)) {
-            var cat = getCategoryForPattern(saved.pattern);
-            if (cat !== activeCategory) {
-                activeCategory = cat;
-                document.querySelectorAll('.pv-category').forEach(function(btn) {
-                    var isCurrent = btn.dataset.category === cat;
-                    btn.classList.toggle('active', isCurrent);
-                    btn.setAttribute('aria-selected', isCurrent);
-                });
-                var patterns = categoryPatterns[cat] || [];
-                var nav = document.getElementById('pv-nav');
-                nav.innerHTML = patterns.map(function(id) {
-                    return '<button class="pv-tab" data-pattern="' + id + '" role="tab" aria-selected="false" data-i18n="' + id + '.name">' +
-                        I18N.t(id + '.name', null, patternConfigs[id] ? patternConfigs[id].name : id) + '</button>';
-                }).join('');
-            }
-            switchPattern(saved.pattern, saved.mode);
+            show(saved.pattern, saved.mode);
         }
     });
 
-    /* ===== i18n Refresh ===== */
+    /* Called by I18N.switchLang() after it has translated the static part of the page. */
     window.PV_refresh = function() {
-        /* Re-translate category buttons */
-        document.querySelectorAll('.pv-category[data-i18n]').forEach(function(btn) {
-            btn.textContent = I18N.t(btn.getAttribute('data-i18n'), null, btn.textContent);
-        });
-        /* Re-translate pattern tabs */
-        document.querySelectorAll('.pv-tab[data-i18n]').forEach(function(tab) {
-            tab.textContent = I18N.t(tab.getAttribute('data-i18n'), null, tab.textContent);
-        });
-        switchPattern(PV.state.pattern, PV.state.mode);
-        /* Re-apply speed label */
-        var sr = document.getElementById('speed-range');
-        if (sr) {
-            var v = parseInt(sr.value);
-            if (v <= 300) sr.title = I18N.t('ui.speed.slow', null, 'Slow');
-            else if (v <= 700) sr.title = I18N.t('ui.speed.normal', null, 'Normal');
-            else if (v <= 1000) sr.title = I18N.t('ui.speed.fast', null, 'Fast');
-            else sr.title = I18N.t('ui.speed.ultra', null, 'Ultra');
-        }
-        PV._updateStepButtons();
+        document.documentElement.lang = I18N.lang;
+        updateSpeed();
+        show(PV.state.pattern, PV.state.mode);
     };
-
-    /* ===== Sticky Global Controls ===== */
-    document.addEventListener('DOMContentLoaded', function() {
-        var controls = document.getElementById('global-controls');
-        var placeholder = document.getElementById('controls-placeholder');
-        if (!controls || !placeholder) return;
-
-        var marginBottom = 10;
-
-        function onScroll() {
-            if (controls.classList.contains('is-fixed')) {
-                var phRect = placeholder.getBoundingClientRect();
-                if (phRect.top >= 0) {
-                    controls.classList.remove('is-fixed');
-                    placeholder.classList.remove('is-active');
-                    placeholder.style.height = '0';
-                }
-            } else {
-                var rect = controls.getBoundingClientRect();
-                if (rect.top <= 0) {
-                    placeholder.style.height = (controls.offsetHeight + marginBottom) + 'px';
-                    placeholder.classList.add('is-active');
-                    controls.classList.add('is-fixed');
-                }
-            }
-        }
-
-        window.addEventListener('scroll', onScroll, { passive: true });
-    });
 })();

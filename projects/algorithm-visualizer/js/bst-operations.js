@@ -1,18 +1,18 @@
-/* ===== BST Operations (Binary Search Tree) Algorithm ===== */
+/* ===== BST Operations (Binary Search Tree) ===== */
 
-AV['bst-operations'] = {};
+AV['bst-operations'] = { name: 'BST Operations' };
 
 AV['bst-operations'].modes = [
     { id: 'insert', label: 'Insert', desc: 'BST Insert: builds a Binary Search Tree by inserting values one at a time. Each value is compared with nodes starting from the root, going left if smaller or right if larger, until an empty position is found.' }
 ];
 
 AV['bst-operations'].depRules = [
-    { name: 'Time (Average)', role: 'O(log n) \u2014 balanced tree', type: 'good' },
-    { name: 'Time (Worst)', role: 'O(n) \u2014 degenerate (linked list)', type: 'bad' },
-    { name: 'Space', role: 'O(n) \u2014 one node per value', type: 'info' },
-    { name: 'In-Place', role: 'No \u2014 allocates nodes dynamically', type: 'info' },
-    { name: 'Sorted Output', role: 'Yes \u2014 in-order traversal gives sorted sequence', type: 'good' },
-    { name: 'Self-Balancing', role: 'No \u2014 use AVL or Red-Black Tree', type: 'bad' }
+    { name: 'Time (Average)', role: 'O(log n) — values arrive in random order', type: 'good' },
+    { name: 'Time (Worst)', role: 'O(n) — degenerate (linked list)', type: 'bad' },
+    { name: 'Space', role: 'O(n) — one node per value', type: 'info' },
+    { name: 'In-Place', role: 'No — allocates nodes dynamically', type: 'info' },
+    { name: 'Sorted Output', role: 'Yes — in-order traversal gives sorted sequence', type: 'good' },
+    { name: 'Self-Balancing', role: 'No — use AVL or Red-Black Tree', type: 'bad' }
 ];
 
 AV['bst-operations'].details = {
@@ -20,7 +20,7 @@ AV['bst-operations'].details = {
         principles: [
             'Start at the root of the tree',
             'Compare the new value with the current node',
-            'If smaller, go to the left child; if larger or equal, go to the right child',
+            'If smaller, go to the left child; if larger, go to the right child (all values are different here)',
             'Repeat until an empty position (null child) is found',
             'Place the new value at that empty position'
         ],
@@ -32,16 +32,16 @@ AV['bst-operations'].details = {
         ],
         tradeoffs: {
             pros: [
-                'Simple insertion \u2014 just follow comparisons down the tree',
+                'Simple insertion — just follow comparisons down the tree',
                 'O(log n) average case for insert, search, and delete',
                 'In-order traversal gives sorted output without extra work',
                 'Foundation for more advanced trees (AVL, Red-Black)',
-                'Dynamic \u2014 handles insertions and deletions efficiently'
+                'Dynamic — handles insertions and deletions efficiently'
             ],
             cons: [
                 'O(n) worst case if input is sorted (degenerate tree)',
-                'Not self-balancing \u2014 can become highly unbalanced',
-                'No guaranteed O(log n) \u2014 depends on insertion order',
+                'Not self-balancing — can become highly unbalanced',
+                'No guaranteed O(log n) — depends on insertion order',
                 'Extra memory for node pointers compared to arrays'
             ],
             whenToUse: 'Use basic BST for educational purposes or when input is known to be random. For guaranteed O(log n) operations, use self-balancing variants: AVL Tree for read-heavy workloads, Red-Black Tree for write-heavy workloads.'
@@ -49,171 +49,164 @@ AV['bst-operations'].details = {
     }
 };
 
-AV['bst-operations'].legendItems = [
-    { swatch: 'av-legend-node-pending', i18nKey: 'av.legend.bst_pending' },
-    { swatch: 'av-legend-node-comparing', i18nKey: 'av.legend.bst_comparing' },
-    { swatch: 'av-legend-node-visited', i18nKey: 'av.legend.visited' },
-    { swatch: 'av-legend-node-inserted', i18nKey: 'av.legend.bst_inserted' },
-    { swatch: 'av-legend-edge-active', i18nKey: 'av.legend.edge_exploring' }
-];
+(function() {
+    'use strict';
 
-AV['bst-operations']._generateValues = function() {
-    var set = {};
-    while (Object.keys(set).length < 15) {
-        set[Math.floor(Math.random() * 90) + 10] = true;
-    }
-    var sorted = Object.keys(set).map(Number).sort(function(a, b) { return a - b; });
-    var result = [];
-    function buildOrder(lo, hi) {
-        if (lo > hi) return;
-        var mid = Math.floor((lo + hi) / 2);
-        result.push(sorted[mid]);
-        buildOrder(lo, mid - 1);
-        buildOrder(mid + 1, hi);
-    }
-    buildOrder(0, sorted.length - 1);
-    return result;
-};
+    /* ===== The Tree ===== */
+    /* { root, left: { node: its left child }, right: { ... } } */
 
-AV['bst-operations']._insertionValues = AV['bst-operations']._generateValues();
-
-AV['bst-operations']._computeLayout = function(values) {
-    var nodes = [];
-    var edges = [];
-    var tree = {};
-    var root = null;
-
-    for (var i = 0; i < values.length; i++) {
-        var val = values[i];
-        if (root === null) {
-            root = val;
-            tree[val] = { left: null, right: null };
-        } else {
-            var current = root;
-            while (true) {
-                if (val < current) {
-                    if (tree[current].left === null) {
-                        tree[current].left = val;
-                        tree[val] = { left: null, right: null };
-                        edges.push([String(current), String(val)]);
-                        break;
-                    }
-                    current = tree[current].left;
-                } else {
-                    if (tree[current].right === null) {
-                        tree[current].right = val;
-                        tree[val] = { left: null, right: null };
-                        edges.push([String(current), String(val)]);
-                        break;
-                    }
-                    current = tree[current].right;
-                }
-            }
+    /* Puts the value into the tree; returns the turns on its way from the root: [{ node, side }, ...] */
+    function insertInto(tree, value) {
+        var turns = [];
+        var node = tree.root;
+        while (node) {
+            var side = value < node ? 'left' : 'right';
+            turns.push({ node: node, side: side });
+            node = tree[side][node];
         }
+        if (turns.length) tree[side][turns[turns.length - 1].node] = value;
+        else tree.root = value;
+        return turns;
     }
 
-    var baseX = 450, baseY = 55, yStep = 85, baseSpread = 200;
-    var queue = [{ val: root, x: baseX, y: baseY, depth: 0 }];
-
-    while (queue.length > 0) {
-        var item = queue.shift();
-        var spread = baseSpread / Math.pow(2, item.depth);
-        nodes.push({ id: String(item.val), x: item.x, y: item.y });
-
-        if (tree[item.val].left !== null) {
-            queue.push({ val: tree[item.val].left, x: item.x - spread, y: item.y + yStep, depth: item.depth + 1 });
-        }
-        if (tree[item.val].right !== null) {
-            queue.push({ val: tree[item.val].right, x: item.x + spread, y: item.y + yStep, depth: item.depth + 1 });
-        }
+    /* The middle first, then both halves in the same way: this order builds a balanced tree */
+    function middleFirst(sorted) {
+        if (!sorted.length) return [];
+        var middle = Math.floor(sorted.length / 2);
+        return [sorted[middle]].concat(middleFirst(sorted.slice(0, middle)), middleFirst(sorted.slice(middle + 1)));
     }
 
-    return { nodes: nodes, edges: edges };
-};
+    /* ===== Steps ===== */
 
-/* ---------- Mode: insert ---------- */
-
-AV['bst-operations'].insert = {
-    init: function() {
-        AV['bst-operations']._insertionValues = AV['bst-operations']._generateValues();
-        var layout = AV['bst-operations']._computeLayout(AV['bst-operations']._insertionValues);
-        AV.renderGraph(layout.nodes, layout.edges);
-        AV.state._isTreeAlgorithm = true;
-
-        var svg = document.querySelector('.av-graph-svg');
-        if (svg) svg.setAttribute('class', svg.getAttribute('class') + ' av-tree-svg');
-
-        layout.nodes.forEach(function(n) {
-            AV.setNodeState(n.id, 'pending');
+    /* The nodes that the last value has passed are ordinary nodes again */
+    function forgetWay(frame) {
+        Object.keys(frame.nodes).forEach(function(id) {
+            if (frame.nodes[id] === 'visited') frame.nodes[id] = 'inserted';
         });
+    }
 
-        document.querySelectorAll('.av-edge').forEach(function(e) {
-            e.setAttribute('class', 'av-edge av-edge-pending');
-        });
-
-        var panel = document.querySelector('.av-queue-panel');
-        if (panel) panel.remove();
-
-        AV._renderInsertBanner(null);
-        AV._setTreeStatLabels();
-    },
-
-    steps: function() {
-        var values = AV['bst-operations']._insertionValues;
-        var steps = [];
-        var tree = {};
-        var root = null;
-
-        for (var i = 0; i < values.length; i++) {
-            var val = values[i];
-            steps.push({ type: 'INSERT_START', value: val });
-
-            if (root === null) {
-                root = val;
-                tree[val] = { left: null, right: null };
-                steps.push({ type: 'TREE_PLACE', value: val, parentNode: null, direction: 'root' });
-                continue;
+    AV.defineSteps({
+        INSERT_START: {
+            label: 'INSERT', pace: 0.5,
+            say: ['av.log.insert_start', 'Insert value {value}'],
+            apply: function(frame, step) {
+                forgetWay(frame);
+                frame.inserting = step.value;
             }
+        },
 
-            var current = root;
-            while (true) {
-                steps.push({ type: 'TREE_COMPARE', value: val, nodeValue: current });
+        TREE_COMPARE: {
+            label: 'COMPARE', stat: 'comparisons',
+            say: ['av.log.tree_compare', 'Compare {value} with node {node}'],
+            apply: function(frame, step) {
+                frame.nodes[step.node] = 'visiting';
+            }
+        },
 
-                if (val < current) {
-                    steps.push({ type: 'TREE_GO_LEFT', value: val, fromNode: current });
-                    if (tree[current].left === null) {
-                        tree[current].left = val;
-                        tree[val] = { left: null, right: null };
-                        steps.push({ type: 'TREE_PLACE', value: val, parentNode: current, direction: 'left' });
-                        break;
-                    }
-                    current = tree[current].left;
-                } else {
-                    steps.push({ type: 'TREE_GO_RIGHT', value: val, fromNode: current });
-                    if (tree[current].right === null) {
-                        tree[current].right = val;
-                        tree[val] = { left: null, right: null };
-                        steps.push({ type: 'TREE_PLACE', value: val, parentNode: current, direction: 'right' });
-                        break;
-                    }
-                    current = tree[current].right;
+        /* to is the child on that side, if there is one */
+        TREE_GO: {
+            label: 'TRAVERSE', pace: 0.4,
+            say: function(step) {
+                if (step.side === 'left') {
+                    return step.to
+                        ? ['av.log.tree_left', '{value} < {from}: go left to {to}']
+                        : ['av.log.tree_left_free', '{value} < {from}: the place on the left is free'];
                 }
+                return step.to
+                    ? ['av.log.tree_right', '{value} > {from}: go right to {to}']
+                    : ['av.log.tree_right_free', '{value} > {from}: the place on the right is free'];
+            },
+            apply: function(frame, step) {
+                frame.nodes[step.from] = 'visited';
+                if (step.to) frame.now.edges = AV.mark([AV.edgeKey(step.from, step.to)], 'active');
+            }
+        },
+
+        TREE_PLACE: {
+            label: 'INSERT', stat: 'nodes_inserted', pace: 0.8,
+            say: function(step) {
+                if (!step.parent) return ['av.log.tree_place_root', 'The tree is empty: {value} becomes the root'];
+                return step.side === 'left'
+                    ? ['av.log.tree_place_left', 'Place {value} as the left child of {parent}']
+                    : ['av.log.tree_place_right', 'Place {value} as the right child of {parent}'];
+            },
+            apply: function(frame, step) {
+                frame.nodes[step.value] = 'inserted';
+                if (!step.parent) return;
+                var key = AV.edgeKey(step.parent, step.value);
+                frame.edges[key] = 'inserted';
+                frame.now.edges = AV.mark([key], 'active');
+            }
+        },
+
+        TREE_COMPLETE: {
+            label: 'COMPLETE', pace: 0.3,
+            say: ['av.log.complete_tree', 'BST construction complete'],
+            apply: function(frame) {
+                forgetWay(frame);
+                frame.inserting = null;
             }
         }
+    });
 
-        steps.push({ type: 'COMPLETE' });
-        return steps;
-    },
+    AV['bst-operations'].insert = {
+        view: [
+            AV.parts.note('av.insert_label', 'Inserting:', function(frame) { return frame.inserting || '—'; }),
+            AV.parts.graph
+        ],
+        stats: ['comparisons', 'nodes_inserted'],
+        legend: [
+            { swatch: 'node-pending', key: 'pending', text: 'Pending' },
+            { swatch: 'node-visiting', key: 'comparing', text: 'Comparing' },
+            { swatch: 'node-visited', key: 'visited', text: 'Visited' },
+            { swatch: 'node-inserted', key: 'inserted', text: 'Inserted' },
+            { swatch: 'edge-active', key: 'edge_exploring', text: 'Edge Exploring' }
+        ],
 
-    stepOptions: function() {
-        return { requestLabel: I18N.t('bst-operations.stepLabel', null, 'BST \u2014 Insert') };
-    },
+        /* The nodes are listed in the order they are inserted; every turn on the way moves a node half as far as the last */
+        data: function() {
+            var numbers = AV.shuffle(AV.range(10, 99)).slice(0, 15).sort(function(a, b) { return a - b; });
+            var tree = { left: {}, right: {} };
+            var edges = [];
+            var nodes = middleFirst(numbers).map(function(value) {
+                var turns = insertInto(tree, value);
+                var x = 450;
+                turns.forEach(function(turn, depth) {
+                    x += (turn.side === 'left' ? -200 : 200) / Math.pow(2, depth);
+                });
+                if (turns.length) edges.push({ from: turns[turns.length - 1].node, to: value });
+                return { id: value, x: x, y: 55 + 85 * turns.length };
+            });
+            return { nodes: nodes, edges: edges };
+        },
 
-    run: function() {
-        AV['bst-operations'].insert.init();
-        AV.animateFlow(
-            AV['bst-operations'].insert.steps(),
-            AV['bst-operations'].insert.stepOptions()
-        );
-    }
-};
+        frame: function(data) {
+            var frame = AV.graphFrame(data, 'pending', 'pending');
+            frame.inserting = null;
+            return frame;
+        },
+
+        steps: function(data) {
+            var tree = { left: {}, right: {} };
+            var steps = [];
+
+            data.nodes.forEach(function(node) {
+                var value = node.id;
+                var turns = insertInto(tree, value);
+                steps.push({ type: 'INSERT_START', value: value });
+                turns.forEach(function(turn, i) {
+                    var next = turns[i + 1];
+                    steps.push(
+                        { type: 'TREE_COMPARE', value: value, node: turn.node },
+                        { type: 'TREE_GO', value: value, from: turn.node, side: turn.side, to: next && next.node }
+                    );
+                });
+                var last = turns[turns.length - 1];
+                steps.push({ type: 'TREE_PLACE', value: value, parent: last && last.node, side: last && last.side });
+            });
+
+            steps.push({ type: 'TREE_COMPLETE' }, { type: 'DONE' });
+            return steps;
+        }
+    };
+})();

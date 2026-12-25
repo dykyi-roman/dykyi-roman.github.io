@@ -1,11 +1,11 @@
-<!DOCTYPывE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <script src="../../resources/analytics.js"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Architecture Visualizer - Dykyi Roman</title>
-    <meta name="description" content="Interactive visualizer for software architecture patterns: Layered, Clean, Hexagonal, DDD, CQRS, Event Sourcing, EDA, MVC/MVP/MVVM.">
+    <meta name="description" content="Interactive visualizer for software architecture patterns: MVC/MVP/MVVM, Layered, Clean, Hexagonal, CQRS, Event Sourcing, EDA, Microservices, DDD.">
     <meta name="author" content="Dykyi Roman">
     <meta property="og:title" content="Architecture Visualizer - Dykyi Roman">
     <meta property="og:description" content="Interactive visualizer for software architecture patterns with animated request flows and dependency rules.">
@@ -68,15 +68,14 @@
                 <button class="ctrl-btn pause-btn" id="btn-pause" title="Pause / Resume animation" data-i18n-title="ui.btn.pause.tooltip" disabled>&#x23F8; <span data-i18n="ui.btn.pause">Pause</span></button>
                 <button class="ctrl-btn reset-btn" id="btn-reset" title="Reset all state" data-i18n-title="ui.btn.reset.tooltip">&#x21BA; <span data-i18n="ui.btn.reset">Reset</span></button>
                 <button class="step-btn" id="btn-step-mode" title="Toggle step-by-step mode" data-i18n-title="ui.btn.step_mode.tooltip">&#x23ED; <span data-i18n="ui.btn.step_mode">Step Mode</span></button>
-                <button class="step-btn" id="btn-step-back" title="Step back" data-i18n-title="ui.btn.step_back.tooltip" style="display:none" disabled>&#x23EE;</button>
-                <button class="step-btn" id="btn-step-fwd" title="Step forward" data-i18n-title="ui.btn.step_fwd.tooltip" style="display:none" disabled>&#x23ED;</button>
+                <button class="step-btn" id="btn-step-back" title="Step back" data-i18n-title="ui.btn.step_back.tooltip" hidden disabled>&#x23EE;</button>
+                <button class="step-btn" id="btn-step-fwd" title="Step forward" data-i18n-title="ui.btn.step_fwd.tooltip" hidden disabled>&#x23ED;</button>
                 <label class="speed-label" for="speed-range" data-i18n="ui.speed.label">Speed:</label>
                 <input type="range" class="speed-range" id="speed-range" min="100" max="1200" value="600" step="50">
-                <span class="speed-value" id="speed-value">Normal</span>
             </div>
             <div class="controls-right">
-                <div class="stat-item"><span class="stat-label" data-i18n="ui.stat.layers">Layers</span><span class="stat-value" id="stat-layers">0</span></div>
-                <div class="stat-item"><span class="stat-label" data-i18n="ui.stat.hit">Hit</span><span class="stat-value" id="stat-components">0</span></div>
+                <div class="stat-item" id="stat-zones-item"><span class="stat-label" id="stat-zones-label">Layers</span><span class="stat-value" id="stat-zones">0</span></div>
+                <div class="stat-item"><span class="stat-label" data-i18n="ui.stat.steps">Steps</span><span class="stat-value" id="stat-steps">0</span></div>
             </div>
         </div>
 
@@ -84,27 +83,29 @@
         <div class="pattern-desc" id="pattern-desc"></div>
 
         <!-- Collapsible Principles & Key Concepts -->
-        <div class="pattern-details" id="pattern-details" style="display:none">
-            <button class="pattern-details-toggle" id="pattern-details-toggle" aria-expanded="false">
-                <span class="pattern-details-toggle-icon">&#x25B6;</span>
+        <div class="collapsible" id="pattern-details">
+            <button class="collapsible-toggle" id="pattern-details-toggle" aria-expanded="false" aria-controls="pattern-details-body">
+                <span class="collapsible-icon">&#x25B6;</span>
                 <span data-i18n="ui.details.title">Principles &amp; Key Concepts</span>
             </button>
-            <div class="pattern-details-body" id="pattern-details-body"></div>
+            <div class="collapsible-body" id="pattern-details-body"></div>
         </div>
 
         <!-- Main Visualization Area -->
         <div class="viz-area" id="viz-area">
-            <div id="archv-canvas"></div>
-            <svg class="archv-svg-layer" id="archv-svg-layer"></svg>
+            <div class="viz-stage" id="viz-stage">
+                <div id="archv-canvas"></div>
+                <svg class="archv-svg-layer" id="archv-svg-layer" aria-hidden="true"></svg>
+            </div>
         </div>
 
         <!-- Trade-offs Panel -->
-        <div class="pattern-tradeoffs" id="tradeoffs-panel" style="display:none">
-            <button class="pattern-tradeoffs-toggle" id="tradeoffs-toggle" aria-expanded="false">
-                <span class="pattern-tradeoffs-toggle-icon">&#x25B6;</span>
+        <div class="collapsible" id="pattern-tradeoffs">
+            <button class="collapsible-toggle" id="pattern-tradeoffs-toggle" aria-expanded="false" aria-controls="pattern-tradeoffs-body">
+                <span class="collapsible-icon">&#x25B6;</span>
                 <span data-i18n="ui.tradeoffs.title">Trade-offs: Pros, Cons &amp; When to Use</span>
             </button>
-            <div class="pattern-tradeoffs-body" id="tradeoffs-body"></div>
+            <div class="collapsible-body" id="pattern-tradeoffs-body"></div>
         </div>
 
         <!-- Dependency Rules Panel -->

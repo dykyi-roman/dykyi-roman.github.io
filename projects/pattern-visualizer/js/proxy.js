@@ -1,236 +1,104 @@
 /* ===== Proxy Pattern ===== */
 
-PV['proxy'] = {};
+PV.patterns['proxy'] = {};
 
-PV['proxy'].modes = [
+PV.patterns['proxy'].modes = [
     { id: 'caching', label: 'Database Caching', desc: 'CachingProxy intercepts SQL queries and caches results. On cache miss, it delegates to RealDatabase and stores the result. On cache hit, it returns the cached result without touching the database — improving performance for repeated queries.' }
 ];
 
-PV['proxy'].depRules = [
+PV.patterns['proxy'].depRules = [
     { name: 'Subject (DatabaseQuery)', role: 'Interface for both the real service and the proxy' },
     { name: 'RealSubject (RealDatabase)', role: 'The actual service that performs expensive operations' },
     { name: 'Proxy (CachingProxy)', role: 'Controls access to the RealSubject and adds caching behavior' },
     { name: 'Client', role: 'Works with the Subject interface, unaware of the proxy' }
 ];
 
-/* ---------- Shared render functions ---------- */
-
-function renderProxyCaching() {
-    var canvas = document.getElementById('pv-canvas');
-    canvas.innerHTML =
-        '<div class="layout-pattern-hierarchy">' +
-            /* Row 1: Client */
-            '<div class="pv-hierarchy-row">' +
-                PV.renderClass('cls-px-client', 'Client', {
-                    methods: ['executeQuery(sql)'],
-                    tooltip: I18N.t('proxy.tooltip.client', null, 'Client calls query() through the DatabaseQuery interface, unaware whether it talks to a proxy or the real database')
-                }) +
-            '</div>' +
-            PV.renderArrowConnector(I18N.t('ui.legend.uses', null, 'uses')) +
-            /* Row 2: DatabaseQuery interface */
-            '<div class="pv-hierarchy-row">' +
-                PV.renderClass('cls-px-subject', 'DatabaseQuery', {
-                    stereotype: 'interface',
-                    methods: ['query(sql): ResultSet'],
-                    tooltip: I18N.t('proxy.tooltip.subject', null, 'Subject interface — both CachingProxy and RealDatabase implement this, making them interchangeable')
-                }) +
-            '</div>' +
-            PV.renderArrowConnector(I18N.t('ui.legend.inherit', null, 'implements')) +
-            /* Row 3: CachingProxy + RealDatabase */
-            '<div class="pv-hierarchy-row" style="gap: 100px;">' +
-                PV.renderClass('cls-px-proxy', 'CachingProxy', {
-                    fields: ['cache: Map', 'realDb: RealDatabase'],
-                    methods: ['query(sql): ResultSet'],
-                    tooltip: I18N.t('proxy.tooltip.proxy', null, 'Proxy that intercepts queries — checks cache first, delegates to RealDatabase on miss, stores result for future hits')
-                }) +
-                PV.renderClass('cls-px-real', 'RealDatabase', {
-                    methods: ['query(sql): ResultSet'],
-                    tooltip: I18N.t('proxy.tooltip.real', null, 'Real service that executes SQL queries against the actual database — expensive operation')
-                }) +
-            '</div>' +
-            /* Row 4: Objects */
-            '<div class="pv-hierarchy-row" style="gap: 60px; margin-top: 30px;">' +
-                PV.renderObject('obj-cache', ':Cache', { tooltip: I18N.t('proxy.tooltip.obj-cache', null, 'In-memory cache storing previously fetched ResultSets keyed by SQL query string') }) +
-                PV.renderObject('obj-result', ':ResultSet', { tooltip: I18N.t('proxy.tooltip.obj-result', null, 'Query result returned from the database — cached for subsequent identical queries') }) +
-            '</div>' +
-            '<div class="pv-flow-legend">' +
-                '<div class="legend-item"><span class="legend-line-sync"></span> ' + I18N.t('ui.legend.flow', null, 'Flow') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-create"></span> ' + I18N.t('ui.legend.create', null, 'Create') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-response"></span> ' + I18N.t('ui.legend.response', null, 'Response') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-inherit"></span> ' + I18N.t('ui.legend.inherit', null, 'Inherit') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-compose"></span> ' + I18N.t('ui.legend.compose', null, 'Compose') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-depend"></span> ' + I18N.t('ui.legend.uses', null, 'Uses') + '</div>' +
-                '<div class="legend-item"><span style="display:inline-block;width:20px;height:14px;border:2px dashed var(--pv-accent);border-radius:2px;background:var(--pv-accent-bg);"></span> ' + I18N.t('ui.legend.object', null, 'Object') + '</div>' +
-            '</div>' +
-        '</div>';
-
-    setTimeout(function() {
-        PV.renderRelation('cls-px-proxy', 'cls-px-subject', 'inherit');
-        PV.renderRelation('cls-px-real', 'cls-px-subject', 'inherit');
-        PV.renderRelation('cls-px-proxy', 'cls-px-real', 'compose');
-        PV.renderRelation('cls-px-client', 'cls-px-subject', 'depend');
-    }, 50);
-}
-
-/* ---------- Details ---------- */
-
-PV['proxy'].details = {
+PV.patterns['proxy'].details = {
     caching: {
         principles: [
-            'The Proxy and RealSubject share the same interface — the client never knows it is talking to a proxy',
-            'Single Responsibility: caching logic lives in the Proxy, not in the RealSubject or the client',
-            'Open/Closed Principle: add new proxy behaviors (logging, access control, lazy loading) without modifying the RealSubject',
-            'Indirection enables cross-cutting concerns: caching, logging, metrics, and access control can all be layered via proxies',
-            'Composition over inheritance: the Proxy holds a reference to the RealSubject rather than extending it'
+            'Provide a surrogate or placeholder for another object to control access to it',
+            'The proxy and real subject implement the same interface — they are interchangeable',
+            'The proxy can add behavior (caching, access control, logging) without modifying the real subject',
+            'Lazy initialization: defer creation of expensive objects until they are actually needed',
+            'Transparent to the client — the client does not know whether it talks to a proxy or the real object'
         ],
         concepts: [
-            { term: 'Virtual Proxy', definition: 'Delays creation of an expensive object until it is actually needed. The proxy stands in until the real object is accessed for the first time.' },
-            { term: 'Protection Proxy', definition: 'Controls access to the real object by checking permissions or credentials before forwarding the request.' },
-            { term: 'Caching Proxy', definition: 'Stores results of expensive operations and returns cached data for repeated requests, reducing load on the real service.' },
-            { term: 'Smart Reference', definition: 'Adds additional behavior when the object is accessed — such as reference counting, logging, or thread-safety wrappers.' }
+            { term: 'Virtual Proxy', definition: 'Delays creation of expensive objects until needed. Creates the real object on first access and caches it for subsequent use.' },
+            { term: 'Protection Proxy', definition: 'Controls access to the real object based on permissions. Checks credentials before delegating the request.' },
+            { term: 'Caching Proxy', definition: 'Stores results of expensive operations and returns cached data for identical requests, avoiding repeated computation or network calls.' },
+            { term: 'Smart Reference', definition: 'Performs additional actions when the real object is accessed, such as reference counting, logging, or thread locking.' }
         ],
         tradeoffs: {
             pros: [
-                'Transparent to the client — no code changes needed to introduce caching, logging, or access control',
-                'Reduces load on expensive services by caching repeated queries',
-                'Separates cross-cutting concerns (caching, security) from business logic',
-                'Can be layered: CachingProxy wrapping a LoggingProxy wrapping the RealDatabase'
+                'Controls access without clients knowing about it',
+                'Caching proxy dramatically improves performance for repeated operations',
+                'Follows Open/Closed Principle — add behavior without modifying the real object',
+                'Can manage the lifecycle of the real service object'
             ],
             cons: [
-                'Adds an extra layer of indirection — slightly increases latency for uncached requests',
-                'Cache invalidation is hard: stale data can lead to incorrect results',
-                'Increases the number of classes in the system',
-                'Debugging through proxies can be confusing — the call stack is deeper'
+                'Adds an extra layer of indirection, increasing complexity',
+                'Response time may increase due to proxy processing overhead',
+                'Cache invalidation is hard — stale data can cause subtle bugs',
+                'Proxy must be kept in sync with the real subject\'s interface'
             ],
-            whenToUse: 'Use when you need to control access to an object without changing its interface — for caching, lazy initialization, access control, logging, or rate limiting of expensive operations.'
+            whenToUse: 'Use when you need lazy initialization (virtual proxy), access control (protection proxy), caching of expensive operations, logging, or when the real object is remote and you want a local representative.'
         }
     }
 };
 
-/* ---------- Mode: caching ---------- */
+/* ===== Diagram & Flow ===== */
 
-PV['proxy'].caching = {
-    init: function() {
-        renderProxyCaching();
-    },
-    steps: function() {
-        return [
-            {
-                elementId: 'cls-px-client',
-                label: 'Client',
-                description: 'Client calls proxy.query("SELECT * FROM users")',
-                descriptionKey: 'proxy.step.caching.0',
-                logType: 'REQUEST'
-            },
-            {
-                elementId: 'cls-px-proxy',
-                label: 'CachingProxy',
-                description: 'CachingProxy receives query',
-                descriptionKey: 'proxy.step.caching.1',
-                logType: 'FLOW',
-                arrowFromOffset: {x: -0.35},
-                arrowToOffset: {x: -0.35}
-            },
-            {
-                elementId: 'obj-cache',
-                label: 'Cache',
-                description: 'Check cache — MISS',
-                descriptionKey: 'proxy.step.caching.2',
-                logType: 'CACHE',
-                spawnId: 'obj-cache',
-                arrowFromOffset: {x: -0.35},
-                arrowToOffset: {x: -0.35}
-            },
-            {
-                elementId: 'cls-px-real',
-                label: 'RealDatabase',
-                description: 'Delegate to realDb.query()',
-                descriptionKey: 'proxy.step.caching.3',
-                logType: 'FLOW',
-                arrowFromId: 'cls-px-proxy'
-            },
-            {
-                elementId: 'cls-px-real',
-                label: 'RealDatabase',
-                description: 'RealDatabase executes SQL query',
-                descriptionKey: 'proxy.step.caching.4',
-                logType: 'FLOW',
-                noArrowFromPrev: true,
-                badgePosition: 'right'
-            },
-            {
-                elementId: 'obj-result',
-                label: 'ResultSet',
-                description: 'ResultSet created with query results',
-                descriptionKey: 'proxy.step.caching.5',
-                logType: 'CREATE',
-                spawnId: 'obj-result'
-            },
-            {
-                elementId: 'obj-cache',
-                label: 'Cache',
-                description: 'Store result in cache',
-                descriptionKey: 'proxy.step.caching.6',
-                logType: 'CACHE',
-                arrowFromId: 'obj-result'
-            },
-            {
-                elementId: 'cls-px-client',
-                label: 'Client',
-                description: 'Return ResultSet to client',
-                descriptionKey: 'proxy.step.caching.7',
-                logType: 'RESPONSE',
-                arrowFromId: 'cls-px-proxy'
-            },
-            {
-                elementId: 'cls-px-client',
-                label: 'Client',
-                description: 'Client sends same query again',
-                descriptionKey: 'proxy.step.caching.8',
-                logType: 'REQUEST',
-                noArrowFromPrev: true,
-                badgePosition: 'top'
-            },
-            {
-                elementId: 'cls-px-proxy',
-                label: 'CachingProxy',
-                description: 'CachingProxy receives query',
-                descriptionKey: 'proxy.step.caching.9',
-                logType: 'FLOW',
-                arrowFromOffset: {x: 0.35},
-                arrowToOffset: {x: 0.35}
-            },
-            {
-                elementId: 'obj-cache',
-                label: 'Cache',
-                description: 'Check cache — HIT',
-                descriptionKey: 'proxy.step.caching.10',
-                logType: 'CACHE',
-                arrowFromId: 'cls-px-proxy',
-                arrowFromOffset: {x: 0.35},
-                arrowToOffset: {x: 0.35}
-            },
-            {
-                elementId: 'cls-px-client',
-                label: 'Client',
-                description: 'Cached ResultSet returned (no DB call)',
-                descriptionKey: 'proxy.step.caching.11',
-                logType: 'RESPONSE',
-                arrowFromId: 'obj-cache'
-            }
-        ];
-    },
-    stepOptions: function() {
-        return { requestLabel: I18N.t('proxy.stepLabel.caching', null, 'Database query with Caching Proxy') };
-    },
-    run: function() {
-        PV.animateFlow(PV['proxy'].caching.steps(), PV['proxy'].caching.stepOptions());
-    }
-};
+PV.registerMode('proxy', 'caching', {
+    request: 'Database query with Caching Proxy',
 
-/* ---------- Code Examples ---------- */
+    view: function(v) {
+        return v.row([
+            v.cls('px-client', 'Client', { methods: ['showUsers()'], tip: ['client', 'Client that sends SQL queries through the proxy'] }),
+            v.cls('px-subject', 'DatabaseQuery', { stereotype: 'interface', methods: [{ text: 'query(sql): ResultSet', abstract: true }], tip: ['subject', 'Subject interface declaring the query() contract'] })
+        ], { gap: 230, style: 'align-items:center' }) +
+        v.row([
+            v.cls('px-proxy', 'CachingProxy', {
+                fields: ['realDb: DatabaseQuery', { text: 'cache: Map =', live: 'px-val-cache', value: '{ }' }],
+                methods: ['query(sql): ResultSet'],
+                tip: ['proxy', 'CachingProxy that intercepts queries and caches results']
+            }),
+            v.col([
+                v.cls('px-real', 'RealDatabase', { methods: ['query(sql): ResultSet'], tip: ['real', 'RealDatabase that executes actual SQL queries'] }),
+                v.obj('px-obj-result', ':ResultSet', { tip: ['obj-result', 'ResultSet returned from database query'] })
+            ], { gap: 60 })
+        ], { gap: 200, style: 'margin-top:50px' });
+    },
+    relations: [
+        ['px-client', 'px-subject', 'depend'],
+        ['px-proxy', 'px-subject', 'implement'],
+        ['px-real', 'px-subject', 'implement'],
+        ['px-proxy', 'px-real', 'aggregate']
+    ],
+    steps: [
+        { elementId: 'px-proxy', label: 'query("SELECT * FROM users")',
+              description: 'The client holds a DatabaseQuery and does not know it is a proxy', logType: 'REQUEST', arrowFromId: 'px-client' },
+        { elementId: 'px-proxy', label: 'cache[sql]',
+              description: 'The proxy looks in its cache first: a miss', logType: 'CACHE' },
+        { elementId: 'px-real', label: 'realDb.query(sql)',
+              description: 'Only now is the real database asked', logType: 'FLOW' },
+        { elementId: 'px-obj-result', label: 'new ResultSet()',
+              description: 'RealDatabase runs the expensive query and builds the result', logType: 'CREATE', spawnId: 'px-obj-result' },
+        { elementId: 'px-proxy', label: 'cache[sql] = result',
+              description: 'The proxy keeps the result under the text of the query', logType: 'CACHE', values: { 'px-val-cache': '{ sql \u2192 :ResultSet }' } },
+        { elementId: 'px-client', label: 'return :ResultSet',
+              description: 'The client gets what it asked for', logType: 'RESPONSE' },
+        { elementId: 'px-proxy', label: 'query("SELECT * FROM users")',
+              description: 'The same query again', logType: 'REQUEST', arrowFromId: 'px-client' },
+        { elementId: 'px-proxy', label: 'cache[sql]',
+              description: 'A hit: RealDatabase is not called at all', logType: 'CACHE' },
+        { elementId: 'px-client', label: 'return :ResultSet',
+              description: 'The same result, without a trip to the database', logType: 'RESPONSE' }
+    ]
+});
 
-PV['proxy'].codeExamples = {
+/* ===== Code Examples ===== */
+
+PV.patterns['proxy'].codeExamples = {
     caching: {
         php: `<?php
 declare(strict_types=1);

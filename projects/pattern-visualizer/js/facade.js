@@ -1,138 +1,99 @@
 /* ===== Facade Pattern ===== */
 
-PV['facade'] = {};
+PV.patterns['facade'] = {};
 
-PV['facade'].modes = [
+PV.patterns['facade'].modes = [
     { id: 'theater', label: 'Home Theater', desc: 'HomeTheaterFacade simplifies managing a complex home theater system. Instead of calling methods on DVDPlayer, Amplifier, Projector, and Lights individually, the client calls watchMovie() on the facade, which orchestrates all subsystems in the correct order.' }
 ];
 
-PV['facade'].depRules = [
+PV.patterns['facade'].depRules = [
     { name: 'Facade (HomeTheaterFacade)', role: 'Provides a simplified interface to the subsystem' },
     { name: 'Subsystem (DVDPlayer, Amplifier, Projector, Lights)', role: 'Complex subsystem classes that do the actual work' },
     { name: 'Client', role: 'Uses the Facade instead of calling subsystem classes directly' }
 ];
 
-/* ---------- Shared render functions ---------- */
-
-function renderFacadeTheater() {
-    var canvas = document.getElementById('pv-canvas');
-    canvas.innerHTML =
-        '<div class="layout-pattern-hierarchy" style="gap: 40px; padding: 30px 20px;">' +
-            /* Row 1: Client */
-            '<div class="pv-hierarchy-row" style="justify-content: center;">' +
-                PV.renderClass('cls-fc-client', 'Client', {
-                    methods: ['watchMovie(title)'],
-                    tooltip: I18N.t('facade.tooltip.client', null, 'Client that uses the Facade to watch a movie without knowing subsystem details')
-                }) +
-            '</div>' +
-            PV.renderArrowConnector(I18N.t('ui.legend.uses', null, 'uses')) +
-            /* Row 2: HomeTheaterFacade */
-            '<div class="pv-hierarchy-row" style="justify-content: center;">' +
-                PV.renderClass('cls-fc-facade', 'HomeTheaterFacade', {
-                    fields: ['dvd: DVDPlayer', 'amp: Amplifier', 'proj: Projector', 'lights: Lights'],
-                    methods: ['watchMovie(title)', 'endMovie()'],
-                    tooltip: I18N.t('facade.tooltip.facade', null, 'Facade that orchestrates all subsystems behind a single watchMovie() call')
-                }) +
-            '</div>' +
-            /* Row 3: Subsystem classes */
-            '<style>.pv-subsystem-row .pv-class-box { min-width: 110px; }</style>' +
-            '<div class="pv-hierarchy-row pv-subsystem-row" style="gap: 60px; margin-top: 30px;">' +
-                PV.renderClass('cls-fc-dvd', 'DVDPlayer', {
-                    methods: ['on()', 'play(title)', 'stop()', 'off()'],
-                    tooltip: I18N.t('facade.tooltip.dvd', null, 'Subsystem class responsible for DVD playback')
-                }) +
-                PV.renderClass('cls-fc-amp', 'Amplifier', {
-                    methods: ['on()', 'setVolume(level)', 'off()'],
-                    tooltip: I18N.t('facade.tooltip.amp', null, 'Subsystem class responsible for audio amplification')
-                }) +
-                PV.renderClass('cls-fc-proj', 'Projector', {
-                    methods: ['on()', 'setInput(src)', 'off()'],
-                    tooltip: I18N.t('facade.tooltip.proj', null, 'Subsystem class responsible for video projection')
-                }) +
-                PV.renderClass('cls-fc-lights', 'Lights', {
-                    methods: ['dim(level)', 'on()'],
-                    tooltip: I18N.t('facade.tooltip.lights', null, 'Subsystem class responsible for room lighting')
-                }) +
-            '</div>' +
-            '<div class="pv-flow-legend">' +
-                '<div class="legend-item"><span class="legend-line-sync"></span> ' + I18N.t('ui.legend.flow', null, 'Flow') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-response"></span> ' + I18N.t('ui.legend.response', null, 'Response') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-compose"></span> ' + I18N.t('ui.legend.compose', null, 'Compose') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-depend"></span> ' + I18N.t('ui.legend.uses', null, 'Uses') + '</div>' +
-            '</div>' +
-        '</div>';
-
-    setTimeout(function() {
-        PV.renderRelation('cls-fc-facade', 'cls-fc-dvd', 'compose');
-        PV.renderRelation('cls-fc-facade', 'cls-fc-amp', 'compose');
-        PV.renderRelation('cls-fc-facade', 'cls-fc-proj', 'compose');
-        PV.renderRelation('cls-fc-facade', 'cls-fc-lights', 'compose');
-        PV.renderRelation('cls-fc-client', 'cls-fc-facade', 'depend');
-    }, 50);
-}
-
-/* ---------- Details ---------- */
-
-PV['facade'].details = {
+PV.patterns['facade'].details = {
     theater: {
         principles: [
-            'Provide a unified, higher-level interface that makes the subsystem easier to use',
-            'Shield clients from subsystem complexity — the client only knows about the Facade',
-            'Facade does not add new functionality — it delegates to existing subsystem classes',
-            'Subsystem classes remain accessible directly for advanced use cases',
-            'Promotes loose coupling between client code and the complex subsystem'
+            'Provide a unified, simplified interface to a set of interfaces in a subsystem',
+            'Minimize communication and dependencies between subsystems and clients',
+            'The facade delegates work to subsystem objects — it does not replace them',
+            'Clients can still access subsystem classes directly if they need fine-grained control',
+            'Principle of Least Knowledge (Law of Demeter): the client only talks to the facade'
         ],
         concepts: [
-            { term: 'Facade', definition: 'A class that provides a simplified interface to a complex subsystem. It delegates client requests to appropriate subsystem objects and may perform additional orchestration.' },
-            { term: 'Subsystem', definition: 'A set of classes (DVDPlayer, Amplifier, Projector, Lights) that implement the actual functionality. They handle work assigned by the Facade but have no knowledge of it.' },
-            { term: 'Simplified Interface', definition: 'The Facade exposes a small number of high-level methods (watchMovie, endMovie) that internally coordinate multiple subsystem calls in the correct order.' },
-            { term: 'Decoupling', definition: 'The client depends only on the Facade, not on the subsystem classes directly. This reduces the number of dependencies and makes the system easier to maintain and evolve.' }
+            { term: 'Facade', definition: 'A class (HomeTheaterFacade) providing a simple interface to a complex subsystem. It knows which subsystem classes to delegate to.' },
+            { term: 'Subsystem Classes', definition: 'Complex classes (DVDPlayer, Amplifier, Projector, Lights) that do the actual work. They are unaware of the facade.' },
+            { term: 'Simplified Interface', definition: 'The facade exposes high-level operations (watchMovie, endMovie) that orchestrate multiple subsystem calls in the correct order.' },
+            { term: 'Decoupling', definition: 'The client depends only on the facade, not on subsystem internals. Subsystem changes are absorbed by the facade.' }
         ],
         tradeoffs: {
             pros: [
-                'Simplifies usage — a single method call replaces a complex sequence of subsystem interactions',
-                'Reduces coupling — clients depend on the Facade, not on individual subsystem classes',
-                'Improves readability — high-level intent (watchMovie) is clearer than low-level steps',
-                'Easy to change subsystem internals without affecting clients that use the Facade'
+                'Simplifies complex subsystem usage with a clean, high-level API',
+                'Decouples clients from subsystem implementation details',
+                'Reduces the number of objects clients need to interact with',
+                'Promotes layered architecture and Principle of Least Knowledge'
             ],
             cons: [
-                'Facade can become a God Object if it accumulates too many responsibilities over time',
-                'Adds an extra layer of indirection that may obscure what is actually happening',
-                'Clients may lose fine-grained control over individual subsystem components',
-                'If the subsystem changes significantly, the Facade must be updated to match'
+                'Can become a god object if too many responsibilities are added',
+                'May limit access to advanced subsystem features',
+                'Adds an extra layer of abstraction that may not always be needed',
+                'Changes in subsystem interfaces still require facade updates'
             ],
-            whenToUse: 'Use when you want to provide a simple interface to a complex subsystem, when there are many interdependent classes that clients should not need to understand, or when you want to layer your subsystems and define entry points to each level.'
+            whenToUse: 'Use when you want to provide a simple interface to a complex subsystem, when there are many dependencies between clients and the implementation classes, or when you want to layer your subsystems.'
         }
     }
 };
 
-/* ---------- Mode: theater ---------- */
+/* ===== Diagram & Flow ===== */
 
-PV['facade'].theater = {
-    init: function() {
-        renderFacadeTheater();
-    },
-    steps: function() {
-        return [
-            { elementId: 'cls-fc-client', label: 'Client', description: 'Client calls facade.watchMovie("Inception")', descriptionKey: 'facade.step.theater.0', logType: 'REQUEST' },
-            { elementId: 'cls-fc-facade', label: 'HomeTheaterFacade', description: 'Facade begins orchestration', descriptionKey: 'facade.step.theater.1', logType: 'FLOW' },
-            { elementId: 'cls-fc-lights', label: 'Lights', description: 'lights.dim(30)', descriptionKey: 'facade.step.theater.2', logType: 'FLOW', arrowFromId: 'cls-fc-facade' },
-            { elementId: 'cls-fc-proj', label: 'Projector', description: 'projector.on()', descriptionKey: 'facade.step.theater.3', logType: 'FLOW', arrowFromId: 'cls-fc-facade' },
-            { elementId: 'cls-fc-proj', label: 'Projector', description: 'projector.setInput("DVD")', descriptionKey: 'facade.step.theater.4', logType: 'FLOW', noArrowFromPrev: true, badgePosition: 'right' },
-            { elementId: 'cls-fc-amp', label: 'Amplifier', description: 'amplifier.on()', descriptionKey: 'facade.step.theater.5', logType: 'FLOW', arrowFromId: 'cls-fc-facade' },
-            { elementId: 'cls-fc-amp', label: 'Amplifier', description: 'amplifier.setVolume(8)', descriptionKey: 'facade.step.theater.6', logType: 'FLOW', noArrowFromPrev: true, badgePosition: 'right' },
-            { elementId: 'cls-fc-dvd', label: 'DVDPlayer', description: 'dvdPlayer.on()', descriptionKey: 'facade.step.theater.7', logType: 'FLOW', arrowFromId: 'cls-fc-facade' },
-            { elementId: 'cls-fc-dvd', label: 'DVDPlayer', description: 'dvdPlayer.play("Inception")', descriptionKey: 'facade.step.theater.8', logType: 'FLOW', noArrowFromPrev: true, badgePosition: 'right' },
-            { elementId: 'cls-fc-client', label: 'Client', description: 'Movie "Inception" is now playing', descriptionKey: 'facade.step.theater.9', logType: 'RESPONSE', arrowFromId: 'cls-fc-facade' }
-        ];
-    },
-    stepOptions: function() { return { requestLabel: I18N.t('facade.stepLabel.theater', null, 'Watch movie via Home Theater Facade') }; },
-    run: function() {
-        PV.animateFlow(PV['facade'].theater.steps(), PV['facade'].theater.stepOptions());
-    }
-};
+PV.registerMode('facade', 'theater', {
+    request: 'Watch movie via Home Theater Facade',
 
-PV['facade'].codeExamples = {
+    view: function(v) {
+        return v.row([
+            v.cls('fc-client', 'Client', { methods: ['movieNight()'], tip: ['client', 'Client that uses the facade to control the home theater'] }),
+            v.cls('fc-facade', 'HomeTheaterFacade', { fields: ['lights: Lights', 'proj: Projector', 'amp: Amplifier', 'dvd: DVDPlayer'], methods: ['watchMovie(title)', 'endMovie()'], tip: ['facade', 'Facade providing watchMovie() and endMovie() high-level operations'] })
+        ], { gap: 170, style: 'align-items:center' }) +
+        v.row([
+            v.cls('fc-lights', 'Lights', { methods: ['dim(level)', 'on()'], tip: ['lights', 'Lights subsystem — controls room lighting'] }),
+            v.cls('fc-proj', 'Projector', { methods: ['on()', 'setInput(source)', 'off()'], tip: ['proj', 'Projector subsystem — handles video display'] }),
+            v.cls('fc-amp', 'Amplifier', { methods: ['on()', 'setVolume(level)', 'off()'], tip: ['amp', 'Amplifier subsystem — manages audio volume and power'] }),
+            v.cls('fc-dvd', 'DVDPlayer', { methods: ['on()', 'play(title)', 'stop()', 'off()'], tip: ['dvd', 'DVDPlayer subsystem — handles disc playback'] })
+        ], { gap: 66, style: 'margin-top:90px' });
+    },
+    relations: [
+        ['fc-client', 'fc-facade', 'depend'],
+        ['fc-facade', 'fc-lights', 'aggregate'],
+        ['fc-facade', 'fc-proj', 'aggregate'],
+        ['fc-facade', 'fc-amp', 'aggregate'],
+        ['fc-facade', 'fc-dvd', 'aggregate']
+    ],
+    steps: [
+        { elementId: 'fc-facade', label: 'watchMovie("Inception")',
+              description: 'One call from the client', logType: 'REQUEST', arrowFromId: 'fc-client' },
+        { elementId: 'fc-lights', label: 'dim(30)',
+              description: 'The facade starts with the lights: 30%', logType: 'FLOW' },
+        { elementId: 'fc-proj', label: 'on()',
+              description: 'It turns the projector on', logType: 'FLOW', arrowFromId: 'fc-facade' },
+        { elementId: 'fc-proj', label: 'setInput("DVD")',
+              description: 'It switches the projector to the DVD input', logType: 'FLOW', arrowFromId: 'fc-facade' },
+        { elementId: 'fc-amp', label: 'on()',
+              description: 'It turns the amplifier on', logType: 'FLOW', arrowFromId: 'fc-facade' },
+        { elementId: 'fc-amp', label: 'setVolume(8)',
+              description: 'The volume is set only after the amplifier is on', logType: 'FLOW', arrowFromId: 'fc-facade' },
+        { elementId: 'fc-dvd', label: 'on()',
+              description: 'It turns the DVD player on', logType: 'FLOW', arrowFromId: 'fc-facade' },
+        { elementId: 'fc-dvd', label: 'play("Inception")',
+              description: 'And starts the film', logType: 'FLOW', arrowFromId: 'fc-facade' },
+        { elementId: 'fc-client', label: 'return',
+              description: 'Seven calls in the right order, and the client knows none of these classes', logType: 'RESPONSE', arrowFromId: 'fc-facade' }
+    ]
+});
+
+/* ===== Code Examples ===== */
+
+PV.patterns['facade'].codeExamples = {
     theater: {
         php: `<?php
 declare(strict_types=1);

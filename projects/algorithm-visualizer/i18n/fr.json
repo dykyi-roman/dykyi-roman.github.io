@@ -1,23 +1,18 @@
 {
   "av.title": "Visualiseur d'algorithmes",
-
   "av.stat.comparisons": "Comparaisons",
   "av.stat.swaps": "\u00c9changes",
   "av.complexity.title": "Complexit\u00e9 et propri\u00e9t\u00e9s",
-  "av.coming_soon": "Bient\u00f4t...",
 
   "av.legend.default": "Par d\u00e9faut",
   "av.legend.comparing": "Comparaison",
   "av.legend.swapping": "\u00c9change",
   "av.legend.sorted": "Tri\u00e9",
 
-  "av.log.started": "Algorithme lanc\u00e9",
   "av.log.compare": "Comparer arr[{i}]={a} avec arr[{j}]={b}",
   "av.log.swap": "\u00c9changer arr[{i}]={a} \u2194 arr[{j}]={b}",
-  "av.log.sorted": "Position {index} (valeur={value}) tri\u00e9e",
-  "av.log.pass": "Passe {n} commence",
-  "av.log.done": "Termin\u00e9 en {time}ms ({comparisons} comparaisons, {swaps} \u00e9changes)",
-  "av.log.done_step": "Tri termin\u00e9",
+  "av.log.sorted": "arr[{from}]={value} est à sa place définitive",
+  "av.log.done": "Terminé. {stats}",
 
   "ui.log.type.COMPARE": "COMP",
   "ui.log.type.SWAP": "\u00c9CH",
@@ -27,7 +22,6 @@
   "ui.log.type.REQUEST": "REQ",
 
   "bubble-sort.name": "Tri \u00e0 bulles",
-  "bubble-sort.stepLabel": "Tri \u00e0 bulles \u2014 Standard",
   "bubble-sort.modes.standard.label": "Standard",
   "bubble-sort.modes.standard.desc": "Tri \u00e0 bulles classique : parcourt le tableau, compare les \u00e9l\u00e9ments adjacents et les \u00e9change s'ils sont dans le mauvais ordre. Chaque passe fait remonter le plus grand \u00e9l\u00e9ment non tri\u00e9 \u00e0 sa position.",
   "bubble-sort.details.standard.principles": [
@@ -54,7 +48,7 @@
     "O(n\u00B2) en moyenne et au pire \u2014 tr\u00e8s lent pour les grands tableaux",
     "Nettement plus lent que les algorithmes O(n log n) comme Merge Sort ou Quick Sort",
     "Beaucoup de comparaisons inutiles",
-    "Mauvaise performance du cache \u00e0 cause des nombreux \u00e9changes"
+    "Déplace lentement les éléments — un échange coûte deux écritures et ne décale un élément que d'une position"
   ],
   "bubble-sort.details.standard.tradeoffs.whenToUse": "Id\u00e9al pour l'enseignement, les tr\u00e8s petits tableaux (< 50 \u00e9l\u00e9ments) ou les donn\u00e9es presque tri\u00e9es. En production, pr\u00e9f\u00e9rez Quick Sort, Merge Sort ou Tim Sort.",
   "bubble-sort.depRules": [
@@ -67,7 +61,6 @@
   ],
 
   "selection-sort.name": "Tri par s\u00e9lection",
-  "selection-sort.stepLabel": "Tri par s\u00e9lection \u2014 Standard",
   "selection-sort.modes.standard.label": "Standard",
   "selection-sort.modes.standard.desc": "Tri par s\u00e9lection classique : trouve le minimum dans la partie non tri\u00e9e et l'\u00e9change avec le premier \u00e9l\u00e9ment non tri\u00e9. Chaque passe place un \u00e9l\u00e9ment \u00e0 sa position finale avec au plus un \u00e9change.",
   "selection-sort.details.standard.principles": [
@@ -81,7 +74,7 @@
     { "term": "S\u00e9lection", "definition": "L'op\u00e9ration principale : parcourir la partie non tri\u00e9e pour trouver le minimum. N\u00e9cessite n\u2212i\u22121 comparaisons \u00e0 la passe i." },
     { "term": "En place", "definition": "Le tri par s\u00e9lection n'utilise que O(1) m\u00e9moire suppl\u00e9mentaire \u2014 une seule variable pour suivre l'index du minimum." },
     { "term": "Instable", "definition": "\u00c9changer le minimum vers l'avant peut sauter des \u00e9l\u00e9ments \u00e9gaux, modifiant leur ordre relatif. Par exemple, [2a, 2b, 1] devient [1, 2b, 2a]." },
-    { "term": "\u00c9changes minimaux", "definition": "Chaque passe effectue au plus un \u00e9change, soit exactement n\u22121 \u00e9changes dans le pire cas. C'est optimal et bien moins que le tri \u00e0 bulles." }
+    { "term": "Échanges minimaux", "definition": "Chaque passe effectue au plus un échange, il y en a donc au plus n−1. Pour des valeurs distinctes, aucun autre tri n'a besoin de moins d'échanges, et le tri à bulles en demande bien plus." }
   ],
   "selection-sort.details.standard.tradeoffs.pros": [
     "Simple \u00e0 comprendre et \u00e0 impl\u00e9menter",
@@ -107,7 +100,6 @@
   ],
 
   "insertion-sort.name": "Tri par insertion",
-  "insertion-sort.stepLabel": "Tri par insertion \u2014 Standard",
   "insertion-sort.modes.standard.label": "Standard",
   "insertion-sort.modes.standard.desc": "Tri par insertion classique : construit une partie tri\u00e9e de gauche \u00e0 droite en prenant chaque \u00e9l\u00e9ment et en l'ins\u00e9rant \u00e0 sa position correcte parmi les \u00e9l\u00e9ments d\u00e9j\u00e0 tri\u00e9s, en d\u00e9calant les plus grands d'une position vers la droite.",
   "insertion-sort.details.standard.principles": [
@@ -147,7 +139,6 @@
   ],
 
   "merge-sort.name": "Tri fusion",
-  "merge-sort.stepLabel": "Tri fusion \u2014 Standard",
   "merge-sort.modes.standard.label": "Standard",
   "merge-sort.modes.standard.desc": "Tri fusion descendant classique : divise r\u00e9cursivement le tableau en deux jusqu'\u00e0 obtenir des sous-tableaux d'un \u00e9l\u00e9ment, puis fusionne les paires de sous-tableaux tri\u00e9s en comparant et pla\u00e7ant les \u00e9l\u00e9ments dans l'ordre. Garantit O(n log n) dans tous les cas.",
   "merge-sort.details.standard.principles": [
@@ -185,13 +176,11 @@
     { "name": "Stable", "role": "Oui \u2014 les \u00e9l\u00e9ments \u00e9gaux conservent leur ordre relatif" },
     { "name": "Adaptatif", "role": "Non \u2014 toujours O(n log n) quelle que soit l'entr\u00e9e" }
   ],
-  "av.log.overwrite": "Placer {value} \u00e0 la position {index}",
-  "av.log.merge": "Fusionner [{left}..{right}]",
+  "av.log.merge": "Fusionner arr[{left}..{mid}] et arr[{next}..{right}] : copier les deux moitiés dans le tampon",
 
   "quick-sort.name": "Tri rapide",
-  "quick-sort.stepLabel": "Tri rapide \u2014 Standard",
   "quick-sort.modes.standard.label": "Standard",
-  "quick-sort.modes.standard.desc": "Tri rapide classique avec partition Lomuto : s\u00e9lectionne le dernier \u00e9l\u00e9ment comme pivot, partitionne le tableau pour que les \u00e9l\u00e9ments plus petits soient \u00e0 gauche et les plus grands \u00e0 droite, puis trie r\u00e9cursivement les deux c\u00f4t\u00e9s.",
+  "quick-sort.modes.standard.desc": "Tri rapide classique avec partition Lomuto : sélectionne le dernier élément comme pivot, partitionne le tableau pour que les éléments non supérieurs au pivot soient à gauche et les plus grands à droite, puis trie récursivement les deux côtés.",
   "quick-sort.details.standard.principles": [
     "Choisir un \u00e9l\u00e9ment pivot (ici : dernier \u00e9l\u00e9ment du sous-tableau)",
     "Partition : r\u00e9arranger pour que tous les \u00e9l\u00e9ments \u2264 pivot soient \u00e0 gauche, tous > pivot \u00e0 droite",
@@ -202,14 +191,14 @@
   "quick-sort.details.standard.concepts": [
     { "term": "Pivot", "definition": "L'\u00e9l\u00e9ment choisi pour diviser le tableau. Apr\u00e8s la partition, le pivot est \u00e0 sa position tri\u00e9e finale. Le sch\u00e9ma Lomuto utilise le dernier \u00e9l\u00e9ment." },
     { "term": "Partition (Lomuto)", "definition": "Balaye de gauche \u00e0 droite en maintenant un indice limite i. Quand un \u00e9l\u00e9ment \u2264 pivot est trouv\u00e9, il est \u00e9chang\u00e9 \u00e0 la position i et i avance. Apr\u00e8s le balayage, le pivot est \u00e9chang\u00e9 \u00e0 la position i." },
-    { "term": "En place", "definition": "Le tri rapide partitionne dans le tableau original en utilisant seulement O(log n) d'espace de pile pour la r\u00e9cursion, contrairement au tri fusion qui n\u00e9cessite O(n) d'espace auxiliaire." },
+    { "term": "En place", "definition": "Le tri rapide partitionne dans le tableau original et utilise en moyenne O(log n) d'espace de pile pour la récursion, contrairement au tri fusion qui nécessite O(n) d'espace auxiliaire." },
     { "term": "Diviser pour r\u00e9gner", "definition": "Le tableau est divis\u00e9 par le pivot en deux sous-probl\u00e8mes ind\u00e9pendants. Chaque sous-tableau est tri\u00e9 r\u00e9cursivement. Aucune \u00e9tape de fusion n'est n\u00e9cessaire car la partition place les \u00e9l\u00e9ments dans le bon ordre relatif." }
   ],
   "quick-sort.details.standard.tradeoffs.pros": [
     "Tri g\u00e9n\u00e9raliste le plus rapide en pratique \u2014 excellente localit\u00e9 de cache",
-    "En place \u2014 seulement O(log n) d'espace suppl\u00e9mentaire pour la pile de r\u00e9cursion",
+    "En place — en moyenne seulement O(log n) d'espace supplémentaire pour la pile de récursion",
     "O(n log n) moyen avec de petits facteurs constants",
-    "Largement utilis\u00e9 dans les biblioth\u00e8ques standard (C qsort, Java Arrays.sort pour les primitifs)",
+    "À la base de nombreux tris standard (C++ std::sort commence comme un tri rapide, Java trie les primitifs avec une version à deux pivots)",
     "Facile \u00e0 parall\u00e9liser \u2014 les sous-tableaux sont ind\u00e9pendants apr\u00e8s la partition"
   ],
   "quick-sort.details.standard.tradeoffs.cons": [
@@ -223,13 +212,12 @@
     { "name": "Temps (meilleur)", "role": "O(n log n) \u2014 partitions \u00e9quilibr\u00e9es" },
     { "name": "Temps (moyen)", "role": "O(n log n) \u2014 attendu avec des donn\u00e9es al\u00e9atoires" },
     { "name": "Temps (pire)", "role": "O(n\u00B2) \u2014 d\u00e9j\u00e0 tri\u00e9 ou tous les \u00e9l\u00e9ments \u00e9gaux" },
-    { "name": "Espace", "role": "O(log n) \u2014 profondeur de pile de r\u00e9cursion" },
+    { "name": "Espace", "role": "O(log n) — pile de récursion en moyenne, O(n) dans le pire cas" },
     { "name": "Stable", "role": "Non \u2014 la partition peut changer l'ordre relatif" },
-    { "name": "Adaptatif", "role": "Non \u2014 d\u00e9pend du pivot, pas de l'ordre d'entr\u00e9e" }
+    { "name": "Adaptatif", "role": "Non — avec le dernier élément comme pivot, une entrée triée est le pire cas" }
   ],
 
   "heap-sort.name": "Tri par tas",
-  "heap-sort.stepLabel": "Tri par tas \u2014 Standard",
   "heap-sort.modes.standard.label": "Standard",
   "heap-sort.modes.standard.desc": "Tri par tas bas\u00e9 sur un Max-Heap : construit un max-heap \u00e0 partir du tableau, puis extrait r\u00e9p\u00e9titivement l'\u00e9l\u00e9ment maximum et le place \u00e0 la fin. Utilise le tamisage vers le bas pour restaurer la propri\u00e9t\u00e9 du tas apr\u00e8s chaque extraction. Garantit O(n log n) dans tous les cas avec O(1) d'espace suppl\u00e9mentaire.",
   "heap-sort.details.standard.principles": [
@@ -248,7 +236,7 @@
   "heap-sort.details.standard.tradeoffs.pros": [
     "Temps O(n log n) garanti dans tous les cas \u2014 pas de d\u00e9gradation dans le pire cas",
     "Tri en place \u2014 seulement O(1) de m\u00e9moire suppl\u00e9mentaire",
-    "Pas de d\u00e9gradation dans le pire cas contrairement au Quick Sort sur une entr\u00e9e tri\u00e9e",
+    "Se passe de récursion — le tamisage est une simple boucle",
     "Combine le meilleur du Merge Sort (performance garantie) et du Quick Sort (en place)",
     "Souvent utilis\u00e9 comme solution de repli dans Introsort pour garantir les limites du pire cas"
   ],
@@ -260,27 +248,22 @@
   ],
   "heap-sort.details.standard.tradeoffs.whenToUse": "Utiliser quand un O(n log n) garanti dans le pire cas est n\u00e9cessaire avec O(1) d'espace. Id\u00e9al pour les syst\u00e8mes avec des contraintes de m\u00e9moire strictes. Souvent partie d'Introsort (hybride avec Quick Sort). Pr\u00e9f\u00e9rer Quick Sort pour la vitesse moyenne, Merge Sort quand la stabilit\u00e9 est n\u00e9cessaire.",
   "heap-sort.depRules": [
-    { "name": "Temps (meilleur)", "role": "O(n log n) \u2014 construit toujours le tas et extrait" },
+    { "name": "Temps (meilleur)", "role": "O(n log n) pour des clés distinctes, O(n) si toutes les clés sont égales" },
     { "name": "Temps (moyen)", "role": "O(n log n) \u2014 garanti" },
     { "name": "Temps (pire)", "role": "O(n log n) \u2014 pas de d\u00e9gradation" },
     { "name": "Espace", "role": "O(1) \u2014 tri en place" },
     { "name": "Stable", "role": "Non \u2014 les op\u00e9rations sur le tas peuvent r\u00e9ordonner les \u00e9l\u00e9ments \u00e9gaux" },
-    { "name": "Adaptatif", "role": "Non \u2014 toujours O(n log n) ind\u00e9pendamment de l'entr\u00e9e" }
+    { "name": "Adaptatif", "role": "Non — une entrée triée n'apporte aucun avantage" }
   ],
-  "av.log.heap_phase_build": "Phase 1 : Construction du Max-Heap",
-  "av.log.heap_phase_extract": "Phase 2 : Extraction des \u00e9l\u00e9ments",
-  "av.log.heap_compare": "Comparer parent arr[{parent}]={pVal} avec {relation} arr[{child}]={cVal}",
-  "av.log.heap_swap": "Tamisage : \u00e9changer arr[{parent}]={pVal} \u2194 arr[{child}]={cVal}",
-  "av.log.heap_extract": "Extraire maximum : \u00e9changer arr[{i}]={root} \u2194 arr[{j}]={last}",
+  "av.log.heap_extract": "Placer le maximum derrière le tas : échanger arr[{i}]={a} ↔ arr[{j}]={b}",
 
   "counting-sort.name": "Tri par comptage",
-  "counting-sort.stepLabel": "Tri par comptage \u2014 Standard",
   "counting-sort.modes.standard.label": "Standard",
   "counting-sort.modes.standard.desc": "Compte les occurrences de chaque valeur, calcule une somme cumulative (pr\u00e9fixe), puis place chaque \u00e9l\u00e9ment \u00e0 sa position finale \u2014 O(n+k), sans comparaisons et stable.",
   "counting-sort.details.standard.principles": [
     "Identifier la plage de valeurs k dans l'entr\u00e9e (par exemple, 1..9)",
     "Phase 1 \u2014 Compter : parcourir l'entr\u00e9e ; incr\u00e9menter count[value] pour chaque \u00e9l\u00e9ment",
-    "Phase 2 \u2014 Somme cumulative : convertir count[] en sommes pr\u00e9fixes de sorte que count[v] soit la derni\u00e8re position de sortie de v",
+    "Phase 2 — Somme cumulative : convertir count[] en sommes préfixes de sorte que count[v] soit le nombre de valeurs ≤ v — la position juste après la dernière position de sortie de v",
     "Phase 3 \u2014 Placer : parcourir l'entr\u00e9e de droite \u00e0 gauche ; pour chaque \u00e9l\u00e9ment v, le placer \u00e0 output[count[v]-1] et d\u00e9cr\u00e9menter count[v]",
     "Le parcours de droite \u00e0 gauche est essentiel pour la stabilit\u00e9 \u2014 les cl\u00e9s \u00e9gales conservent leur ordre relatif d'origine"
   ],
@@ -299,7 +282,7 @@
   ],
   "counting-sort.details.standard.tradeoffs.cons": [
     "Ne fonctionne qu'avec des cl\u00e9s enti\u00e8res (ou mappables sur des entiers)",
-    "Espace suppl\u00e9mentaire O(k) \u2014 peu pratique si k \u226B n",
+    "Espace supplémentaire O(n + k) — peu pratique si k ≫ n",
     "Non in-place \u2014 n\u00e9cessite un tableau de sortie s\u00e9par\u00e9",
     "Inutile pour les donn\u00e9es comparables g\u00e9n\u00e9rales (cha\u00eenes, objets sans cl\u00e9 d'indexation)"
   ],
@@ -314,7 +297,6 @@
   ],
 
   "radix-sort.name": "Tri par base",
-  "radix-sort.stepLabel": "Tri par base \u2014 LSD",
   "radix-sort.modes.lsd.label": "LSD",
   "radix-sort.modes.lsd.desc": "Tri par base LSD (chiffre de poids faible) : effectue un tri de distribution stable par chaque chiffre, en commen\u00e7ant par les unit\u00e9s. Apr\u00e8s d passes (d = nombre de chiffres du maximum), le tableau est enti\u00e8rement tri\u00e9.",
   "radix-sort.details.lsd.principles": [
@@ -334,7 +316,7 @@
     "Temps O(d \u00B7 n) \u2014 lin\u00e9aire lorsque d est une petite constante",
     "Plus rapide que les tris par comparaison O(n log n) pour des cl\u00e9s enti\u00e8res \u00e0 largeur fixe",
     "Stable \u2014 pr\u00e9serve l'ordre relatif des cl\u00e9s \u00e9gales",
-    "Parall\u00e9lisable \u2014 chaque bucket peut \u00eatre trait\u00e9 ind\u00e9pendamment",
+    "Passes simples — sans comparaisons ni récursion",
     "Excellent pour le tri de grands ensembles d'entiers ou de cha\u00eenes \u00e0 longueur fixe"
   ],
   "radix-sort.details.lsd.tradeoffs.cons": [
@@ -353,56 +335,32 @@
     { "name": "In-Place", "role": "Non \u2014 buckets et sortie auxiliaires requis" }
   ],
 
-  "av.legend.cs_reading": "Lecture",
-  "av.legend.cs_count_active": "Cellule de comptage",
   "av.legend.rs_distributing": "Distribution",
   "av.legend.rs_bucket_active": "Bucket actif",
 
-  "av.cs.count_label": "count[ ]",
-  "av.rs.buckets_label": "buckets[0..9]",
+  "av.cs.count": "count[ ]",
+  "av.cs.output": "output[ ]",
   "av.rs.place_ones": "unit\u00e9s",
   "av.rs.place_tens": "dizaines",
   "av.rs.place_hundreds": "centaines",
-  "av.rs.place_thousands": "milliers",
+  "av.rs.buckets": "buckets[0..9]",
 
-  "av.log.cs_count_incr": "Lire arr[{idx}]={val}, count[{countIdx}]\u2192{count}",
-  "av.log.cs_cumulative": "count[{idx}] = {old} + count[{prev}] = {neu}",
-  "av.log.cs_place": "Placer {val} \u00e0 output[{out}], count[{countIdx}]\u2192{cnt}",
-  "av.log.rs_digit_pass": "Passe {pass}/{total} : tri par chiffre des {place}",
-  "av.log.rs_bucket_add": "arr[{idx}]={val} \u2192 bucket[{digit}]",
-  "av.log.rs_bucket_collect": "bucket[{bucket}] \u2192 arr[{out}]={val}",
+  "av.log.cs_place": "arr[{i}]={value} va dans output[{out}], count[{value}] devient {out}",
 
-  "av.legend.scanning": "Analyse",
   "av.legend.examined": "Examin\u00e9",
   "av.legend.found": "Trouv\u00e9",
   "av.legend.checking": "V\u00e9rification",
   "av.legend.eliminated": "\u00c9limin\u00e9",
-  "av.legend.jumping": "Saut",
-  "av.legend.skipped": "Saut\u00e9",
-  "av.legend.probing": "Sondage",
-  "av.target_label_prefix": "Cible :",
-  "av.log.scan": "Analyse arr[{index}]={value} vs cible={target}",
+  "av.log.scan": "Comparer arr[{index}]={value} avec la cible {target}",
   "av.log.found": "Trouv\u00e9 {value} \u00e0 l'index {index}",
-  "av.log.not_found": "Cible non trouv\u00e9e dans le tableau",
-  "av.log.done_search": "Termin\u00e9 en {time}ms ({comparisons} comparaisons)",
-  "av.log.bs_check": "V\u00e9rifier arr[{mid}]={value} vs cible={target} (plage [{low}..{high}])",
-  "av.log.bs_eliminate": "\u00c9liminer la moiti\u00e9 {direction}, nouvelle plage [{newLow}..{newHigh}]",
-  "av.log.js_jump": "Saut vers arr[{jumpPos}]={value} vs cible={target} (bloc depuis {blockStart}, pas={jumpSize})",
-  "av.log.js_scan": "Balayage arr[{index}]={value} vs cible={target}",
-  "av.log.is_probe": "Sonde arr[{probe}]={value} vs cible={target} (pos={formula}, plage [{low}..{high}])",
-  "av.log.is_eliminate": "Éliminer la moitié {direction}, nouvelle plage [{newLow}..{newHigh}]",
+  "av.log.not_found": "La cible {target} n'est pas dans le tableau",
+  "av.log.bs_check": "Comparer le milieu arr[{mid}]={value} avec la cible {target} (plage [{low}..{high}])",
+  "av.log.is_probe": "Sonde arr[{probe}]={value}, cible {target} (position={formula}, plage [{low}..{high}])",
 
   "ui.log.type.SCAN": "ANALYSE",
   "ui.log.type.FOUND": "TROUV\u00c9",
-  "ui.log.type.BS_CHECK": "V\u00c9RIF",
-  "ui.log.type.BS_ELIMINATE": "\u00c9LIMIN",
-  "ui.log.type.JS_JUMP": "SAUT",
-  "ui.log.type.JS_SCAN": "BALAY",
-  "ui.log.type.IS_PROBE": "SONDE",
-  "ui.log.type.IS_ELIMINATE": "ÉLIMIN",
 
   "linear-search.name": "Recherche lin\u00e9aire",
-  "linear-search.stepLabel": "Recherche lin\u00e9aire \u2014 Standard",
   "linear-search.modes.standard.label": "Standard",
   "linear-search.modes.standard.desc": "Recherche lin\u00e9aire classique : parcourt le tableau de gauche \u00e0 droite, comparant chaque \u00e9l\u00e9ment avec la valeur cible. Retourne l'index de la premi\u00e8re correspondance ou signale que la cible n'a pas \u00e9t\u00e9 trouv\u00e9e.",
   "linear-search.details.standard.principles": [
@@ -438,11 +396,10 @@
     { "name": "Temps (pire)", "role": "O(n) \u2014 cible \u00e0 la fin ou absente" },
     { "name": "Espace", "role": "O(1) \u2014 pas de m\u00e9moire suppl\u00e9mentaire" },
     { "name": "Tri requis", "role": "Non \u2014 fonctionne sur tout tableau" },
-    { "name": "Stable", "role": "Oui \u2014 retourne la premi\u00e8re occurrence" }
+    { "name": "Doublons", "role": "Retourne le premier des éléments égaux" }
   ],
 
   "binary-search.name": "Recherche binaire",
-  "binary-search.stepLabel": "Recherche binaire \u2014 Standard",
   "binary-search.modes.standard.label": "Standard",
   "binary-search.modes.standard.desc": "Recherche binaire classique : divise r\u00e9p\u00e9titivement un tableau tri\u00e9 en deux, comparant l'\u00e9l\u00e9ment central avec la cible. \u00c9limine la moiti\u00e9 des \u00e9l\u00e9ments restants \u00e0 chaque comparaison, atteignant O(log n).",
   "binary-search.details.standard.principles": [
@@ -455,14 +412,14 @@
   "binary-search.details.standard.concepts": [
     { "term": "Diviser pour r\u00e9gner", "definition": "Strat\u00e9gie divisant un probl\u00e8me en sous-probl\u00e8mes plus petits. La recherche binaire r\u00e9duit l'espace de recherche de moiti\u00e9 \u00e0 chaque comparaison." },
     { "term": "Espace de recherche", "definition": "La plage d'indices [low..high] o\u00f9 la cible peut se trouver. Initialement tout le tableau ; r\u00e9duit de moiti\u00e9 apr\u00e8s chaque comparaison." },
-    { "term": "Calcul du milieu", "definition": "mid = floor((low + high) / 2). Choisit le centre de la plage actuelle. L'utilisation de floor \u00e9vite le d\u00e9passement." },
-    { "term": "\u00c9limination logarithmique", "definition": "Chaque comparaison \u00e9limine la moiti\u00e9 des \u00e9l\u00e9ments restants. Pour n \u00e9l\u00e9ments, au plus \u2308log\u2082 n\u2309 + 1 comparaisons sont n\u00e9cessaires." }
+    { "term": "Calcul du milieu", "definition": "mid = ⌊(low + high) / 2⌋ est le centre de la plage actuelle. Là où les entiers ont une taille fixe, low + high peut déborder : on écrit alors low + ⌊(high − low) / 2⌋." },
+    { "term": "Élimination logarithmique", "definition": "Chaque comparaison élimine au moins la moitié des éléments restants. Pour n éléments, il faut au plus ⌊log₂ n⌋ + 1 comparaisons." }
   ],
   "binary-search.details.standard.tradeoffs.pros": [
     "O(log n) \u2014 extr\u00eamement rapide pour de grands ensembles",
     "O(1) espace suppl\u00e9mentaire \u2014 aucune structure auxiliaire",
     "Simple et pr\u00e9visible \u2014 facile \u00e0 analyser et impl\u00e9menter",
-    "Compatible avec le cache \u2014 acc\u00e8s m\u00e9moire contigus",
+    "Indique où une valeur absente serait insérée — la base des requêtes par intervalle",
     "Optimal pour les donn\u00e9es tri\u00e9es statiques avec recherches fr\u00e9quentes"
   ],
   "binary-search.details.standard.tradeoffs.cons": [
@@ -475,15 +432,13 @@
   "binary-search.depRules": [
     { "name": "Temps (meilleur)", "role": "O(1) \u2014 la cible est au milieu" },
     { "name": "Temps (moyen)", "role": "O(log n) \u2014 logarithmique" },
-    { "name": "Temps (pire)", "role": "O(log n) \u2014 cible absente" },
+    { "name": "Temps (pire)", "role": "O(log n) — cible absente ou trouvée par la dernière comparaison" },
     { "name": "Espace", "role": "O(1) \u2014 it\u00e9ratif, sans m\u00e9moire suppl\u00e9mentaire" },
     { "name": "Tri requis", "role": "Oui \u2014 le tableau doit \u00eatre pr\u00e9-tri\u00e9" },
-    { "name": "Stable", "role": "N/A \u2014 recherche, pas tri" }
+    { "name": "Doublons", "role": "Retourne l'un des éléments égaux, pas toujours le premier" }
   ],
 
   "jump-search.name": "Recherche par saut",
-  "jump-search.stepLabel": "Recherche par saut \u2014 Standard",
-  "jump-search.jump_label": "Saut :",
   "jump-search.modes.standard.label": "Standard",
   "jump-search.modes.standard.desc": "Recherche par saut classique : avance par blocs de \u221an dans un tableau tri\u00e9, puis effectue un balayage lin\u00e9aire dans le bloc identifi\u00e9. Atteint O(\u221an) \u2014 plus rapide que lin\u00e9aire, plus simple que binaire.",
   "jump-search.details.standard.principles": [
@@ -509,21 +464,21 @@
   "jump-search.details.standard.tradeoffs.cons": [
     "Plus lent que la recherche binaire O(log n) pour les grands ensembles",
     "N\u00e9cessite un tableau tri\u00e9 \u2014 le tri co\u00fbte O(n log n)",
-    "La taille fixe des blocs peut \u00eatre sous-optimale",
+    "Plus la cible est loin du début, plus il y a de blocs à sauter",
     "Non adaptatif \u2014 ne r\u00e9duit pas l'espace aussi agressivement que la recherche binaire"
   ],
-  "jump-search.details.standard.tradeoffs.whenToUse": "Id\u00e9al quand les donn\u00e9es sont tri\u00e9es et que le retour en arri\u00e8re est co\u00fbteux. Pour les tableaux, la recherche binaire est g\u00e9n\u00e9ralement meilleure.",
+  "jump-search.details.standard.tradeoffs.whenToUse": "Idéal quand les données sont triées et qu'il est facile de sauter en avant, mais coûteux de revenir en arrière (par exemple, des blocs lus depuis un stockage lent). Une liste chaînée ne convient pas : on ne peut pas y sauter. Pour les tableaux en mémoire, la recherche binaire est généralement meilleure.",
   "jump-search.depRules": [
-    { "name": "Temps (meilleur)", "role": "O(1) \u2014 cible \u00e0 la premi\u00e8re limite" },
+    { "name": "Temps (meilleur)", "role": "O(1) — la cible est le premier élément" },
     { "name": "Temps (moyen)", "role": "O(\u221an) \u2014 sous-lin\u00e9aire" },
-    { "name": "Temps (pire)", "role": "O(\u221an) \u2014 cible en fin de bloc" },
+    { "name": "Temps (pire)", "role": "O(√n) — cible à la fin du dernier bloc" },
     { "name": "Espace", "role": "O(1) \u2014 sans m\u00e9moire suppl\u00e9mentaire" },
     { "name": "Tri requis", "role": "Oui \u2014 le tableau doit \u00eatre pr\u00e9-tri\u00e9" },
     { "name": "Bloc optimal", "role": "\u221an \u2014 \u00e9quilibre sauts et balayage" }
   ],
+  "jump-search.jump_label": "Saut :",
 
   "interpolation-search.name": "Recherche par interpolation",
-  "interpolation-search.stepLabel": "Recherche par interpolation \u2014 Standard",
   "interpolation-search.modes.standard.label": "Standard",
   "interpolation-search.modes.standard.desc": "La recherche par interpolation estime la position de la sonde \u00e0 l'aide de la formule d'interpolation, en s'adaptant \u00e0 la distribution des donn\u00e9es. Atteint O(log log n) sur des donn\u00e9es uniformes mais se d\u00e9grade en O(n) sur des distributions asym\u00e9triques.",
   "interpolation-search.details.standard.principles": [
@@ -573,23 +528,18 @@
   "av.queue.label": "File :",
   "av.queue.empty": "vide",
   "av.log.enqueue": "Enfiler {node} (niveau {level}) | File: [{queue}]",
-  "av.log.dequeue": "D\u00e9filer {node} (niveau {level}): {neighborCount} voisins | File: [{queue}]",
-  "av.log.explore_edge": "Ar\u00eate {from}\u2192{to}: {to} non visit\u00e9 \u2014 enfiler",
-  "av.log.explore_edge_skip": "Ar\u00eate {from}\u2192{to}: {to} d\u00e9j\u00e0 visit\u00e9 \u2014 ignorer",
+  "av.log.dequeue": "Défiler {node} (niveau {level}), voisins à vérifier : {count} | File: [{queue}]",
   "av.log.visit": "{node} termin\u00e9 (niveau {level}), tous les voisins explor\u00e9s | File: [{queue}]",
-  "av.log.complete": "BFS termin\u00e9: {totalVisited}/{totalNodes} n\u0153uds sur {maxLevel} niveaux",
-  "av.log.done_graph": "Termin\u00e9 en {time}ms ({nodes} n\u0153uds, {edges} ar\u00eates)",
+  "av.log.complete": "BFS terminé: {visited}/{total} nœuds sur {levels} niveaux",
 
   "ui.log.type.ENQUEUE": "ENFILER",
   "ui.log.type.DEQUEUE": "D\u00c9FILER",
   "ui.log.type.PUSH": "PUSH",
   "ui.log.type.POP": "POP",
-  "ui.log.type.EXPLORE_EDGE": "AR\u00caTE",
   "ui.log.type.VISIT": "VISITE",
   "ui.log.type.COMPLETE": "FINI",
 
   "bfs.name": "BFS",
-  "bfs.stepLabel": "BFS \u2014 Standard",
   "bfs.modes.standard.label": "Standard",
   "bfs.modes.standard.desc": "BFS classique : explore un graphe niveau par niveau \u00e0 l'aide d'une file FIFO. \u00c0 partir du n\u0153ud A, il visite tous les voisins avant de passer au niveau de profondeur suivant.",
   "bfs.details.standard.principles": [
@@ -616,11 +566,11 @@
     "O(V) d'espace pour la file \u2014 peut \u00eatre grand pour les graphes larges",
     "Non adapt\u00e9 aux graphes pond\u00e9r\u00e9s \u2014 utilisez Dijkstra",
     "Explore tous les n\u0153uds \u00e0 la profondeur actuelle avant d'aller plus loin",
-    "Moins efficace en m\u00e9moire que DFS pour les graphes profonds et \u00e9troits"
+    "Utilise plus de mémoire que DFS sur les graphes larges et peu profonds — la file contient un niveau entier"
   ],
   "bfs.details.standard.tradeoffs.whenToUse": "Utilisez BFS quand vous avez besoin du plus court chemin dans un graphe non pond\u00e9r\u00e9 ou d'un parcours par niveaux. Pour les graphes pond\u00e9r\u00e9s, utilisez Dijkstra. Pour l'exploration en profondeur, consid\u00e9rez DFS.",
   "bfs.depRules": [
-    { "name": "Temps", "role": "O(V + E) \u2014 visite chaque sommet et ar\u00eate une fois" },
+    { "name": "Temps", "role": "O(V + E) — chaque sommet est visité une fois, chaque arête est vérifiée au plus deux fois" },
     { "name": "Espace", "role": "O(V) \u2014 file + ensemble visit\u00e9" },
     { "name": "Plus court chemin", "role": "Oui \u2014 trouve le plus court chemin dans les graphes non pond\u00e9r\u00e9s" },
     { "name": "Complet", "role": "Oui \u2014 trouve toujours une solution si elle existe" },
@@ -630,23 +580,19 @@
 
   "av.stack.label": "Pile :",
   "av.stack.empty": "vide",
-  "av.log.push": "Push {node} (profondeur {depth}) | Pile : [{stack}]",
-  "av.log.pop": "Pop {node} (profondeur {depth}) : {neighborCount} voisins non visit\u00e9s | Pile : [{stack}]",
-  "av.log.explore_edge_push": "Ar\u00eate {from}\u2192{to} : {to} non visit\u00e9 \u2014 empiler",
-  "av.log.visit_dfs": "{node} termin\u00e9 (profondeur {depth}), tous les voisins explor\u00e9s | Pile : [{stack}]",
-  "av.log.complete_dfs": "DFS termin\u00e9 : {totalVisited}/{totalNodes} n\u0153uds, profondeur max {maxDepth}",
+  "av.log.push": "Push {node} (profondeur {depth}) | Pile : [{queue}]",
+  "av.log.pop": "Pop {node} (profondeur {depth}), voisins non visités : {count} | Pile : [{queue}]",
+  "av.log.visit_dfs": "{node} terminé (profondeur {depth}), tous les voisins explorés | Pile : [{queue}]",
+  "av.log.complete_dfs": "DFS terminé : {visited}/{total} nœuds, profondeur max {depth}",
   "av.legend.in_stack": "Dans la pile",
-  "av.legend.dfs_start": "N\u0153ud de d\u00e9part",
-  "av.legend.dfs_order": "Ordre de visite",
 
   "dfs.name": "Parcours en profondeur",
-  "dfs.stepLabel": "DFS \u2014 Standard",
   "dfs.modes.standard.label": "Standard",
   "dfs.modes.standard.desc": "DFS classique : explore le graphe en profondeur avec une pile LIFO. En partant du n\u0153ud A, il descend un chemin jusqu'\u00e0 une impasse, puis revient pour explorer les branches non visit\u00e9es.",
   "dfs.details.standard.principles": [
     "Partir d'un n\u0153ud source et le placer dans une pile LIFO",
     "Tant que la pile n'est pas vide : d\u00e9piler un n\u0153ud",
-    "Si le n\u0153ud n'a pas \u00e9t\u00e9 visit\u00e9, le marquer et explorer ses voisins",
+    "Si le nœud est déjà visité, l'ignorer ; sinon le marquer et explorer ses voisins",
     "Empiler tous les voisins non visit\u00e9s",
     "Cela explore naturellement en profondeur avant de revenir en arri\u00e8re"
   ],
@@ -657,7 +603,7 @@
     { "term": "Profondeur", "definition": "DFS explore les chemins jusqu'\u00e0 la profondeur maximale avant de se ramifier. Ne garantit pas la visite des n\u0153uds par ordre de distance de la source." }
   ],
   "dfs.details.standard.tradeoffs.pros": [
-    "\u00c9conome en m\u00e9moire pour les graphes profonds et \u00e9troits \u2014 profondeur de pile O(V)",
+    "Économe en mémoire pour les graphes larges et peu profonds — ne garde que le chemin courant et les branches restantes",
     "Base naturelle pour le tri topologique des DAG",
     "D\u00e9tecte efficacement les cycles via les ar\u00eates arri\u00e8re",
     "Fondement pour la recherche de composantes connexes et fortement connexes",
@@ -666,42 +612,35 @@
   "dfs.details.standard.tradeoffs.cons": [
     "Ne trouve pas les plus courts chemins \u2014 le r\u00e9sultat d\u00e9pend de l'ordre des voisins",
     "Peut rester bloqu\u00e9 dans des branches profondes",
-    "L'ordre de parcours d\u00e9pend de l'ordre des voisins \u2014 non d\u00e9terministe sans tri",
+    "L'ordre de parcours dépend de l'ordre des voisins — un autre ordre donne un autre parcours",
     "Moins intuitif que BFS pour les probl\u00e8mes li\u00e9s \u00e0 la distance"
   ],
   "dfs.details.standard.tradeoffs.whenToUse": "Utilisez DFS quand vous devez explorer tous les n\u0153uds accessibles, d\u00e9tecter des cycles, effectuer un tri topologique ou trouver des composantes connexes. Pour les plus courts chemins dans les graphes non pond\u00e9r\u00e9s, utilisez BFS.",
   "dfs.depRules": [
-    { "name": "Temps", "role": "O(V + E) \u2014 visite chaque sommet et ar\u00eate une fois" },
-    { "name": "Espace", "role": "O(V) \u2014 pile + ensemble visit\u00e9" },
+    { "name": "Temps", "role": "O(V + E) — chaque sommet est visité une fois, chaque arête est vérifiée au plus deux fois" },
+    { "name": "Espace", "role": "O(V + E) — un nœud peut être plusieurs fois dans la pile ; la version récursive demande O(V)" },
     { "name": "Plus court chemin", "role": "Non \u2014 ne garantit pas le plus court chemin" },
-    { "name": "Complet", "role": "Oui \u2014 trouve toujours une solution si elle existe" },
+    { "name": "Complet", "role": "Oui — dans les graphes finis, grâce à l'ensemble des nœuds visités" },
     { "name": "D\u00e9tection de cycles", "role": "Oui \u2014 d\u00e9tecte les ar\u00eates arri\u00e8re / cycles" },
     { "name": "Structure de donn\u00e9es", "role": "Pile LIFO" }
   ],
 
   "av.stat.nodes_inserted": "N\u0153uds ins\u00e9r\u00e9s",
-  "av.legend.bst_pending": "En attente",
-  "av.legend.bst_comparing": "Comparaison",
-  "av.legend.bst_inserted": "Ins\u00e9r\u00e9",
   "av.insert_label": "Insertion :",
   "av.log.insert_start": "Ins\u00e9rer la valeur {value}",
-  "av.log.tree_compare": "Comparer {value} avec le n\u0153ud {nodeValue}",
-  "av.log.tree_go": "Aller \u00e0 {direction} depuis {fromNode}",
-  "av.log.tree_place": "Placer {value} comme {direction} de {parentNode}",
+  "av.log.tree_compare": "Comparer {value} avec le nœud {node}",
   "av.log.complete_tree": "Construction du BST termin\u00e9e",
-  "av.log.done_tree": "Termin\u00e9 en {time}ms ({comparisons} comparaisons, {inserted} n\u0153uds ins\u00e9r\u00e9s)",
 
   "ui.log.type.INSERT": "INS\u00c9RER",
   "ui.log.type.TRAVERSE": "PARCOURS",
 
   "bst-operations.name": "Op\u00e9rations BST",
-  "bst-operations.stepLabel": "BST \u2014 Insertion",
   "bst-operations.modes.insert.label": "Insertion",
   "bst-operations.modes.insert.desc": "Insertion BST : construit un arbre binaire de recherche en ins\u00e9rant les valeurs une par une. Chaque valeur est compar\u00e9e avec les n\u0153uds en partant de la racine, allant \u00e0 gauche si plus petit ou \u00e0 droite si plus grand, jusqu'\u00e0 trouver une position vide.",
   "bst-operations.details.insert.principles": [
     "Commencer \u00e0 la racine de l'arbre",
     "Comparer la nouvelle valeur avec le n\u0153ud actuel",
-    "Si plus petit, aller au fils gauche ; si plus grand ou \u00e9gal, aller au fils droit",
+    "Si plus petit, aller au fils gauche ; si plus grand, aller au fils droit (ici toutes les valeurs sont différentes)",
     "R\u00e9p\u00e9ter jusqu'\u00e0 trouver une position vide (fils nul)",
     "Placer la nouvelle valeur \u00e0 cette position"
   ],
@@ -726,7 +665,7 @@
   ],
   "bst-operations.details.insert.tradeoffs.whenToUse": "Utilisez un BST basique \u00e0 des fins p\u00e9dagogiques ou quand l'entr\u00e9e est al\u00e9atoire. Pour des op\u00e9rations O(log n) garanties, utilisez des variantes auto-\u00e9quilibrantes : AVL pour la lecture, Rouge-Noir pour l'\u00e9criture.",
   "bst-operations.depRules": [
-    { "name": "Temps (moyen)", "role": "O(log n) \u2014 arbre \u00e9quilibr\u00e9" },
+    { "name": "Temps (moyen)", "role": "O(log n) — les valeurs arrivent dans un ordre aléatoire" },
     { "name": "Temps (pire)", "role": "O(n) \u2014 d\u00e9g\u00e9n\u00e9r\u00e9 (liste cha\u00een\u00e9e)" },
     { "name": "Espace", "role": "O(n) \u2014 un n\u0153ud par valeur" },
     { "name": "En place", "role": "Non \u2014 alloue des n\u0153uds dynamiquement" },
@@ -735,46 +674,29 @@
   ],
 
   "av.bfs.level": "Niveau {n}",
-  "av.legend.bfs_start": "N\u0153ud de d\u00e9part",
-  "av.legend.bfs_order": "Ordre de visite",
 
-  "av.stat.computations": "Calculs",
   "av.stat.cache_hits": "Succ\u00e8s cache",
   "av.dp_n_label": "N =",
+
   "av.legend.dp_unfilled": "Non rempli",
   "av.legend.dp_base_case": "Cas de base",
-  "av.legend.dp_reading": "Lecture",
   "av.legend.dp_computing": "Calcul",
   "av.legend.dp_filled": "Rempli",
   "av.legend.dp_result": "R\u00e9sultat",
-  "av.legend.dp_pending": "En attente",
-  "av.legend.dp_computing_node": "En calcul",
   "av.legend.dp_computed": "Calcul\u00e9",
   "av.legend.dp_cached": "En cache (m\u00e9mo)",
+
   "av.log.dp_base": "Cas de base : F({index}) = {value} \u2014 d\u00e9fini, aucun calcul n\u00e9cessaire",
-  "av.log.dp_read": "Pour F({computing}) : lire F({i1})={v1}, F({i2})={v2}",
+  "av.log.dp_read": "Pour F({index}) : lire F({i1})={v1}, F({i2})={v2}",
   "av.log.dp_fill": "F({index}) = F({i1})+F({i2}) = {v1}+{v2} = {value}",
   "av.log.dp_result": "R\u00e9ponse : F({n}) = {value} \u2014 tous les sous-probl\u00e8mes r\u00e9solus",
-  "av.log.dp_call": "Appel {n}",
   "av.log.dp_call_root": "Calculer {n} : d\u00e9but de la r\u00e9cursion descendante (prof. 0)",
   "av.log.dp_call_from": "{parent} a besoin de {n} : r\u00e9cursion plus profonde (prof. {depth})",
-  "av.log.dp_memo_hit": "Cache trouv\u00e9 : {n}={value} \u2014 sous-arbre ignor\u00e9",
   "av.log.dp_memo_hit_from": "{parent} a besoin de {n} : {value} en cache \u2014 O(1)",
-  "av.log.dp_return": "Retour {n} = {value}",
   "av.log.dp_return_base": "Retour {n}={value} (cas de base), m\u00e9moris\u00e9",
   "av.log.dp_return_formula": "Retour {n} = {formula} = {value}, m\u00e9moris\u00e9",
-  "av.log.done_dp": "Termin\u00e9 en {time}ms ({computations} calculs, {cacheHits} succ\u00e8s cache)",
-  "ui.log.type.DP_BASE": "BASE",
-  "ui.log.type.DP_READ": "LIRE",
-  "ui.log.type.DP_FILL": "REMPLIR",
-  "ui.log.type.DP_RESULT": "R\u00c9SULTAT",
-  "ui.log.type.DP_CALL": "APPEL",
-  "ui.log.type.DP_MEMO": "CACHE",
-  "ui.log.type.DP_RETURN": "RETOUR",
+
   "fibonacci.name": "Fibonacci",
-  "fibonacci.stepLabel": "Fibonacci \u2014 Ascendant",
-  "fibonacci.stepLabel_topdown": "Fibonacci \u2014 Descendant",
-  "fibonacci.stepLabel_naive": "Fibonacci \u2014 Na\u00eff",
   "fibonacci.modes.bottom-up.label": "Ascendant",
   "fibonacci.modes.bottom-up.desc": "Tabulation it\u00e9rative : remplit la table DP de F(0) \u00e0 F(n). Temps O(n), espace O(n).",
   "fibonacci.modes.top-down.label": "Descendant",
@@ -795,7 +717,12 @@
     { "term": "Optimisation m\u00e9moire", "definition": "Comme F(i) ne d\u00e9pend que des deux valeurs pr\u00e9c\u00e9dentes, la table peut \u00eatre r\u00e9duite \u00e0 deux variables pour un espace O(1)." }
   ],
   "fibonacci.details.bottom-up.tradeoffs.pros": ["Temps O(n)", "Pas de surcharge r\u00e9cursive", "Utilisation m\u00e9moire pr\u00e9visible", "Facile \u00e0 comprendre", "Optimisable \u00e0 O(1) espace"],
-  "fibonacci.details.bottom-up.tradeoffs.cons": ["Calcule tous les sous-probl\u00e8mes", "Espace O(n) pour la table", "Moins intuitif que la d\u00e9finition r\u00e9cursive", "Pas facilement g\u00e9n\u00e9ralisable"],
+  "fibonacci.details.bottom-up.tradeoffs.cons": [
+    "Calcule tous les sous-probl\u00e8mes",
+    "Espace O(n) pour la table",
+    "Moins intuitif que la d\u00e9finition r\u00e9cursive",
+    "L'ordre de remplissage de la table doit être trouvé à la main"
+  ],
   "fibonacci.details.bottom-up.tradeoffs.whenToUse": "Utilisez l'approche ascendante quand vous avez besoin de toutes les valeurs et d'une performance pr\u00e9visible.",
   "fibonacci.details.top-down.principles": ["Commencer par F(n) et r\u00e9curser", "V\u00e9rifier le cache avant de calculer", "Si en cache, retourner imm\u00e9diatement", "Sinon, calculer et stocker", "La m\u00e9mo\u00efsation convertit O(2^n) en O(n)"],
   "fibonacci.details.top-down.concepts": [
@@ -809,18 +736,23 @@
   "fibonacci.details.top-down.tradeoffs.whenToUse": "Utilisez l'approche descendante quand la structure r\u00e9cursive est naturelle ou quand seule une partie des sous-probl\u00e8mes est n\u00e9cessaire.",
   "fibonacci.details.naive.principles": ["Impl\u00e9menter directement F(n) = F(n-1) + F(n-2)", "Cas de base : F(0) = 0, F(1) = 1", "Chaque appel g\u00e9n\u00e8re deux appels r\u00e9cursifs", "Pas de cache \u2014 recalculs multiples", "L'arbre de r\u00e9cursion cro\u00eet exponentiellement"],
   "fibonacci.details.naive.concepts": [
-    { "term": "Explosion exponentielle", "definition": "Sans m\u00e9mo\u00efsation, le nombre d'appels cro\u00eet en O(2^n)." },
+    { "term": "Explosion exponentielle", "definition": "Sans mémoïsation, le nombre d'appels est multiplié par environ 1,6 à chaque n ; O(2^n) est la borne supérieure. F(6) à lui seul demande 25 appels, dont 18 sont répétés." },
     { "term": "Calculs redondants", "definition": "F(3) est calcul\u00e9 3 fois pour F(6), F(2) est calcul\u00e9 5 fois." },
     { "term": "Arbre de r\u00e9cursion", "definition": "Chaque n\u0153ud repr\u00e9sente un appel de fonction. Les n\u0153uds dupliqu\u00e9s montrent le gaspillage." },
     { "term": "Motivation pour la PD", "definition": "L'approche na\u00efve d\u00e9montre pourquoi la programmation dynamique existe." }
   ],
   "fibonacci.details.naive.tradeoffs.pros": ["Impl\u00e9mentation la plus simple", "Bon pour comprendre le probl\u00e8me", "Pas de m\u00e9moire suppl\u00e9mentaire"],
-  "fibonacci.details.naive.tradeoffs.cons": ["Temps O(2^n)", "Calculs massivement redondants", "Profondeur de pile O(n)", "Anti-patron que la PD r\u00e9sout"],
+  "fibonacci.details.naive.tradeoffs.cons": [
+    "Temps exponentiel — F(50) demande déjà environ 40 milliards d'appels",
+    "Calculs massivement redondants",
+    "Profondeur de pile O(n)",
+    "Anti-patron que la PD r\u00e9sout"
+  ],
   "fibonacci.details.naive.tradeoffs.whenToUse": "\u00c0 utiliser uniquement \u00e0 des fins p\u00e9dagogiques.",
   "fibonacci.depRules": [
     { "name": "Temps (ascendant)", "role": "O(n) \u2014 tabulation lin\u00e9aire" },
     { "name": "Temps (descendant)", "role": "O(n) \u2014 avec m\u00e9mo\u00efsation" },
-    { "name": "Temps (na\u00eff)", "role": "O(2\u207f) \u2014 exponentiel" },
+    { "name": "Temps (naïf)", "role": "O(2ⁿ), plus précisément Θ(1.618ⁿ) — exponentiel" },
     { "name": "Espace (ascendant)", "role": "O(n) \u2014 table DP" },
     { "name": "Espace (descendant)", "role": "O(n) \u2014 cache + pile" },
     { "name": "Espace (na\u00eff)", "role": "O(n) \u2014 profondeur pile" }
@@ -832,10 +764,7 @@
   "av.str.lps_label": "LPS :",
   "av.str.bc_label": "BC :",
   "av.str.gs_label": "GS :",
-  "av.str.input_apply": "Appliquer",
 
-  "av.legend.str_default": "Par d\u00e9faut",
-  "av.legend.str_comparing": "Comparaison",
   "av.legend.str_match": "Correspondance",
   "av.legend.str_mismatch": "Non-correspondance",
   "av.legend.str_found": "Motif trouv\u00e9",
@@ -847,27 +776,16 @@
   "av.log.str_match_char": "Correspondance [{ti}] : \u00AB{tc}\u00BB \u2014 {matched}/{total} caract\u00e8res",
   "av.log.str_mismatch": "Non-correspondance text[{ti}] : \u00AB{tc}\u00BB\u2260\u00AB{pc}\u00BB \u2014 LPS[{lpsIdx}]={lps}, garder {lps}",
   "av.log.str_mismatch_start": "Non-correspondance text[{ti}] : \u00AB{tc}\u00BB\u2260\u00AB{pc}\u00BB \u2014 pattern[0], avancer le texte",
-  "av.log.str_shift": "D\u00e9calage +{skipped} ({from}\u2192{to}) : {lps} caract\u00e8res align\u00e9s",
+  "av.log.str_shift": "Décalage +{by} ({from}→{to}), caractères déjà alignés : {keep}",
   "av.log.str_found": "Motif trouv\u00e9 dans text[{position}..{matchEnd}] !",
   "av.log.str_lps_set": "LPS[{index}]={value} : \u00AB{prefix}\u00BB est pr\u00e9fixe=suffixe de pattern[0..{index}]",
   "av.log.str_lps_set_zero": "LPS[{index}]=0 : aucun pr\u00e9fixe propre \u00e9gal au suffixe",
-  "av.log.str_lps_set_base": "LPS[0]=0 : un seul caract\u00e8re \u2014 pas de pr\u00e9fixe propre",
-  "av.log.bm_bc_set": "BC[{index}] : caract\u00e8re \u00ab {char} \u00bb vu pour la derni\u00e8re fois en position {value}",
-  "av.log.bm_gs_set": "GS[{index}]={value} : d\u00e9calage {value} en cas de non-correspondance \u00e0 pattern[{index}]",
-  "av.log.bm_shift": "D\u00e9calage +{shift} ({from}\u2192{to}) : max(BC={bc}, GS={gs}) \u2014 r\u00e8gle : {rule}",
-  "av.log.done_string": "Termin\u00e9 en {time}ms ({comparisons} comparaisons, {matches} correspondances)",
-
-  "ui.log.type.STR_COMPARE": "COMP",
-  "ui.log.type.STR_MATCH_CHAR": "CORR",
-  "ui.log.type.STR_MISMATCH": "DIFF",
-  "ui.log.type.STR_SHIFT": "D\u00c9CAL",
-  "ui.log.type.STR_FOUND": "TROUV\u00c9",
-  "ui.log.type.STR_LPS_SET": "LPS",
-  "ui.log.type.BM_BC_SET": "BC",
-  "ui.log.type.BM_GS_SET": "GS",
+  "av.log.str_lps_set_base": "LPS[0]=0 : le seul préfixe propre d'un caractère isolé est vide",
+  "av.log.bm_bc_set": "BC[«{char}»]={value} : le dernier «{char}» rencontré est pattern[{value}]",
+  "av.log.bm_gs_set": "GS[{index}]={value} : décalage {value} si «{suffix}» correspond et pattern[{index}] non",
+  "av.log.bm_shift": "Décalage +{by} ({from}→{to}) : max(BC={bc}, GS={gs})",
 
   "kmp.name": "KMP",
-  "kmp.stepLabel": "KMP",
   "kmp.modes.standard.label": "KMP",
   "kmp.modes.standard.desc": "Algorithme KMP : construit le tableau LPS (Plus Long Pr\u00e9fixe Propre \u00e9galement Suffixe) pour le motif, puis parcourt le texte en utilisant le LPS pour \u00e9viter les comparaisons redondantes.",
   "kmp.details.standard.principles": [
@@ -909,35 +827,22 @@
 
   "av.stat.hash_compares": "Comparaisons de hachage",
 
-  "av.rk.formula_label": "Fonction de hachage :",
   "av.rk.pattern_hash_label": "H(motif) :",
   "av.rk.window_hash_label": "H(fen\u00eatre) :",
   "av.rk.roll_label": "Roulement :",
 
   "av.legend.rk_hash_compare": "Comparaison de hachage",
-  "av.legend.rk_hash_equal": "Hachages \u00e9gaux",
-  "av.legend.rk_hash_diff": "Hachages diff\u00e9rents",
   "av.legend.rk_spurious": "Faux positif",
 
   "av.log.rk_hash_pattern": "H(motif \u00ab {p} \u00bb) = {hash} (mod {q})",
   "av.log.rk_hash_init": "H(fen\u00eatre initiale \u00ab {w} \u00bb) = {hash} (mod {q})",
-  "av.log.rk_compare_hash": "Comparer H(fen\u00eatre[{offset}..])=\u00ab {w} \u00bb \u2192 {hw} avec H(motif)={hp}",
+  "av.log.rk_compare_hash": "Comparer le hachage de «{w}» au décalage {offset} avec celui du motif : {hw} et {hp}",
   "av.log.rk_hash_mismatch": "Hachages diff\u00e9rents au d\u00e9calage {offset} ({hw}\u2260{hp}) \u2014 saut sans comparaison de caract\u00e8res",
-  "av.log.rk_hash_hit": "Hachages \u00e9gaux au d\u00e9calage {offset} (H={hash}) \u2014 v\u00e9rification des caract\u00e8res",
-  "av.log.rk_spurious": "Faux positif \u00e0 {offset} : hachage \u00e9gal (H={hash}), mais \u00ab {w} \u00bb \u2260 \u00ab {p} \u00bb",
-  "av.log.rk_roll": "Roulement [{from}\u2192{to}] : H_nouveau = ({d}\u00b7({oldHash}\u2212{oldCode}\u00b7{hp})+{newCode}) mod {q} = {newHash}",
-  "av.log.done_rabin_karp": "Termin\u00e9 en {time}ms ({hashCompares} comparaisons de hachage, {matches} correspondances, {spurious} faux positifs)",
-
-  "ui.log.type.RK_HASH_PATTERN": "HACH M",
-  "ui.log.type.RK_HASH_INIT": "HACH F",
-  "ui.log.type.RK_COMPARE_HASH": "HACH",
-  "ui.log.type.RK_HASH_HIT": "HACH \u2713",
-  "ui.log.type.RK_HASH_MISMATCH": "HACH \u2717",
-  "ui.log.type.RK_SPURIOUS": "FAUX",
-  "ui.log.type.RK_ROLL_HASH": "ROUL",
+  "av.log.rk_hash_hit": "Hachages égaux au décalage {offset} (H={hp}) — vérification des caractères",
+  "av.log.rk_spurious": "Faux positif à {offset} : hachage égal (H={hp}), mais «{w}» ≠ «{p}»",
+  "av.log.rk_roll": "Roulement [{from}→{to}] : H_nouveau = {formula} = {hash}",
 
   "rabin-karp.name": "Rabin-Karp",
-  "rabin-karp.stepLabel": "Rabin-Karp",
   "rabin-karp.modes.standard.label": "Standard (hachage glissant)",
   "rabin-karp.modes.standard.desc": "Algorithme de Rabin-Karp : pr\u00e9calcule un hachage polynomial du motif, puis fait glisser une fen\u00eatre de longueur m sur le texte. Le hachage de la fen\u00eatre est mis \u00e0 jour en O(1) par arithm\u00e9tique de hachage glissant. La comparaison caract\u00e8re par caract\u00e8re n'a lieu que lorsque les hachages co\u00efncident, ce qui r\u00e9duit fortement le co\u00fbt moyen.",
   "rabin-karp.details.standard.principles": [
@@ -949,22 +854,22 @@
     "R\u00e9p\u00e9ter jusqu'\u00e0 ce que la fen\u00eatre d\u00e9passe la fin du texte"
   ],
   "rabin-karp.details.standard.concepts": [
-    { "term": "Algorithme de Rabin-Karp", "definition": "Publi\u00e9 par Michael Rabin et Richard Karp (1987). Algorithme de recherche de cha\u00eene randomis\u00e9 dont la force est la mise \u00e0 jour du hachage en O(1) entre fen\u00eatres cons\u00e9cutives. Temps moyen O(n + m) ; pire cas O(n\u00b7m) seulement si beaucoup de fen\u00eatres partagent le hachage du motif." },
+    { "term": "Algorithme de Rabin-Karp", "definition": "Publié par Michael Rabin et Richard Karp (1987). Algorithme de recherche de chaîne randomisé dont la force est la mise à jour du hachage en O(1) entre fenêtres consécutives. Temps moyen O(n + m) ; pire cas O(n·m) si beaucoup de fenêtres partagent le hachage du motif, qu'elles lui correspondent ou non." },
     { "term": "Hachage polynomial", "definition": "H(s) = (s[0]\u00b7d^(m\u22121) + s[1]\u00b7d^(m\u22122) + \u2026 + s[m\u22121]) mod q, o\u00f9 d est la taille de l'alphabet (256 pour ASCII) et q un nombre premier (101 dans cette visualisation). Traite la cha\u00eene comme un nombre en base d." },
     { "term": "Hachage glissant", "definition": "\u00c0 partir du hachage de T[i..i+m\u22121], celui de la fen\u00eatre suivante T[i+1..i+m] se calcule en O(1) : H_nouveau = (d \u00b7 (H_ancien \u2212 T[i]\u00b7d^(m\u22121)) + T[i+m]) mod q. La contribution de gauche est retir\u00e9e, le reste d\u00e9cal\u00e9 d'une position, le nouveau caract\u00e8re ajout\u00e9." },
     { "term": "Faux positif (spurious hit)", "definition": "Une fen\u00eatre dont le hachage co\u00efncide avec celui du motif mais dont les caract\u00e8res diff\u00e8rent. Caus\u00e9e par les collisions de hachage (cha\u00eenes diff\u00e9rentes ayant le m\u00eame hachage mod q). Rabin-Karp doit v\u00e9rifier chaque co\u00efncidence par une comparaison compl\u00e8te." },
-    { "term": "Arithm\u00e9tique modulaire", "definition": "Toutes les op\u00e9rations sont prises mod q pour borner les hachages. La soustraction peut devenir n\u00e9gative, l'impl\u00e9mentation ram\u00e8ne donc le r\u00e9sultat dans [0, q\u22121] avant le modulo." },
+    { "term": "Arithmétique modulaire", "definition": "Toutes les opérations sont prises mod q pour borner les hachages. La soustraction peut devenir négative, l'implémentation ramène donc le résultat dans [0, q−1] après le modulo." },
     { "term": "Choix de la base et du premier", "definition": "Un premier plus grand r\u00e9duit la probabilit\u00e9 de collisions mais produit des valeurs interm\u00e9diaires plus grandes. Le couple d=256, q=101 est assez petit pour la visualisation tout en pr\u00e9servant la m\u00e9canique de hachage glissant. En production, on utilise des premiers bien plus grands (souvent 10^9 + 7), parfois al\u00e9atoires contre les attaques." }
   ],
   "rabin-karp.details.standard.tradeoffs.pros": [
     "En moyenne O(n + m) \u2014 chaque fen\u00eatre est filtr\u00e9e par une seule comparaison d'entiers",
-    "Extension triviale \u00e0 la recherche multi-motifs : maintenir un ensemble de hachages",
+    "Extension triviale à la recherche multi-motifs : garder un ensemble de hachages de motifs de même longueur et tester chaque fenêtre une seule fois",
     "M\u00e9moire constante \u2014 pas de tables de pr\u00e9traitement (contrairement au LPS de KMP)",
     "Excellent pour la d\u00e9tection de plagiat, les empreintes Rabin, le d\u00e9coupage par contenu",
     "Fonction de hachage et premier choisis al\u00e9atoirement contre les entr\u00e9es adverses"
   ],
   "rabin-karp.details.standard.tradeoffs.cons": [
-    "Pire cas O(n\u00b7m) si beaucoup de fen\u00eatres partagent le hachage du motif",
+    "Pire cas O(n·m) si beaucoup de fenêtres partagent le hachage du motif : AAA dans AAAAAAAA, par exemple",
     "\u00c9tape de v\u00e9rification \u00e0 chaque co\u00efncidence \u2014 pas strictement lin\u00e9aire",
     "La qualit\u00e9 d\u00e9pend enti\u00e8rement du choix de la fonction et du premier",
     "Arithm\u00e9tique modulaire et formule de roulement plus d\u00e9licates \u00e0 impl\u00e9menter qu'une recherche na\u00efve",
@@ -973,7 +878,7 @@
   "rabin-karp.details.standard.tradeoffs.whenToUse": "Choisissez Rabin-Karp pour rechercher plusieurs motifs simultan\u00e9ment (signatures, anti-plagiat, d\u00e9duplication de fichiers) ou lorsque l'empreinte hach\u00e9e fait d\u00e9j\u00e0 partie du flux. Pour un seul motif court avec garanties pire cas, pr\u00e9f\u00e9rez KMP ou Boyer-Moore.",
   "rabin-karp.depRules": [
     { "name": "Temps (moyen)", "role": "O(n + m) \u2014 les hachages filtrent la plupart des fen\u00eatres" },
-    { "name": "Temps (pire)", "role": "O(n\u00b7m) \u2014 nombreux faux positifs de hachage" },
+    { "name": "Temps (pire)", "role": "O(n·m) — nombreux hachages égaux, faux positifs ou non" },
     { "name": "Temps (pr\u00e9traitement)", "role": "O(m) \u2014 hachage du motif et de la premi\u00e8re fen\u00eatre" },
     { "name": "Espace", "role": "O(1) \u2014 uniquement les valeurs de hachage" },
     { "name": "Correspondances multiples", "role": "Oui \u2014 toutes les occurrences" },
@@ -982,30 +887,29 @@
   ],
 
   "boyer-moore.name": "Boyer-Moore",
-  "boyer-moore.stepLabel": "Boyer-Moore",
   "boyer-moore.modes.standard.label": "Standard (BC + GS)",
   "boyer-moore.modes.standard.desc": "Boyer-Moore classique avec heuristiques Mauvais Caract\u00e8re (BC) et Bon Suffixe (GS). Compare le motif \u00e0 la fen\u00eatre courante de droite \u00e0 gauche et d\u00e9cale de max(BC, GS) en cas de non-correspondance \u2014 souvent plusieurs positions \u00e0 la fois, temps moyen sous-lin\u00e9aire.",
   "boyer-moore.details.standard.principles": [
     "Pr\u00e9traitement : deux tables \u2014 Mauvais Caract\u00e8re (BC) et Bon Suffixe (GS)",
     "Pour chaque fen\u00eatre, comparer les caract\u00e8res de droite \u00e0 gauche en partant de pattern[m\u22121]",
-    "Sur non-correspondance \u00e0 pattern[j] vs text[i+j] : d\u00e9calage BC = j \u2212 dernier index de text[i+j] dans le motif",
+    "Sur non-correspondance à pattern[j] vs c = text[i+j] : décalage BC = j − BC[c], où BC[c] est le dernier index de c dans le motif",
     "D\u00e9calage GS issu de la table Bon Suffixe pour le suffixe d\u00e9j\u00e0 appari\u00e9 pattern[j+1..m\u22121]",
     "Avancer la fen\u00eatre de max(BC, GS) \u2014 souvent plusieurs positions",
     "Sur correspondance compl\u00e8te : d\u00e9caler de GS[0] (p\u00e9riode du motif) et continuer la recherche"
   ],
   "boyer-moore.details.standard.concepts": [
     { "term": "Algorithme Boyer-Moore", "definition": "Robert S. Boyer et J Strother Moore (1977) \u2014 algorithme rapide de recherche de motif qui parcourt le motif de droite \u00e0 gauche dans chaque fen\u00eatre. Combinaison des heuristiques Bad Character et Good Suffix permet de sauter plusieurs positions par tentative, temps moyen sous-lin\u00e9aire." },
-    { "term": "R\u00e8gle Mauvais Caract\u00e8re", "definition": "En cas de non-correspondance avec un caract\u00e8re c en position j du motif, d\u00e9caler le motif de sorte que la derni\u00e8re occurrence pr\u00e9c\u00e9dente de c dans pattern[0..j\u22121] soit align\u00e9e avec le texte. Si c n'appara\u00eet pas dans le motif : sauter compl\u00e8tement." },
+    { "term": "Règle Mauvais Caractère", "definition": "BC[c] est le dernier index de c dans le motif, −1 s'il n'y est pas. En cas de non-correspondance avec un caractère c en position j, le motif avance pour que son dernier c se place sous lui : décalage = j − BC[c]. Si c n'est pas dans le motif, le décalage est j+1, juste après lui. Si le dernier c est à droite de j, le décalage est négatif et inutile — la règle du bon suffixe donne toujours au moins 1." },
     { "term": "R\u00e8gle Bon Suffixe", "definition": "Si la non-correspondance survient \u00e0 pattern[j] mais pattern[j+1..m\u22121] correspondait d\u00e9j\u00e0 : chercher une autre occurrence de ce suffixe dans le motif (avec un caract\u00e8re pr\u00e9c\u00e9dent diff\u00e9rent). \u00c0 d\u00e9faut : trouver le plus long pr\u00e9fixe du motif qui soit suffixe de la portion appari\u00e9e." },
     { "term": "Comparaison de droite \u00e0 gauche", "definition": "Contrairement \u00e0 KMP (gauche\u2192droite), Boyer-Moore inspecte d'abord le caract\u00e8re le plus \u00e0 droite du motif. Essentiel pour les heuristiques : une non-correspondance profonde dans la fen\u00eatre fournit beaucoup plus d'information sur le d\u00e9calage possible." },
     { "term": "Cas moyen sous-lin\u00e9aire", "definition": "Comme les heuristiques avancent souvent la fen\u00eatre d'une valeur proche de m, Boyer-Moore ne lit qu'une fraction du texte sur les entr\u00e9es typiques. Temps moyen O(n/m) \u2014 le plus rapide en pratique pour la recherche d'un motif unique dans du texte naturel." },
-    { "term": "Variante de Galil", "definition": "Modification par Zvi Galil (1979) qui m\u00e9morise des informations sur les portions de texte d\u00e9j\u00e0 compar\u00e9es pour \u00e9viter les comparaisons redondantes. Ram\u00e8ne le pire cas de O(n\u00b7m) \u00e0 O(n) garanti, sans d\u00e9grader le cas moyen." }
+    { "term": "Variante de Galil", "definition": "Modification par Zvi Galil (1979) qui mémorise des informations sur les portions de texte déjà comparées pour éviter les comparaisons redondantes. Ramène le pire cas de O(n·m) à O(n) garanti, sans dégrader le cas moyen." }
   ],
   "boyer-moore.details.standard.tradeoffs.pros": [
     "Cas moyen sous-lin\u00e9aire \u2014 l'algorithme mono-motif le plus rapide en pratique pour les motifs longs et alphabets riches",
     "Deux heuristiques compl\u00e9mentaires \u2014 ensemble dominent largement la recherche na\u00efve",
-    "Utilis\u00e9 dans grep, GNU coreutils, de nombreux \u00e9diteurs et IDE",
-    "Pas de retour arri\u00e8re du pointeur de texte sur les entr\u00e9es typiques",
+    "Utilisé dans GNU grep, dans de nombreux éditeurs et IDE",
+    "Beaucoup de caractères du texte ne sont jamais lus",
     "Parfait pour les motifs longs sur alphabets riches (texte naturel, code source)"
   ],
   "boyer-moore.details.standard.tradeoffs.cons": [
@@ -1042,19 +946,9 @@
   "av.log.lev_compare_match": "Comparaison s1[{i}]=\u00ab\u202f{c1}\u202f\u00bb vs s2[{j}]=\u00ab\u202f{c2}\u202f\u00bb \u2014 \u00e9gal",
   "av.log.lev_compare_diff": "Comparaison s1[{i}]=\u00ab\u202f{c1}\u202f\u00bb vs s2[{j}]=\u00ab\u202f{c2}\u202f\u00bb \u2014 diff\u00e9rent",
   "av.log.lev_read": "dp[{i}][{j}] : lecture \u2191={up}, \u2190={left}, \u2196={diag}",
-  "av.log.lev_fill": "dp[{i}][{j}] = {formula} = {value} ({op})",
   "av.log.lev_result": "Distance d'\u00e9dition = {value}",
-  "av.log.lev_trace": "Chemin ({i},{j}) \u2014 {op}",
-
-  "ui.log.type.LEV_BASE": "BASE",
-  "ui.log.type.LEV_COMPARE": "COMPARE",
-  "ui.log.type.LEV_READ": "LIRE",
-  "ui.log.type.LEV_FILL": "REMPLIR",
-  "ui.log.type.LEV_RESULT": "R\u00c9SULTAT",
-  "ui.log.type.LEV_TRACE": "CHEMIN",
 
   "levenshtein.name": "Levenshtein",
-  "levenshtein.stepLabel": "Levenshtein \u2014 Tabulation",
   "levenshtein.modes.tabulation.label": "Tabulation",
   "levenshtein.modes.tabulation.desc": "Programmation dynamique ascendante : construit une table (m+1)\u00d7(n+1) o\u00f9 dp[i][j] est le nombre minimal d'op\u00e9rations \u00e9l\u00e9mentaires d'insertion / suppression / remplacement pour transformer s1[0..i\u22121] en s2[0..j\u22121]. Apr\u00e8s remplissage, un retour arri\u00e8re depuis dp[m][n] reconstruit une s\u00e9quence d'\u00e9dition optimale.",
   "levenshtein.details.tabulation.principles": [
@@ -1067,8 +961,8 @@
   ],
   "levenshtein.details.tabulation.concepts": [
     { "term": "Distance d'\u00e9dition", "definition": "Nombre minimal d'op\u00e9rations \u00e9l\u00e9mentaires (insertion, suppression, substitution) requises pour transformer une cha\u00eene en une autre. Introduite par Vladimir Levenshtein en 1965." },
-    { "term": "Sous-structure optimale", "definition": "La distance entre s1[0..i] et s2[0..j] d\u00e9pend uniquement de trois sous-probl\u00e8mes plus petits : dp[i\u22121][j\u22121], dp[i\u22121][j], dp[i][j\u22121]." },
-    { "term": "Trois voisins", "definition": "dp[i\u22121][j] (suppression), dp[i][j\u22121] (insertion) et dp[i\u22121][j\u22121] (remplacement ou correspondance). L'algorithme lit ces trois pr\u00e9d\u00e9cesseurs." },
+    { "term": "Sous-structure optimale", "definition": "La distance entre s1[0..i−1] et s2[0..j−1] dépend uniquement de trois sous-problèmes plus petits : dp[i−1][j−1], dp[i−1][j], dp[i][j−1]." },
+    { "term": "Trois voisins", "definition": "dp[i−1][j] (suppression), dp[i][j−1] (insertion) et dp[i−1][j−1] (remplacement ou correspondance). Si les caractères sont égaux, la diagonale suffit ; sinon on prend le plus petit des trois, plus un." },
     { "term": "Match vs Replace", "definition": "Si s1[i\u22121] == s2[j\u22121], la valeur diagonale est prise sans co\u00fbt (correspondance). Sinon dp[i\u22121][j\u22121] + 1 repr\u00e9sente une substitution." },
     { "term": "Retour arri\u00e8re", "definition": "Depuis dp[m][n], on choisit \u00e0 chaque \u00e9tape un pr\u00e9d\u00e9cesseur ayant produit la valeur courante. La direction r\u00e9v\u00e8le l'op\u00e9ration : \u2196 correspondance/remplacement, \u2191 suppression, \u2190 insertion." },
     { "term": "Applications", "definition": "Correcteurs orthographiques, recherche floue, alignement ADN/prot\u00e9ines, outils diff, correction OCR, autocompl\u00e9tion." }
@@ -1090,68 +984,58 @@
   "levenshtein.details.tabulation.tradeoffs.whenToUse": "Convient lorsque les deux cha\u00eenes sont courtes \u00e0 mod\u00e9r\u00e9es (g\u00e9n\u00e9ralement jusqu'\u00e0 quelques milliers de caract\u00e8res chacune), que la distance exacte est requise et que les op\u00e9rations elles-m\u00eames sont utiles (alignement, diff). Pour la correspondance floue avec seuil, pr\u00e9f\u00e9rer les m\u00e9thodes bit-parall\u00e8les ou les variantes born\u00e9es ; pour de tr\u00e8s longues s\u00e9quences, l'algorithme de Hirschberg \u00e0 m\u00e9moire lin\u00e9aire ou un aligneur sp\u00e9cialis\u00e9.",
   "levenshtein.depRules": [
     { "name": "Temps", "role": "O(m \u00b7 n) \u2014 chaque cellule calcul\u00e9e une seule fois" },
-    { "name": "Espace", "role": "O(m \u00b7 n) \u2014 table compl\u00e8te ; r\u00e9ductible \u00e0 O(min(m,n))" },
+    { "name": "Espace", "role": "O(m · n) — table complète ; deux lignes, O(min(m, n)), suffisent pour la distance seule" },
     { "name": "Meilleur cas", "role": "O(m \u00b7 n) \u2014 identique au pire (pas de sortie anticip\u00e9e)" },
-    { "name": "Pire cas", "role": "O(m \u00b7 n) \u2014 toute la table requise pour le retour arri\u00e8re" },
+    { "name": "Pire cas", "role": "O(m · n) — toute la table est toujours remplie" },
     { "name": "Op\u00e9rations", "role": "Insertion, suppression, remplacement (co\u00fbt unitaire)" },
     { "name": "Retour arri\u00e8re", "role": "O(m + n) \u2014 reconstruit l'alignement optimal" }
   ],
 
-  "av.stat.hash_operations": "Op\u00e9rations",
-  "av.stat.hash_collisions": "Collisions",
+  "av.stat.writes": "Écritures",
+  "av.stat.reads": "Lectures",
+  "av.stat.eliminated": "Éliminés",
+  "av.stat.calls": "Appels",
+  "av.stat.insertions": "Insertions",
+  "av.stat.collisions": "Collisions",
+  "av.stat.key_compares": "Comparaisons de clés",
+  "av.stat.duplicate_calls": "Appels répétés",
+  "av.stat.probes": "Sondages",
+
   "av.hash.formula_label": "Fonction de hachage :",
-  "av.hash.inserting_label": "Insertion :",
   "av.hash.searching_label": "Rechercher :",
 
   "av.legend.hash_empty": "Seau vide",
   "av.legend.hash_occupied": "Occup\u00e9",
-  "av.legend.hash_computing": "Calcul du hachage",
   "av.legend.hash_collision": "Collision",
   "av.legend.hash_inserting": "Insertion",
-  "av.legend.hash_probing": "Sondage",
-  "av.legend.hash_found": "Trouv\u00e9",
 
-  "av.log.hash_compute": "h(\"{key}\") = ({sum}) mod {size} = {hash}",
-  "av.log.hash_check_slot": "V\u00e9rifier seau[{index}] : {value}",
-  "av.log.hash_insert": "Ins\u00e9rer \"{key}\" dans seau[{index}]",
-  "av.log.hash_collision": "Collision au seau[{index}] : \"{existing}\" d\u00e9j\u00e0 pr\u00e9sent",
-  "av.log.hash_chain_add": "Cha\u00eener \"{key}\" au seau[{index}] (longueur : {chainLen})",
-  "av.log.hash_probe": "Sonde #{num} : seau[{from}] \u2192 seau[{to}]",
-  "av.log.hash_found": "\"{key}\" trouv\u00e9 dans seau[{index}]",
-  "av.log.hash_not_found": "Valeur \"{key}\" non trouv\u00e9e",
-  "av.log.done_hash": "Termin\u00e9 en {time}ms ({operations} op\u00e9rations, {collisions} insertions)",
-
-  "ui.log.type.HASH_COMPUTE": "HACHAGE",
-  "ui.log.type.HASH_CHECK": "V\u00c9RIF",
-  "ui.log.type.HASH_INSERT": "INS\u00c9RER",
-  "ui.log.type.HASH_COLLISION": "COLLISION",
-  "ui.log.type.HASH_CHAIN": "CHA\u00ceNE",
-  "ui.log.type.HASH_PROBE": "SONDE",
-  "ui.log.type.HASH_FOUND": "TROUV\u00c9",
-  "ui.log.type.HASH_NOT_FOUND": "NON TROUV\u00c9",
+  "av.log.hash_compute": "h(«{key}») = ({codes}) mod {size} = {index}",
+  "av.log.hash_insert": "Insérer «{key}» en [{index}]",
+  "av.log.hash_collision": "Collision en [{index}] : «{other}» s'y trouve déjà",
+  "av.log.hash_found": "«{key}» trouvé dans le seau [{index}], position dans la chaîne : {place}",
+  "av.log.hash_not_found": "«{key}» ne pourrait être que dans le seau [{index}], la clé n'est donc pas dans la table",
 
   "hash-table.name": "Table de hachage",
-  "hash-table.stepLabel": "Table de hachage",
   "hash-table.modes.chaining.label": "Cha\u00eenage",
-  "hash-table.modes.chaining.desc": "Cha\u00eenage s\u00e9par\u00e9 : chaque seau contient une liste cha\u00een\u00e9e. En cas de collision, la cl\u00e9 est ajout\u00e9e \u00e0 la cha\u00eene.",
+  "hash-table.modes.chaining.desc": "Chaînage séparé : chaque seau contient une liste chaînée de clés. En cas de collision, la nouvelle clé est ajoutée à la chaîne.",
   "hash-table.modes.linear-probing.label": "Sondage lin\u00e9aire",
-  "hash-table.modes.linear-probing.desc": "Adressage ouvert avec sondage lin\u00e9aire : chaque seau contient au plus une valeur. En cas de collision, v\u00e9rifier s\u00e9quentiellement.",
+  "hash-table.modes.linear-probing.desc": "Adressage ouvert avec sondage linéaire : chaque seau contient au plus une clé. En cas de collision, les slots suivants sont sondés un par un jusqu'à en trouver un vide.",
   "hash-table.modes.search.label": "Recherche",
-  "hash-table.modes.search.desc": "Rechercher une valeur dans une table de hachage pr\u00e9-remplie. Calcule le hachage, puis parcourt la cha\u00eene.",
+  "hash-table.modes.search.desc": "Recherche d'une clé dans une table de hachage déjà remplie, avec chaînage : son hachage donne le seau, puis la chaîne est parcourue jusqu'à trouver la clé ou atteindre la fin.",
 
   "hash-table.details.chaining.principles": [
     "Calculer l'indice de hachage : h(cl\u00e9) = charSum(cl\u00e9) mod tailleDeLaTable",
     "Si le seau \u00e0 l'indice h est vide, ins\u00e9rer directement",
-    "Si le seau est occup\u00e9 (collision), ajouter \u00e0 la liste cha\u00een\u00e9e",
+    "Si le seau est occupé (collision), parcourir sa liste chaînée (la chaîne) : la clé y est peut-être déjà ; une nouvelle clé est ajoutée à la fin",
     "Chaque seau peut contenir un nombre illimit\u00e9 de cl\u00e9s",
     "Le facteur de charge \u03B1 = n/m peut d\u00e9passer 1"
   ],
   "hash-table.details.chaining.concepts": [
-    { "term": "Fonction de hachage", "definition": "Associe une cl\u00e9 \u00e0 un indice de seau. h(k) = charSum(k) mod m." },
+    { "term": "Fonction de hachage", "definition": "Associe une clé à un indice de seau. h(k) = charSum(k) mod m additionne les codes des caractères de la clé. Elle ignore leur ordre, donc les anagrammes entrent toujours en collision : suffisant pour une démonstration, pas pour des données réelles." },
     { "term": "Collision", "definition": "Deux cl\u00e9s diff\u00e9rentes ont le m\u00eame indice de hachage." },
     { "term": "Cha\u00eenage s\u00e9par\u00e9", "definition": "Chaque seau stocke une liste cha\u00een\u00e9e de toutes les cl\u00e9s." },
     { "term": "Facteur de charge", "definition": "Rapport \u03B1 = n/m. La longueur moyenne de cha\u00eene \u00e9gale \u03B1." },
-    { "term": "Hachage uniforme", "definition": "Hypoth\u00e8se que chaque cl\u00e9 a une probabilit\u00e9 \u00e9gale d'atterrir dans n'importe quel seau." }
+    { "term": "Hachage uniforme", "definition": "Hypothèse que chaque clé a une probabilité égale d'atterrir dans n'importe quel seau, ce qui donne O(1 + α) en moyenne." }
   ],
   "hash-table.details.chaining.tradeoffs.pros": [
     "Simple \u00e0 impl\u00e9menter",
@@ -1178,7 +1062,7 @@
     { "term": "Adressage ouvert", "definition": "Toutes les cl\u00e9s sont stock\u00e9es directement dans la table." },
     { "term": "Sondage lin\u00e9aire", "definition": "En cas de collision \u00e0 h, essayer h+1, h+2, h+3, etc." },
     { "term": "Regroupement primaire", "definition": "Les slots occup\u00e9s cons\u00e9cutifs forment des groupes." },
-    { "term": "Facteur de charge", "definition": "\u00c0 \u03B1=0.5, sondes moyennes \u2248 1.5 ; \u00e0 \u03B1=0.9 \u2248 5.5." },
+    { "term": "Facteur de charge", "definition": "À α=0.5, une recherche réussie demande en moyenne ≈ 1.5 sondage et une insertion ≈ 2.5 ; à α=0.9, ≈ 5.5 et ≈ 50.5." },
     { "term": "Pierre tombale", "definition": "Les slots supprim\u00e9s sont marqu\u00e9s pour ne pas casser les cha\u00eenes de sondage." }
   ],
   "hash-table.details.linear-probing.tradeoffs.pros": [
@@ -1189,7 +1073,7 @@
   ],
   "hash-table.details.linear-probing.tradeoffs.cons": [
     "Le regroupement primaire d\u00e9grade les performances",
-    "La suppression n\u00e9cessite des pierres tombales",
+    "La suppression nécessite des pierres tombales ou le décalage des clés suivantes",
     "Redimensionnement n\u00e9cessaire avant remplissage",
     "D\u00e9gradation forte au-dessus de 70%"
   ],
@@ -1202,8 +1086,8 @@
     "Retourner trouv\u00e9 ou non trouv\u00e9"
   ],
   "hash-table.details.search.concepts": [
-    { "term": "Recherche r\u00e9ussie", "definition": "La cl\u00e9 existe. Sondes moyennes : 1 + \u03B1/2." },
-    { "term": "Recherche infructueuse", "definition": "La cl\u00e9 est absente. Sondes moyennes : 1 + \u03B1." },
+    { "term": "Recherche réussie", "definition": "La clé existe. Avec le chaînage, il faut en moyenne environ 1 + α/2 comparaisons de clés." },
+    { "term": "Recherche infructueuse", "definition": "La clé est absente. Avec le chaînage, elle est comparée à toute la chaîne, α clés en moyenne." },
     { "term": "Sondes attendues", "definition": "Nombre de slots examin\u00e9s. D\u00e9pend du facteur de charge." }
   ],
   "hash-table.details.search.tradeoffs.pros": [
@@ -1229,31 +1113,25 @@
 
   "av.pq.label": "File de priorité :",
   "av.pq.empty": "vide",
-  "av.log.explore_edge_no_relax": "Ar\u00eate {from}\u2192{to} : pas d'am\u00e9lioration ({newDist} \u2265 {currentDist}) \u2014 ignor\u00e9",
   "av.log.relax": "Relaxer {node} : {oldDist} \u2192 {newDist} via {via}",
-  "av.log.relax_skip": "Relaxer {node} : actuel {currentDist} \u2264 {newDist} via {via} \u2014 pas de mise à jour",
   "av.log.enqueue_dijkstra": "Initialiser {node} avec distance {dist}",
-  "av.log.dequeue_dijkstra": "Extraire-min {node} (dist={dist}) : {neighborCount} voisins à relaxer",
+  "av.log.dequeue_dijkstra": "Extraire-min {node} (dist={dist}), voisins non finalisés : {count}",
   "av.log.visit_dijkstra": "{node} finalisé (distance la plus courte = {dist})",
-  "av.log.complete_dijkstra": "Dijkstra terminé : plus courts chemins trouvés pour {totalVisited}/{totalNodes} nœuds",
+  "av.log.complete_dijkstra": "Dijkstra terminé : plus courts chemins trouvés pour {visited}/{total} nœuds",
   "ui.log.type.RELAX": "RELAXER",
   "av.legend.in_pq": "Dans la file de priorité",
-  "av.legend.dijkstra_start": "Nœud source",
-  "av.legend.dijkstra_finalized": "Finalisé",
   "av.legend.edge_weight": "Poids de l'arête",
   "av.legend.dist_label": "Distance",
   "av.legend.edge_relaxed": "Arête relaxée",
-  "av.legend.dijkstra_order": "Ordre de finalisation",
 
   "dijkstra.name": "Dijkstra",
-  "dijkstra.stepLabel": "Dijkstra \u2014 Standard",
   "dijkstra.modes.standard.label": "Standard",
   "dijkstra.modes.standard.desc": "L'algorithme de Dijkstra trouve le plus court chemin d'un nœud source vers tous les autres nœuds dans un graphe pondéré. Il utilise une file de priorité pour extraire le nœud non visité le plus proche et relaxer les distances de ses voisins.",
 
   "dijkstra.details.standard.principles": [
     "Initialiser la distance source à 0 et toutes les autres à \u221E",
     "Ajouter le nœud source à la file de priorité avec distance 0",
-    "Extraire le nœud avec la distance minimale de la file",
+    "Extraire de la file le nœud avec la distance minimale ; l'ignorer s'il est déjà finalisé",
     "Pour chaque voisin : si dist actuelle + poids < dist connue, mettre à jour (relaxer)",
     "Marquer le nœud extrait comme finalisé et répéter jusqu'à file vide"
   ],
@@ -1280,7 +1158,7 @@
 
   "dijkstra.depRules": [
     { "name": "Temps", "role": "O((V + E) log V) \u2014 avec tas min" },
-    { "name": "Espace", "role": "O(V) \u2014 distances + file de priorité" },
+    { "name": "Espace", "role": "O(V + E) — distances + file de priorité, qui peut contenir des entrées périmées" },
     { "name": "Plus court chemin", "role": "Oui \u2014 trouve les plus courts chemins optimaux depuis la source" },
     { "name": "Poids négatifs", "role": "Non \u2014 nécessite des poids non négatifs" },
     { "name": "Complet", "role": "Oui \u2014 trouve les chemins vers tous les nœuds accessibles" },
@@ -1289,29 +1167,160 @@
 
   "av.log.heuristic_init": "Heuristiques initialisées (but={goal})",
   "av.log.enqueue_a-star": "Enfiler {node} (g={g}, h={h}, f={f})",
-  "av.log.dequeue_a-star": "Extraire-min {node} (f={f}, g={g}, h={h}) : {neighborCount} voisins ouverts",
+  "av.log.dequeue_a-star": "Extraire-min {node} (f={f}, g={g}, h={h}), voisins non fermés : {count}",
   "av.log.relax_a-star": "Relaxer {node} : g {oldG}\u2192{newG}, f {oldF}\u2192{newF} via {via}",
   "av.log.visit_a-star": "{node} fermé (g={g}, f={f})",
-  "av.log.goal_reached": "But {node} atteint avec coût {g}",
+  "av.log.goal_reached": "Extraire-min {node} (f={f}) : c'est le but, le coût du chemin est {g}",
   "av.log.path_reconstruct": "Chemin : {path} (coût {cost})",
-  "av.log.complete_a-star": "A* terminé : coût du chemin {totalCost}, {totalExpanded}/{totalNodes} explorés",
-  "av.log.complete_a-star_no_path": "A* terminé : aucun chemin trouvé ({totalExpanded}/{totalNodes} explorés)",
+  "av.log.complete_a-star": "A* terminé : coût du chemin {cost}, {expanded} nœuds sur {total} développés",
+  "av.log.no_swaps": "Aucun échange pendant cette passe : arr[0..{to}] est déjà trié, arrêt anticipé",
+  "av.log.pass_bubble": "Passe {pass} : comparer les voisins dans arr[0..{to}]",
+  "av.log.cs_count": "Lire arr[{i}]={value} : count[{value}] devient {count}",
+  "av.log.cs_sum": "count[{v}] = {own} + count[{prev}] = {sum} — nombre de valeurs ≤ {v}",
+  "av.log.cs_copy": "Recopier output[ ] dans le tableau",
+  "av.log.cs_phase_count": "Phase 1 : compter les occurrences de chaque valeur",
+  "av.log.cs_phase_sum": "Phase 2 : cumuler les comptes de gauche à droite",
+  "av.log.cs_phase_place": "Phase 3 : placer les valeurs, de droite à gauche",
+  "av.log.heap_build": "Phase 1 : construire un max-heap à partir de arr[0..{to}]",
+  "av.log.heap_extract_phase": "Phase 2 : déplacer les maximums derrière le tas, un par un",
+  "av.log.heap_compare_right": "Comparer le plus grand jusqu'ici arr[{i}]={a} avec l'enfant droit arr[{j}]={b}",
+  "av.log.heap_compare_left": "Comparer le parent arr[{i}]={a} avec l'enfant gauche arr[{j}]={b}",
+  "av.log.heap_sift": "Tamisage : échanger le parent arr[{i}]={a} ↔ le plus grand enfant arr[{j}]={b}",
+  "av.log.take_key": "Prendre la clé arr[{i}]={value} et l'insérer dans arr[0..{to}], déjà trié",
+  "av.log.sorted_range": "arr[{from}..{to}] est trié",
+  "av.log.merge_compare": "Comparer {a} de la moitié gauche avec {b} de la moitié droite",
+  "av.log.write": "Écrire {value} dans arr[{k}]",
+  "av.log.partition": "Partitionner arr[{low}..{high}] autour du pivot arr[{high}]={pivot}",
+  "av.log.rs_add": "arr[{i}]={value} → bucket[{digit}]",
+  "av.log.rs_collect": "bucket[{digit}] → arr[{i}]={value}",
+  "av.log.rs_pass": "Passe {pass}/{total} : tri par chiffre des {place}",
+  "av.log.pass_selection": "Passe {pass} : chercher le minimum de arr[{from}..{to}]",
+  "av.log.not_found_outside": "La cible {target} est hors des valeurs arr[{low}..{high}] = {min}..{max} : elle n'est pas dans le tableau",
+  "av.log.jump": "Saut à la fin du bloc [{from}..{index}] : comparer arr[{index}]={value} avec la cible {target}",
+  "av.log.block": "arr[{index}]={value} ≥ {target} : la cible ne peut être que dans le bloc [{from}..{index}]",
+  "av.log.not_found_passed": "{value} > {target} et le tableau est trié : la cible {target} n'est pas dans le tableau",
+  "av.log.eliminate_all": "arr[{index}]={value} {sign} {target} : on écarte [{from}..{to}], il ne reste rien",
+  "av.log.eliminate": "arr[{index}]={value} {sign} {target} : on écarte [{from}..{to}], il reste [{low}..{high}]",
+  "av.log.dequeue_again_a-star": "Extraire-min {node} (f={f}) : entrée périmée, {node} est déjà fermé — ignorer",
+  "av.log.edge_closed": "Arête {from}→{to} : {to} déjà fermé — ignorer",
+  "av.log.edge_discovered": "Arête {from}→{to}: {to} déjà découvert — ignorer",
+  "av.log.edge_enqueue": "Arête {from}→{to}: {to} est nouveau — enfiler",
+  "av.log.pop_again": "Pop {node} : déjà visité — ignorer | Pile : [{queue}]",
+  "av.log.edge_visited": "Arête {from}→{to} : {to} déjà visité — ignorer",
+  "av.log.edge_push": "Arête {from}→{to} : {to} non visité — empiler",
+  "av.log.dequeue_again": "Extraire-min {node} (dist={dist}) : entrée périmée, {node} est finalisé avec {best} — ignorer",
+  "av.log.edge_finalized": "Arête {from}→{to} : {to} déjà finalisé — ignorer",
+  "av.log.edge_better": "Arête {from}→{to} : {dist} + {weight} = {sum} < {known} — un chemin plus court",
+  "av.log.edge_worse": "Arête {from}→{to} : {dist} + {weight} = {sum} ≥ {known} — pas d'amélioration, ignorer",
+  "av.log.tree_left": "{value} < {from} : aller à gauche, vers {to}",
+  "av.log.tree_left_free": "{value} < {from} : la place à gauche est libre",
+  "av.log.tree_right": "{value} > {from} : aller à droite, vers {to}",
+  "av.log.tree_right_free": "{value} > {from} : la place à droite est libre",
+  "av.log.tree_place_root": "L'arbre est vide : {value} devient la racine",
+  "av.log.tree_place_left": "Placer {value} comme fils gauche de {parent}",
+  "av.log.tree_place_right": "Placer {value} comme fils droit de {parent}",
+  "av.log.dp_call_again": "{parent} a encore besoin de {n} : rien n'est mémorisé, on le recalcule (prof. {depth})",
+  "av.log.dp_naive_return": "Retour {n} = {formula} = {value}",
+  "av.log.dp_naive_base": "Retour {n}={value} (cas de base)",
+  "av.log.bm_bc_others": "BC[*]=−1 : tous les caractères absents du motif",
+  "av.log.bm_gs_first": "GS[{index}]={value} : décalage {value} si la toute première comparaison échoue",
+  "av.log.bm_mismatch": "Non-correspondance text[{ti}] : «{tc}»≠«{pc}» — décalage BC : {pi} − {last} = {bc}, décalage GS : GS[{pi}] = {gs}",
+  "av.log.bm_shift_found": "Décalage +{by} ({from}→{to}) : GS[0], la période du motif",
+  "av.log.lps_compare": "Comparer pattern[{a}]=«{ac}» et pattern[{b}]=«{bc}»",
+  "av.log.lps_fallback": "«{ac}»≠«{bc}» : le préfixe de longueur {a} ne s'allonge pas, on en essaie un plus court — LPS[{lpsIdx}]={lps}",
+  "av.log.rk_char_mismatch": "Non-correspondance text[{ti}] : «{tc}»≠«{pc}» — des chaînes différentes avec le même hachage",
+  "av.log.str_end": "Décalage +{by} : le motif ne tient plus dans le texte — la recherche est terminée",
+  "av.log.str_scan": "Le prétraitement est terminé : on parcourt maintenant le texte",
+  "av.log.lev_read_match": "dp[{i}][{j}] : caractères égaux, lecture de ↖={diag} seulement",
+  "av.log.lev_fill_match": "dp[{i}][{j}] = ↖ = {value} (égal)",
+  "av.log.lev_fill_replace": "dp[{i}][{j}] = 1 + min({up}, {left}, {diag}) = {value} (↖ remplacement)",
+  "av.log.lev_fill_delete": "dp[{i}][{j}] = 1 + min({up}, {left}, {diag}) = {value} (↑ suppression)",
+  "av.log.lev_fill_insert": "dp[{i}][{j}] = 1 + min({up}, {left}, {diag}) = {value} (← insertion)",
+  "av.log.lev_trace_match": "({i},{j}) ↖ garder «{c1}»",
+  "av.log.lev_trace_replace": "({i},{j}) ↖ remplacer «{c1}» par «{c2}»",
+  "av.log.lev_trace_delete": "({i},{j}) ↑ supprimer «{c1}»",
+  "av.log.lev_trace_insert": "({i},{j}) ← insérer «{c2}»",
+  "av.log.lev_edits": "L'une des plus courtes suites de modifications : {edits}",
+  "av.log.lev_no_edits": "Les chaînes sont égales, il n'y a rien à modifier",
+  "av.log.hash_bucket_taken": "Le seau [{index}] n'est pas vide, longueur de sa chaîne : {length}",
+  "av.log.hash_bucket_empty": "Le seau [{index}] est vide",
+  "av.log.hash_probe_taken": "Sondage n° {num} : ({hash} + {k}) mod {size} = {index}, le slot est occupé par «{other}»",
+  "av.log.hash_probe_empty": "Sondage n° {num} : ({hash} + {k}) mod {size} = {index}, le slot est vide",
+  "av.log.key_equal": "«{key}» = «{other}» : les clés sont égales",
+  "av.log.key_differs_last": "«{key}» ≠ «{other}», et la chaîne s'arrête ici",
+  "av.log.key_differs": "«{key}» ≠ «{other}» : passer à la clé suivante de la chaîne",
+  "av.log.hash_append": "Ajouter «{key}» à la fin de la chaîne du seau [{index}], sa longueur est maintenant {length}",
+  "av.log.hash_filled": "Toutes les clés sont dans la table, facteur de charge α = {keys}/{size}",
 
   "ui.log.type.INIT": "INIT",
   "ui.log.type.GOAL": "BUT",
   "ui.log.type.PATH": "CHEMIN",
+  "ui.log.type.COUNT": "COMPTER",
+  "ui.log.type.SUM": "SOMME",
+  "ui.log.type.PLACE": "PLACER",
+  "ui.log.type.WRITE": "ÉCRIRE",
+  "ui.log.type.MERGE": "FUSION",
+  "ui.log.type.BUCKET": "BUCKET",
+  "ui.log.type.COLLECT": "COLLECTE",
+  "ui.log.type.ELIMINATE": "ÉLIMIN",
+  "ui.log.type.NOT_FOUND": "NON TROUVÉ",
+  "ui.log.type.CHECK": "VÉRIF",
+  "ui.log.type.JUMP": "SAUT",
+  "ui.log.type.PROBE": "SONDE",
+  "ui.log.type.EDGE": "ARÊTE",
+  "ui.log.type.BASE": "BASE",
+  "ui.log.type.READ": "LIRE",
+  "ui.log.type.FILL": "REMPLIR",
+  "ui.log.type.RESULT": "RÉSULTAT",
+  "ui.log.type.CALL": "APPEL",
+  "ui.log.type.MEMO": "CACHE",
+  "ui.log.type.RETURN": "RETOUR",
+  "ui.log.type.MATCH": "CORR",
+  "ui.log.type.MISMATCH": "DIFF",
+  "ui.log.type.SHIFT": "DÉCAL",
+  "ui.log.type.LPS": "LPS",
+  "ui.log.type.HASH": "HACH",
+  "ui.log.type.HASH_HIT": "HACH ✓",
+  "ui.log.type.SPURIOUS": "FAUX",
+  "ui.log.type.ROLL": "ROUL",
+  "ui.log.type.BC": "BC",
+  "ui.log.type.GS": "GS",
+  "ui.log.type.COLLISION": "COLLISION",
 
-  "av.legend.a-star_start": "Nœud de départ",
-  "av.legend.a-star_goal": "Nœud but",
-  "av.legend.a-star_open": "Ensemble ouvert",
-  "av.legend.a-star_closed": "Ensemble fermé",
-  "av.legend.a-star_path_node": "Nœud du chemin",
-  "av.legend.a-star_path_edge": "Arête du chemin",
+  "av.legend.reading": "Lecture",
+  "av.legend.writing": "Écriture",
+  "av.legend.merging": "En fusion",
+  "av.legend.rs_collecting": "Collecte",
+  "av.legend.start_node": "Nœud de départ",
+  "av.legend.visit_order": "Ordre de visite",
+  "av.legend.source_node": "Nœud source",
+  "av.legend.finalized": "Finalisé",
+  "av.legend.finalize_order": "Ordre de finalisation",
+  "av.legend.goal_node": "Nœud but",
+  "av.legend.open_set": "Ensemble ouvert",
+  "av.legend.closed_set": "Ensemble fermé",
+  "av.legend.path": "Chemin",
+  "av.legend.pending": "En attente",
+  "av.legend.inserted": "Inséré",
+  "av.legend.dp_duplicate": "Recalculé",
+  "av.legend.probed": "Sondé",
+  "av.merge.left": "copie de la moitié gauche",
+  "av.merge.right": "copie de la moitié droite",
+  "av.input.apply": "Appliquer",
+  "av.input.target": "Cible :",
+  "av.category.sorting": "Tri",
+  "av.category.searching": "Recherche",
+  "av.category.graph": "Graphes",
+  "av.category.tree": "Arbres",
+  "av.category.dp": "Programmation dynamique",
+  "av.category.string": "Chaînes",
+  "av.category.hashing": "Hachage",
+  "av.btn.run.tooltip": "Lancer l'algorithme depuis le début",
+  "av.btn.reset.tooltip": "Recommencer avec de nouvelles données",
 
   "a-star.name": "A*",
-  "a-star.stepLabel": "A* \u2014 Standard",
   "a-star.modes.standard.label": "Standard",
-  "a-star.modes.standard.desc": "A* trouve le chemin de coût minimal d'un nœud de départ à un nœud but en ordonnant la frontière par f(n) = g(n) + h(n) : coût connu depuis le départ plus une estimation heuristique vers le but. Avec une heuristique admissible, A* est optimal et explore généralement moins de nœuds que Dijkstra.",
+  "a-star.modes.standard.desc": "A* trouve le chemin de coût minimal d'un nœud de départ à un nœud but en ordonnant la frontière par f(n) = g(n) + h(n) : coût connu depuis le départ plus une estimation heuristique vers le but. Avec une heuristique cohérente, comme ici, A* est optimal et explore généralement moins de nœuds que Dijkstra.",
 
   "a-star.details.standard.principles": [
     "Initialiser g(départ)=0, g(n)=\u221E sinon ; précalculer h(n) pour chaque nœud",
@@ -1327,11 +1336,11 @@
     { "term": "score f", "definition": "f(n) = g(n) + h(n). Clé de priorité ordonnant l'ensemble ouvert : plus petit f signifie nœud plus prometteur." },
     { "term": "Ensemble ouvert (frontière)", "definition": "File de priorité des nœuds découverts mais non encore explorés. Ordonnée par f." },
     { "term": "Ensemble fermé", "definition": "Nœuds déjà explorés avec un score g finalisé. Avec une heuristique cohérente, aucune réouverture nécessaire." },
-    { "term": "Heuristique admissible", "definition": "h(n) \u2264 coût réel de n au but pour tout n. Garantit que A* trouve un chemin optimal." },
+    { "term": "Heuristique admissible", "definition": "h(n) ≤ coût réel de n au but pour tout n. Garantit un chemin optimal tant que les nœuds fermés peuvent être rouverts." },
     { "term": "Heuristique cohérente (monotone)", "definition": "Pour chaque arête (u,v) : h(u) \u2264 poids(u,v) + h(v). Implique l'admissibilité et permet d'éviter les réouvertures." }
   ],
   "a-star.details.standard.tradeoffs.pros": [
-    "Chemin optimal garanti si l'heuristique est admissible",
+    "Chemin optimal garanti si l'heuristique est cohérente",
     "Explore généralement beaucoup moins de nœuds que Dijkstra pour les requêtes à une cible",
     "Réglable : la qualité de l'heuristique contrôle directement efficacité vs optimalité",
     "Base pour le routage GPS, l'IA de jeux, la robotique, la résolution de puzzles",
@@ -1343,15 +1352,25 @@
     "Une heuristique non admissible casse l'optimalité (peut trouver un chemin suboptimal)",
     "Avec une mauvaise heuristique, les performances retombent au niveau de Dijkstra"
   ],
-  "a-star.details.standard.tradeoffs.whenToUse": "Utilisez A* pour les plus courts chemins source-unique-cible-unique quand une bonne heuristique admissible est disponible. Pour toutes les paires ou sans heuristique, utilisez Dijkstra. Pour les poids négatifs, utilisez Bellman-Ford.",
+  "a-star.details.standard.tradeoffs.whenToUse": "Utilisez A* pour les plus courts chemins source-unique-cible-unique quand une bonne heuristique admissible est disponible. Pour les distances vers tous les nœuds ou sans heuristique, utilisez Dijkstra. Pour les poids négatifs, utilisez Bellman-Ford.",
 
   "a-star.depRules": [
     { "name": "Temps", "role": "O((V + E) log V) \u2014 avec tas min" },
-    { "name": "Espace", "role": "O(V) \u2014 ensemble ouvert + fermé + parents" },
-    { "name": "Optimalité", "role": "Oui \u2014 lorsque l'heuristique h(n) est admissible" },
+    { "name": "Espace", "role": "O(V + E) — ensemble ouvert, qui peut contenir des entrées périmées, + fermé + parents" },
+    { "name": "Optimalité", "role": "Oui — lorsque h(n) est cohérente ; si elle est seulement admissible, il faut rouvrir des nœuds fermés" },
     { "name": "Complétude", "role": "Oui \u2014 dans les graphes finis à poids non négatifs" },
     { "name": "Admissibilité", "role": "Requise \u2014 h(n) ne doit jamais surestimer le coût réel" },
     { "name": "Qualité de l'heuristique", "role": "Meilleure h \u2192 moins d'expansions ; h\u22610 dégénère en Dijkstra" },
     { "name": "Structure de données", "role": "File de priorité avec clé f = g + h" }
-  ]
+  ],
+  "bellman-ford.name": "Bellman-Ford",
+  "kruskal.name": "Kruskal",
+  "prim.name": "Prim",
+  "avl-tree.name": "Arbre AVL",
+  "red-black-tree.name": "Arbre rouge-noir",
+  "trie.name": "Trie",
+  "knapsack.name": "Sac à dos",
+  "lcs.name": "LCS",
+  "lis.name": "LIS",
+  "coin-change.name": "Rendu de monnaie"
 }

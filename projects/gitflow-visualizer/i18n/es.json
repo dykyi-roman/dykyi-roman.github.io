@@ -1,8 +1,34 @@
 {
   "gf.title": "Visualizador GitFlow",
   "article-title": "Visualizador GitFlow",
+  "gfv.rule.via_pr": "mediante Pull Request",
+  "gfv.rule.auto_deploy": "despliegue automático",
+  "gfv.rule.through_main": "integración a través de main",
+  "gfv.rule.only_pr": "solo mediante Pull Request",
+  "gfv.rule.under_day": "vive menos de un día",
+  "gfv.rule.fixes_by_pick": "las correcciones llegan por cherry-pick",
+  "gfv.rule.fix_trunk_first": "corregir primero en el trunk",
+  "gfv.rule.rebase_ff": "rebase y luego fast-forward",
+  "gfv.rule.tag_then_merge": "etiquetar la punta y luego fusionar",
+  "gfv.rule.cut_from_tag": "creada desde la última etiqueta",
+  "gfv.rule.fixes_only": "un release solo acepta correcciones",
+  "gfv.rule.sync_only": "solo para devolver un hotfix o un revert",
+  "gfv.rule.stabilization": "rama para la estabilización",
+  "gfv.rule.merge_after_release": "fusión de vuelta tras el release",
+  "gfv.rule.fixes_through_main": "las correcciones pasan por main",
+  "gfv.rule.development": "nuevas features y desarrollo",
+  "gfv.rule.push_to_fork": "push al fork propio",
+  "gfv.rule.sync_fork": "sincronización del fork",
+  "gfv.rule.contributors": "prohibido para colaboradores",
+  "gfv.rule.ship": "Ship: sin rama y sin PR",
+  "gfv.rule.show": "Show: PR informativo, fusión inmediata",
+  "gfv.rule.ask": "Ask: PR, fusión tras la aprobación",
+  "gfv.rule.stabilized_on_develop": "si se estabilizó en develop",
+  "gfv.rule.pick_backport": "cherry-pick (backport)",
+  "gfv.rule.pick_forward": "cherry-pick (forward port)",
+  "gfv.rule.pick_only": "solo cherry-pick",
+  "gfv.rule.no_merge": "nunca fusionar la rama entera",
 
-  "classic.name": "Classic GitFlow",
   "classic.modes.feature.label": "Feature Flow",
   "classic.modes.feature.desc": "Se crea una rama feature desde develop, el trabajo se realiza de forma aislada y luego se fusiona de vuelta a develop mediante pull request. Las ramas feature nunca tocan main directamente.",
   "classic.modes.release.label": "Release Flow",
@@ -82,7 +108,6 @@
   ],
   "classic.details.hotfix.tradeoffs.whenToUse": "Errores criticos en produccion que no pueden esperar al proximo ciclo de release. Vulnerabilidades de seguridad, corrupcion de datos o caidas del servicio que requieren despliegue inmediato del parche.",
 
-  "github.name": "GitHub Flow",
   "github.modes.feature.label": "Feature + PR",
   "github.modes.feature.desc": "Crear rama desde main, abrir Pull Request, fusionar y desplegar — el ciclo estandar de GitHub Flow",
   "github.modes.deploy.label": "Deploy from Main",
@@ -162,7 +187,6 @@
   ],
   "github.details.hotfix.tradeoffs.whenToUse": "Equipos pequenos, aplicaciones web, productos SaaS y proyectos con despliegue continuo donde main siempre debe estar listo para produccion.",
 
-  "gitlab.name": "GitLab Flow",
   "gitlab.modes.feature.label": "Feature to Main",
   "gitlab.modes.feature.desc": "Se crea una rama feature desde main, se desarrolla, se revisa via merge request y se fusiona de vuelta. La rama feature se elimina tras la fusion.",
   "gitlab.modes.staging.label": "Promote to Staging",
@@ -236,7 +260,6 @@
   ],
   "gitlab.details.production.tradeoffs.whenToUse": "Equipos con multiples entornos de despliegue (staging, QA, production) que necesitan una ruta de promocion clara y auditable con despliegues escalonados.",
 
-  "trunk.name": "Trunk-Based Development",
   "trunk.modes.direct.label": "Direct to Trunk",
   "trunk.modes.direct.desc": "Todos los desarrolladores hacen commit directamente a main. Sin ramas, sin PRs — solo commits frecuentes y pequenos con CI en cada push. Los despliegues se hacen continuamente desde trunk.",
   "trunk.modes.short-lived.label": "Short-lived Branch",
@@ -313,61 +336,60 @@
   ],
   "trunk.details.flags.tradeoffs.whenToUse": "Equipos experimentados con pipelines CI/CD solidos, alta confianza y tests automatizados rapidos. Usado en Google, Facebook y otras organizaciones de ingenieria a gran escala.",
 
-  "oneflow.name": "OneFlow",
-  "oneflow.modes.release.label": "Release via Rebase",
-  "oneflow.modes.release.desc": "Se crea una rama release desde main, se estabiliza con correcciones, luego se hace rebase sobre main y se fusiona con fast-forward para preservar un historial lineal. La rama release se elimina tras el etiquetado.",
-  "oneflow.modes.hotfix.label": "Hotfix Cherry-pick",
-  "oneflow.modes.hotfix.desc": "Un hotfix se hace commit en main y se cherry-pick a la rama release activa. Esto permite backporting selectivo de correcciones criticas sin fusionar cambios no relacionados.",
+  "oneflow.modes.release.label": "Release Branch",
+  "oneflow.modes.release.desc": "Una rama release se crea desde main y se estabiliza mientras main sigue avanzando. La etiqueta se pone en la punta de la rama, luego se fusiona en main y se elimina. Lo publicado queda registrado por la etiqueta, no por una segunda rama permanente.",
+  "oneflow.modes.hotfix.label": "Hotfix from Tag",
+  "oneflow.modes.hotfix.desc": "Una rama hotfix se crea desde la última etiqueta de release, así el trabajo no publicado de main no entra en el parche. La corrección se etiqueta en la rama, se fusiona en main y la rama se elimina.",
   "oneflow.modes.feature.label": "Feature Rebase",
   "oneflow.modes.feature.desc": "Se crea una rama feature desde main, se desarrolla de forma aislada, luego se hace rebase sobre main y se fusiona con fast-forward. Esto mantiene el historial de commits lineal y evita merge commits.",
   "oneflow.details.release.principles": [
-    "Unica rama main — la unica rama de larga duracion",
-    "Sin rama develop — simplicidad sobre ceremonia",
-    "Rebase en lugar de merge commits — mantener historial lineal",
-    "Las ramas release son ramas de estabilizacion de corta duracion",
-    "El historial lineal es el objetivo principal"
+    "Una sola rama main — la única rama permanente",
+    "Sin rama develop — la simplicidad por encima de la ceremonia",
+    "Una rama release parte de un commit de main, y main sigue abierta al trabajo nuevo",
+    "La etiqueta de release se pone en la punta de la rama release, antes de la fusión",
+    "Tras la fusión la rama release se elimina — la etiqueta queda"
   ],
   "oneflow.details.release.concepts": [
-    { "term": "main", "definition": "La unica rama de larga duracion; siempre desplegable" },
-    { "term": "release/*", "definition": "Rama de corta duracion para estabilizacion de release; se hace rebase sobre main antes de la fusion fast-forward" },
-    { "term": "rebase", "definition": "Reproducir commits sobre la punta de otra rama para mantener historial lineal" },
-    { "term": "fast-forward merge", "definition": "Mueve el puntero de la rama hacia adelante sin un merge commit — preserva el historial lineal" }
+    { "term": "main", "definition": "La única rama permanente; aquí llegan las features, los releases y los hotfixes" },
+    { "term": "release/*", "definition": "Rama de corta duración para la estabilización; solo acepta correcciones y se fusiona en main tras la etiqueta" },
+    { "term": "version tag", "definition": "Nombra el commit exacto publicado; entra en el historial de main con la fusión" },
+    { "term": "merge back", "definition": "La fusión posterior a la etiqueta, que lleva a main las correcciones de la estabilización" }
   ],
   "oneflow.details.release.tradeoffs.pros": [
-    "Historial de commits limpio y lineal",
-    "Mas simple que Classic GitFlow — menos ramas de larga duracion",
-    "Menos ramas que gestionar y comprender"
+    "Más simple que Classic GitFlow — una rama permanente en lugar de dos",
+    "El trabajo nuevo en main no bloquea el release ni se cuela en él",
+    "Menos ramas que gestionar y entender"
   ],
   "oneflow.details.release.tradeoffs.cons": [
-    "El rebase requiere disciplina y comprension",
-    "Se necesita force-push tras rebase en ramas compartidas",
-    "Mas dificil para principiantes comparado con flujos basados en merge"
+    "El último release se encuentra por su etiqueta, no en la punta de una rama",
+    "La fusión en main puede traer conflictos",
+    "Confuso para equipos que esperan en main solo código publicado"
   ],
-  "oneflow.details.release.tradeoffs.whenToUse": "Equipos que buscan un historial limpio y lineal con una unica rama desplegable y la disciplina para hacer rebase consistentemente.",
+  "oneflow.details.release.tradeoffs.whenToUse": "Equipos que publican versiones una tras otra y no necesitan una rama develop aparte.",
   "oneflow.details.hotfix.principles": [
-    "Unica rama main — la unica rama de larga duracion",
-    "Los hotfixes se hacen commit en main y se cherry-pick a las ramas release",
-    "Cherry-pick permite backporting selectivo sin fusiones completas",
-    "Las ramas release reciben solo correcciones especificas",
-    "El historial lineal es el objetivo principal"
+    "Una sola rama main — la única rama permanente",
+    "La rama hotfix parte de la última etiqueta de release, no de la punta de main",
+    "El parche es el release más la corrección — nada sin publicar",
+    "La etiqueta del parche se pone en la punta de la rama hotfix, antes de la fusión",
+    "La corrección se fusiona en main, así que el próximo release también la tendrá"
   ],
   "oneflow.details.hotfix.concepts": [
-    { "term": "main", "definition": "La unica rama de larga duracion; todo el trabajo nuevo aterriza aqui primero" },
-    { "term": "cherry-pick", "definition": "Backporting selectivo de commits individuales entre ramas sin fusionar historiales completos" },
-    { "term": "release/*", "definition": "Rama de estabilizacion que recibe hotfixes cherry-picked de main" },
-    { "term": "version tag", "definition": "Etiqueta git que marca un release de parche en la rama release tras un hotfix" }
+    { "term": "main", "definition": "La única rama permanente; puede contener ya trabajo sin publicar" },
+    { "term": "hotfix/*", "definition": "Rama de corta duración creada desde una etiqueta de release para una corrección urgente" },
+    { "term": "release tag", "definition": "El punto de partida del hotfix — exactamente el código que corre en producción" },
+    { "term": "patch tag", "definition": "Marca la punta de la rama hotfix como nueva versión, por ejemplo v1.0.1" }
   ],
   "oneflow.details.hotfix.tradeoffs.pros": [
-    "Los hotfixes aterrizan primero en main — unica fuente de verdad",
-    "Cherry-pick evita incorporar cambios no relacionados al release",
-    "Los releases de parche son directos y aislados"
+    "Un parche puede salir mientras main contiene trabajo sin terminar",
+    "A producción llega solo la corrección",
+    "La corrección vuelve a main con una fusión y no se pierde"
   ],
   "oneflow.details.hotfix.tradeoffs.cons": [
-    "Cherry-pick puede causar conflictos si los commits dependen de otros cambios",
-    "Requiere seguimiento cuidadoso de que correcciones se han backportado",
-    "El proceso manual de cherry-pick no escala bien con muchas ramas release"
+    "La fusión en main puede dar conflicto si el mismo código cambió allí",
+    "Pensado para el último release — mantener varias versiones exige ramas adicionales",
+    "Cada release debe tener su etiqueta, o no habrá desde dónde crear la rama"
   ],
-  "oneflow.details.hotfix.tradeoffs.whenToUse": "Equipos que mantienen una o mas ramas release que necesitan hotfixes especificos sin fusionar todo el desarrollo reciente de main.",
+  "oneflow.details.hotfix.tradeoffs.whenToUse": "Equipos con una sola versión en producción que deben corregirla sin publicar todo lo que ha llegado a main desde entonces.",
   "oneflow.details.feature.principles": [
     "Unica rama main — la unica rama de larga duracion",
     "Sin rama develop — simplicidad sobre ceremonia",
@@ -393,7 +415,6 @@
   ],
   "oneflow.details.feature.tradeoffs.whenToUse": "Equipos pequenos a medianos que valoran un historial de commits lineal y se sienten comodos con flujos de trabajo de rebase interactivo.",
 
-  "environment.name": "Environment Branching",
   "environment.modes.promote.label": "Full Promotion",
   "environment.modes.promote.desc": "El codigo se promueve a traves de ramas de entorno: develop -> qa -> staging -> production. Cada entorno tiene su propia rama de larga duracion. Los despliegues ocurren al fusionar en una rama de entorno.",
   "environment.modes.hotfix.label": "Production Hotfix",
@@ -468,7 +489,7 @@
   "environment.details.rollback.tradeoffs.pros": [
     "Recuperacion rapida sin reescritura de historial",
     "Trazabilidad completa del incidente y rollback",
-    "La rama production permanece lineal y limpia",
+    "El historial de production se conserva: el rollback es un commit nuevo, no una reescritura",
     "Facil re-promover una vez que el problema se corrige"
   ],
   "environment.details.rollback.tradeoffs.cons": [
@@ -479,11 +500,10 @@
   ],
   "environment.details.rollback.tradeoffs.whenToUse": "Despliegues fallidos que causan problemas a los usuarios, regresiones de rendimiento detectadas tras el lanzamiento, o cualquier situacion que requiera rollback inmediato a un estado conocido.",
 
-  "release.name": "Release Branching",
   "release.modes.create.label": "Create Release",
-  "release.modes.create.desc": "Desarrollo en main, cortar release/1.0 para estabilizacion, corregir errores, fusionar de vuelta, etiquetar y limpiar. La rama release aisla la estabilizacion del trabajo de features en curso.",
+  "release.modes.create.desc": "Desarrollo en main, crear release/1.0 para la estabilización, corregir errores, etiquetar el release, fusionar de vuelta y limpiar. La rama release aísla la estabilización del trabajo de features en curso.",
   "release.modes.patch.label": "Patch Release",
-  "release.modes.patch.desc": "Partir de un release etiquetado, crear rama release para una correccion de parche especifica, fusionar de vuelta en main, etiquetar la version de parche y limpiar.",
+  "release.modes.patch.desc": "Partir de un release etiquetado, crear una rama release para una corrección específica, etiquetar la versión de parche, fusionar de vuelta en main y limpiar.",
   "release.modes.parallel.label": "Parallel Releases",
   "release.modes.parallel.desc": "Mantener dos ramas release simultaneamente desde main. Cada release se estabiliza independientemente, se fusiona y etiqueta segun su propio calendario.",
   "release.details.create.principles": [
@@ -495,7 +515,7 @@
   "release.details.create.concepts": [
     { "term": "Release branch", "definition": "Rama creada desde main para estabilizar una version especifica antes del envio. Solo se permiten correcciones de errores y commits de estabilizacion." },
     { "term": "Stabilization", "definition": "El proceso de endurecer un candidato a release mediante correcciones y QA final, sin trabajo de nuevas features." },
-    { "term": "Version tag", "definition": "Etiqueta git (ej. v1.0) aplicada en main tras fusionar la rama release. Marca el commit exacto listo para produccion." },
+    { "term": "Version tag", "definition": "Etiqueta git (ej. v1.0) puesta en la punta de la rama release antes de fusionarla en main. Marca el commit exacto listo para producción." },
     { "term": "Merge back", "definition": "Tras el release, la rama release se fusiona en main para que las correcciones de estabilizacion se incluyan en el desarrollo futuro." }
   ],
   "release.details.create.tradeoffs.pros": [
@@ -513,8 +533,8 @@
   "release.details.patch.principles": [
     "Los parches se aplican a una rama release creada desde la version etiquetada",
     "Solo correcciones de errores especificas van al parche — sin nuevas features",
-    "El parche se fusiona de vuelta en main y se etiqueta con una nueva version de parche (ej. v1.0.1)",
-    "La rama release se elimina tras fusionar y etiquetar el parche"
+    "La etiqueta de la versión de parche (ej. v1.0.1) se pone en la rama release y luego el parche se fusiona en main",
+    "La rama release se elimina tras etiquetar y fusionar el parche"
   ],
   "release.details.patch.concepts": [
     { "term": "Patch", "definition": "Correccion de error aplicada a un release existente despues de enviar la version inicial. Resulta en una nueva etiqueta de version de parche." },
@@ -560,7 +580,6 @@
   ],
   "release.details.parallel.tradeoffs.whenToUse": "Bibliotecas, frameworks y software empresarial que debe mantener multiples versiones mayores simultaneamente — ej. soporte de clientes en v1.x y v2.x en paralelo.",
 
-  "forking.name": "Forking Workflow",
   "forking.modes.contribute.label": "Fork + PR",
   "forking.modes.contribute.desc": "Forkear upstream, sincronizar origin, crear rama feature, hacer commit, abrir PR a upstream, fusionar, sincronizar de vuelta, limpiar.",
   "forking.modes.sync.label": "Sync Fork",
@@ -638,21 +657,20 @@
   ],
   "forking.details.review.tradeoffs.whenToUse": "Todos los proyectos open-source y cualquier equipo donde se requieran puertas de calidad de codigo y aprobacion del maintainer antes de fusionar.",
 
-  "ship-show-ask.name": "Ship / Show / Ask",
-  "ship-show-ask.modes.ship.label": "Ship (Direct Merge)",
-  "ship-show-ask.modes.ship.desc": "Bajo riesgo: rama desde main, commit de correccion, fusion directa (sin PR), despliegue.",
+  "ship-show-ask.modes.ship.label": "Ship (Direct to Main)",
+  "ship-show-ask.modes.ship.desc": "Bajo riesgo: commit directo en main (sin rama ni PR), CI en verde, despliegue.",
   "ship-show-ask.modes.show.label": "Show (PR, No Block)",
   "ship-show-ask.modes.show.desc": "Riesgo medio: rama desde main, trabajar en feature, abrir PR no bloqueante para visibilidad, fusionar, desplegar.",
   "ship-show-ask.modes.ask.label": "Ask (PR + Review)",
   "ship-show-ask.modes.ask.desc": "Alto riesgo: rama desde main, trabajar en feature, abrir PR bloqueante, abordar revision, fusionar, desplegar.",
   "ship-show-ask.details.ship.principles": [
-    "Cambios triviales de bajo riesgo se fusionan directamente a main",
+    "Los cambios triviales de bajo riesgo se confirman directamente en main",
     "No se requiere PR — confiar en el juicio del desarrollador",
     "Camino mas rapido a produccion para cambios seguros"
   ],
   "ship-show-ask.details.ship.concepts": [
-    { "term": "Ship", "definition": "Cambios triviales o de bajo riesgo fusionados directamente a main sin PR" },
-    { "term": "Direct merge", "definition": "Push o fusion a main sin abrir un pull request" },
+    { "term": "Ship", "definition": "Cambios triviales o de bajo riesgo confirmados directamente en main sin PR" },
+    { "term": "Direct commit", "definition": "Commit enviado a main sin rama ni pull request" },
     { "term": "Trust-based workflow", "definition": "Los ingenieros clasifican sus propios cambios; el equipo confia en el juicio individual" }
   ],
   "ship-show-ask.details.ship.tradeoffs.pros": [
@@ -709,7 +727,6 @@
   ],
   "ship-show-ask.details.ask.tradeoffs.whenToUse": "Cambios de alto riesgo como reescrituras de autenticacion, migraciones de base de datos, cambios de contrato de API o cualquier trabajo que pueda impactar significativamente a usuarios o estabilidad del sistema.",
 
-  "scaled.name": "Scaled GitFlow",
   "scaled.modes.team.label": "Team Branch Flow",
   "scaled.modes.team.desc": "Se crea una rama de equipo desde develop para trabajo aislado del equipo. Multiples commits se hacen en la rama de equipo, luego se fusiona de vuelta en develop. Develop finalmente se fusiona en main y se etiqueta para el release.",
   "scaled.modes.program.label": "Program Integration",
@@ -789,7 +806,6 @@
   ],
   "scaled.details.release.tradeoffs.whenToUse": "Grandes empresas adoptando SAFe o frameworks agile escalados, organizaciones con 5+ equipos contribuyendo al mismo producto y sistemas que requieren trenes de release coordinados.",
 
-  "cherrypick.name": "Cherry-pick Flow",
   "cherrypick.modes.backport.label": "Backport Fix",
   "cherrypick.modes.backport.desc": "Una correccion se hace commit en main y se cherry-pick a ramas release mas antiguas. Cada release recibe una etiqueta de parche. Esto mantiene todas las versiones soportadas sincronizadas sin fusionar ramas enteras.",
   "cherrypick.modes.forward.label": "Forward Port",

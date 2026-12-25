@@ -1,6 +1,5 @@
 {
   "pv.title": "Design Pattern Visualizer",
-
   "simple-factory.name": "Simple Factory",
   "simple-factory.modes.transport.label": "Transport",
   "simple-factory.modes.transport.desc": "A TransportFactory creates delivery vehicles based on a type parameter. The client requests a Transport object without knowing whether it gets a Truck, Ship, or Plane. The factory encapsulates all instantiation logic behind a single create() method.",
@@ -8,49 +7,104 @@
     "Encapsulate object creation: the client never uses the new keyword for concrete products",
     "Program to an interface (Transport), not an implementation (Truck, Ship, Plane)",
     "Single Responsibility: factory owns all instantiation logic in one place",
-    "Easy to extend: adding a new transport type only requires modifying the factory class",
+    "Changes stay in one place: a new transport type is a new class plus one line in the factory",
     "Loose coupling: client depends on the abstraction, not on concrete classes"
   ],
   "simple-factory.details.transport.concepts": [
-    { "term": "Simple Factory", "definition": "A class with a single creation method that returns different types of objects based on a parameter. Not a GoF pattern per se, but a widely used idiom that simplifies object creation." },
-    { "term": "Product Interface", "definition": "The common type (Transport) that all concrete products implement. The client codes against this interface, enabling polymorphism." },
-    { "term": "Parameterized Creation", "definition": "The factory method accepts a type string or enum and uses conditional logic (switch/if) to decide which concrete class to instantiate." },
-    { "term": "Concrete Product", "definition": "A specific implementation (Truck, Ship, Plane) of the product interface. The factory is the only place that references these classes directly." }
+    {
+      "term": "Simple Factory",
+      "definition": "A class with a single creation method that returns different types of objects based on a parameter. Not a GoF pattern per se, but a widely used idiom that simplifies object creation."
+    },
+    {
+      "term": "Product Interface",
+      "definition": "The common type (Transport) that all concrete products implement. The client codes against this interface, enabling polymorphism."
+    },
+    {
+      "term": "Parameterized Creation",
+      "definition": "The factory method accepts a type string or enum and uses conditional logic (switch/if) to decide which concrete class to instantiate."
+    },
+    {
+      "term": "Concrete Product",
+      "definition": "A specific implementation (Truck, Ship, Plane) of the product interface. The factory is the only place that references these classes directly."
+    }
   ],
   "simple-factory.details.transport.tradeoffs.pros": [
-    "Centralizes creation logic \u2014 one place to add or change product types",
+    "Centralizes creation logic — one place to add or change product types",
     "Client code stays clean and decoupled from concrete classes",
-    "Easy to understand \u2014 simpler than Factory Method or Abstract Factory",
+    "Easy to understand — simpler than Factory Method or Abstract Factory",
     "Reduces duplication of instantiation code across the codebase"
   ],
   "simple-factory.details.transport.tradeoffs.cons": [
-    "Violates Open/Closed Principle \u2014 adding new types requires modifying the factory method",
+    "Violates Open/Closed Principle — adding new types requires modifying the factory method",
     "Factory can grow into a large switch/if block as product types increase",
-    "Single point of failure \u2014 all creation funnels through one class",
+    "Single point of failure — all creation funnels through one class",
     "Not as flexible as Factory Method pattern for extensibility via inheritance"
   ],
   "simple-factory.details.transport.tradeoffs.whenToUse": "Best when you have a small, stable set of product types, the creation logic is straightforward, and you want to hide instantiation details from the client without the overhead of a full Factory Method or Abstract Factory hierarchy.",
-
+  "simple-factory.depRules": [
+    {
+      "name": "Factory",
+      "role": "Creates objects without exposing creation logic to the client"
+    },
+    {
+      "name": "Product (Interface)",
+      "role": "Common interface for all objects the factory can create"
+    },
+    {
+      "name": "Concrete Products",
+      "role": "Specific implementations returned by the factory"
+    },
+    {
+      "name": "Client",
+      "role": "Uses the factory to get objects, unaware of concrete classes"
+    }
+  ],
+  "simple-factory.tooltip.client": "Asks the factory for a product and uses it only through the Transport interface",
+  "simple-factory.tooltip.obj-truck": "Runtime instance of Truck created by factory",
+  "simple-factory.tooltip.transport": "Common interface for all transport types returned by the factory",
+  "simple-factory.tooltip.truck": "Concrete product: delivers cargo by road",
+  "simple-factory.tooltip.ship": "Concrete product: delivers cargo by sea",
+  "simple-factory.tooltip.plane": "Concrete product: delivers cargo by air",
+  "simple-factory.tooltip.factory": "Factory class that encapsulates object creation logic based on a type parameter",
+  "simple-factory.step.transport.0": "Client asks the factory for a transport of type \"truck\"",
+  "simple-factory.step.transport.1": "The factory chooses the class by the type — this condition lives only here",
+  "simple-factory.step.transport.2": "The factory creates the concrete product",
+  "simple-factory.step.transport.3": "The client receives a Transport and does not know it is a Truck",
+  "simple-factory.step.transport.4": "The client works with the product through the interface",
+  "simple-factory.step.transport.5": "The Truck does the work; for \"ship\" the client code would be the same",
+  "simple-factory.stepLabel.transport": "Create transport via Simple Factory",
   "static-factory.name": "Static Factory",
   "static-factory.modes.number.label": "Number",
-  "static-factory.modes.number.desc": "Number.of(value) inspects the input and returns an Integer, Float, or BigDecimal. Small integers are cached internally, so repeated calls for the same value return the same instance \u2014 a flyweight-like optimization that avoids redundant allocations.",
+  "static-factory.modes.number.desc": "Number.of(value) inspects the input and returns an Integer, Float, or BigDecimal. Small integers are cached internally, so repeated calls for the same value return the same instance — a flyweight-like optimization that avoids redundant allocations.",
   "static-factory.details.number.principles": [
-    "Named constructors: Number.of(value) is more expressive than new Number(value) \u2014 the method name communicates intent",
+    "Named constructors: Number.of(value) is more expressive than new Number(value) — the method name communicates intent",
     "Caching and flyweight: small integers are cached internally, so of(42) called twice returns the same instance",
     "Subtype selection: the factory inspects the input and returns Integer, Float, or BigDecimal without the caller knowing",
     "Encapsulation of creation logic: the decision of which subclass to instantiate is hidden behind the static method",
     "No public constructors: clients cannot bypass the factory, ensuring all instances go through the controlled creation path"
   ],
   "static-factory.details.number.concepts": [
-    { "term": "Static Factory Method", "definition": "A static method on a class that returns an instance of that class (or a subclass). Unlike constructors, static factory methods have names, can return cached instances, and can return subtypes." },
-    { "term": "Flyweight Caching", "definition": "Small integer values are cached in an internal Map. When of(42) is called again, the cached Integer(42) is returned instead of creating a new object \u2014 similar to the Flyweight pattern." },
-    { "term": "Type Inference", "definition": "The factory inspects the runtime value to determine the concrete type: int values become Integer, floating-point become Float, and very large or precise values become BigDecimal." },
-    { "term": "valueOf() Convention", "definition": "A common naming convention (from Java) where valueOf() converts a primitive to its wrapper type. Number.of() delegates to valueOf() for integer inputs." }
+    {
+      "term": "Static Factory Method",
+      "definition": "A static method on a class that returns an instance of that class (or a subclass). Unlike constructors, static factory methods have names, can return cached instances, and can return subtypes."
+    },
+    {
+      "term": "Flyweight Caching",
+      "definition": "Small integer values are cached in an internal Map. When of(42) is called again, the cached Integer(42) is returned instead of creating a new object — similar to the Flyweight pattern."
+    },
+    {
+      "term": "Type Inference",
+      "definition": "The factory inspects the runtime value to determine the concrete type: int values become Integer, floating-point become Float, and very large or precise values become BigDecimal."
+    },
+    {
+      "term": "valueOf() Convention",
+      "definition": "A common naming convention (from Java) where valueOf() converts a primitive to its wrapper type. Number.of() delegates to valueOf() for integer inputs."
+    }
   ],
   "static-factory.details.number.tradeoffs.pros": [
     "Descriptive naming: Number.of(42) and Number.zero() are self-documenting, unlike new Number(42)",
     "Instance caching: frequently used values are shared, reducing memory allocation and GC pressure",
-    "Can return subtypes: of() returns Integer, Float, or BigDecimal \u2014 constructors cannot do this",
+    "Can return subtypes: of() returns Integer, Float, or BigDecimal — constructors cannot do this",
     "Encapsulates creation logic: adding a new numeric type requires no client-side changes"
   ],
   "static-factory.details.number.tradeoffs.cons": [
@@ -60,37 +114,119 @@
     "Harder to identify in documentation: static methods blend in with other utility methods"
   ],
   "static-factory.details.number.tradeoffs.whenToUse": "Ideal for value types where instance caching benefits performance (small integers, enum-like values), when the return type should vary based on input, or when named construction methods improve API readability.",
-
+  "static-factory.depRules": [
+    {
+      "name": "Static Factory",
+      "role": "Provides named static methods to create instances, improving readability over constructors"
+    },
+    {
+      "name": "Product",
+      "role": "Objects created and optionally cached by the static factory methods"
+    },
+    {
+      "name": "Cache",
+      "role": "Internal storage enabling instance reuse for equivalent inputs"
+    }
+  ],
+  "static-factory.tooltip.client": "Gets numbers only from the static methods of Number and never calls a constructor",
+  "static-factory.tooltip.number": "Static factory class with named creation methods — inspects input type and delegates to the appropriate subclass constructor",
+  "static-factory.tooltip.integer": "Concrete product for whole number values — instances may be cached for small values",
+  "static-factory.tooltip.obj-int1": "The only Integer(42): the first call creates it, the second one takes it from the cache",
+  "static-factory.tooltip.float": "Concrete product for floating-point values — never cached, always a new instance",
+  "static-factory.tooltip.obj-float1": "Float instance — created fresh, not cached",
+  "static-factory.tooltip.bigdecimal": "Concrete product for arbitrary-precision decimal values",
+  "static-factory.step.number.0": "Client calls Number.of(42)",
+  "static-factory.step.number.1": "int detected — delegate to valueOf(42)",
+  "static-factory.step.number.2": "Cache miss for key 42",
+  "static-factory.step.number.3": "new Integer(42) — instantiate concrete product",
+  "static-factory.step.number.4": "Cached: 42 -> Integer(42)",
+  "static-factory.step.number.5": "Return Integer(42) as Number to client",
+  "static-factory.step.number.6": "Client calls Number.of(42) again",
+  "static-factory.step.number.7": "Cache HIT for key 42",
+  "static-factory.step.number.8": "Return cached Integer(42) — same instance, no allocation",
+  "static-factory.step.number.9": "Client calls Number.of(3.14)",
+  "static-factory.step.number.10": "float detected — a new Float every time, floats are not cached",
+  "static-factory.step.number.11": "Return Float(3.14) as Number to client",
+  "static-factory.stepLabel.number": "Create numbers via static methods with caching",
   "factory-method.name": "Factory Method",
   "factory-method.modes.logistics.label": "Logistics",
-  "factory-method.modes.logistics.desc": "Logistics app where each transport type has its own creator subclass implementing createTransport(). The parent Logistics class defines planDelivery() which calls the abstract createTransport() \u2014 each subclass decides which Transport to instantiate.",
+  "factory-method.modes.logistics.desc": "Logistics app where each transport type has its own creator subclass implementing createTransport(). The parent Logistics class defines planDelivery() which calls the abstract createTransport() — each subclass decides which Transport to instantiate.",
   "factory-method.details.logistics.principles": [
     "The Creator class declares a factory method that subclasses override to produce different Products",
-    "Client code works with the abstract Creator and Product types \u2014 never depends on concrete classes",
+    "Client code works with the abstract Creator and Product types — never depends on concrete classes",
     "Open/Closed Principle: new transport types are added by creating new creator subclasses without modifying existing code",
     "Single Responsibility: each Concrete Creator is responsible for exactly one product type",
-    "planDelivery() in the Creator relies on the factory method \u2014 the Template Method pattern cooperates with Factory Method"
+    "planDelivery() in the Creator relies on the factory method — the Template Method pattern cooperates with Factory Method"
   ],
   "factory-method.details.logistics.concepts": [
-    { "term": "Factory Method", "definition": "An abstract method declared in the Creator that returns a Product. Each Concrete Creator provides its own implementation." },
-    { "term": "Creator", "definition": "Abstract class containing the factory method and business logic (planDelivery) that depends on the product returned by the factory method." },
-    { "term": "Concrete Creator", "definition": "Subclass of Creator that overrides the factory method to return a specific Concrete Product (e.g., RoadLogistics returns Truck)." },
-    { "term": "Product", "definition": "Interface or abstract class that declares the operations all concrete products must implement (e.g., deliver())." }
+    {
+      "term": "Factory Method",
+      "definition": "An abstract method declared in the Creator that returns a Product. Each Concrete Creator provides its own implementation."
+    },
+    {
+      "term": "Creator",
+      "definition": "Abstract class containing the factory method and business logic (planDelivery) that depends on the product returned by the factory method."
+    },
+    {
+      "term": "Concrete Creator",
+      "definition": "Subclass of Creator that overrides the factory method to return a specific Concrete Product (e.g., RoadLogistics returns Truck)."
+    },
+    {
+      "term": "Product",
+      "definition": "Interface or abstract class that declares the operations all concrete products must implement (e.g., deliver())."
+    }
   ],
   "factory-method.details.logistics.tradeoffs.pros": [
     "Eliminates tight coupling between Creator and Concrete Products",
-    "Open/Closed Principle \u2014 extend without modifying existing code",
-    "Single Responsibility \u2014 each creator handles one product type",
-    "Supports the Dependency Inversion Principle \u2014 high-level code depends on abstractions"
+    "Open/Closed Principle — extend without modifying existing code",
+    "Single Responsibility — each creator handles one product type",
+    "Supports the Dependency Inversion Principle — high-level code depends on abstractions"
   ],
   "factory-method.details.logistics.tradeoffs.cons": [
     "Requires a parallel class hierarchy (creator per product), increasing class count",
-    "More indirection than direct construction \u2014 harder to trace which object is created",
+    "More indirection than direct construction — harder to trace which object is created",
     "Overkill if the product family is small and unlikely to grow",
     "Subclassing solely for object creation can feel heavyweight"
   ],
   "factory-method.details.logistics.tradeoffs.whenToUse": "Use when the exact type of object to create is determined by subclasses, when you want to provide a hook for extensions, or when a class delegates instantiation responsibility to one of several helper subclasses.",
-
+  "factory-method.depRules": [
+    {
+      "name": "Creator (Abstract)",
+      "role": "Declares the factory method returning a Product; may provide default implementation"
+    },
+    {
+      "name": "Concrete Creator",
+      "role": "Overrides factory method to return specific Product type"
+    },
+    {
+      "name": "Product (Interface)",
+      "role": "Common interface for all objects the factory method creates"
+    },
+    {
+      "name": "Concrete Product",
+      "role": "Implements the Product interface"
+    }
+  ],
+  "factory-method.tooltip.client": "Calls planDelivery() and depends only on the abstract Logistics class",
+  "factory-method.tooltip.logistics": "Abstract creator that declares the factory method createTransport() and uses it inside planDelivery()",
+  "factory-method.tooltip.road-logistics": "Concrete creator that overrides createTransport() to return a Truck instance",
+  "factory-method.tooltip.sea-logistics": "Concrete creator that overrides createTransport() to return a Ship instance",
+  "factory-method.tooltip.transport": "Product interface defining the contract all concrete transports must implement",
+  "factory-method.tooltip.truck": "Concrete product implementing Transport — delivers goods by road",
+  "factory-method.tooltip.obj-truck": "Runtime Truck instance created by RoadLogistics",
+  "factory-method.tooltip.ship": "Concrete product implementing Transport — delivers goods by sea",
+  "factory-method.tooltip.obj-ship": "Runtime Ship instance created by SeaLogistics",
+  "factory-method.step.logistics.0": "The client holds a RoadLogistics object but knows it only as Logistics",
+  "factory-method.step.logistics.1": "planDelivery() calls the factory method, and the override in RoadLogistics runs",
+  "factory-method.step.logistics.2": "The subclass, not the base class, decides that the product is a Truck",
+  "factory-method.step.logistics.3": "The Truck comes back to planDelivery() as a Transport",
+  "factory-method.step.logistics.4": "planDelivery() calls deliver() on the returned Transport reference",
+  "factory-method.step.logistics.5": "planDelivery() finishes — goods delivered by Truck",
+  "factory-method.step.logistics.6": "The same call on a SeaLogistics object — planDelivery() itself has not changed",
+  "factory-method.step.logistics.7": "Now the override in SeaLogistics runs",
+  "factory-method.step.logistics.8": "SeaLogistics creates a Ship",
+  "factory-method.step.logistics.9": "Goods delivered by Ship: a new transport needs a new subclass, not a change in Logistics",
+  "factory-method.stepLabel.logistics": "Plan delivery — subclass selects transport",
   "abstract-factory.name": "Abstract Factory",
   "abstract-factory.modes.furniture.label": "Furniture",
   "abstract-factory.modes.furniture.desc": "Furniture store: each style (Modern, Victorian) creates matching Chair, Table, and Sofa.",
@@ -102,72 +238,205 @@
     "Dependency Inversion: high-level client depends on abstractions, not concrete product classes"
   ],
   "abstract-factory.details.furniture.concepts": [
-    { "term": "Product Family", "definition": "A set of related products (Chair + Table + Sofa) designed to work together in a specific style." },
-    { "term": "Abstract Factory", "definition": "Interface declaring creation methods for each product type, ensuring every family produces a full set." },
-    { "term": "Concrete Factory", "definition": "Implements creation methods to produce products of a specific variant (Modern, Victorian)." },
-    { "term": "Variant Consistency", "definition": "Each factory guarantees all produced objects belong to the same family, preventing mismatched combinations." },
-    { "term": "Client Isolation", "definition": "Client receives a factory via constructor/config and never references concrete product classes directly." }
+    {
+      "term": "Product Family",
+      "definition": "A set of related products (Chair + Table + Sofa) designed to work together in a specific style."
+    },
+    {
+      "term": "Abstract Factory",
+      "definition": "Interface declaring creation methods for each product type, ensuring every family produces a full set."
+    },
+    {
+      "term": "Concrete Factory",
+      "definition": "Implements creation methods to produce products of a specific variant (Modern, Victorian)."
+    },
+    {
+      "term": "Variant Consistency",
+      "definition": "Each factory guarantees all produced objects belong to the same family, preventing mismatched combinations."
+    },
+    {
+      "term": "Client Isolation",
+      "definition": "Client receives a factory via constructor/config and never references concrete product classes directly."
+    }
   ],
   "abstract-factory.details.furniture.tradeoffs.pros": [
-    "Guarantees product family consistency \u2014 all objects from one factory match in style",
-    "Isolates client from concrete classes \u2014 easy to swap entire families",
-    "Follows Open/Closed Principle \u2014 adding new families requires no changes to existing code",
-    "Centralizes creation logic \u2014 each factory is a single source of truth for its variant"
+    "Guarantees product family consistency — all objects from one factory match in style",
+    "Isolates client from concrete classes — easy to swap entire families",
+    "Follows Open/Closed Principle — adding new families requires no changes to existing code",
+    "Centralizes creation logic — each factory is a single source of truth for its variant"
   ],
   "abstract-factory.details.furniture.tradeoffs.cons": [
     "Adding a new product type (e.g., Lamp) requires changing all factory interfaces and implementations",
-    "Increases number of classes significantly \u2014 each family multiplies the class count",
+    "Increases number of classes significantly — each family multiplies the class count",
     "Can be over-engineered for simple scenarios with few product types",
-    "Factory interfaces become rigid \u2014 hard to evolve without breaking existing families"
+    "Factory interfaces become rigid — hard to evolve without breaking existing families"
   ],
   "abstract-factory.details.furniture.tradeoffs.whenToUse": "When your system must create families of related objects that must be used together, and you want to enforce consistency across product variants without coupling client code to concrete classes.",
-
+  "abstract-factory.depRules": [
+    {
+      "name": "Abstract Factory",
+      "role": "Declares creation methods for each product in the family"
+    },
+    {
+      "name": "Concrete Factory",
+      "role": "Implements creation methods for a specific product family/variant"
+    },
+    {
+      "name": "Abstract Product",
+      "role": "Interface for a type of product"
+    },
+    {
+      "name": "Concrete Product",
+      "role": "Implements abstract product for a specific variant"
+    },
+    {
+      "name": "Client",
+      "role": "Uses factories and products through abstract interfaces only"
+    }
+  ],
+  "abstract-factory.tooltip.modern-factory": "Concrete Factory: creates modern-style furniture",
+  "abstract-factory.tooltip.client": "Works with FurnitureFactory and the product interfaces, never with a concrete style",
+  "abstract-factory.tooltip.factory": "Abstract Factory: declares creation methods for each product in the family",
+  "abstract-factory.tooltip.victorian-factory": "Concrete Factory: creates Victorian-style furniture",
+  "abstract-factory.tooltip.chair": "Abstract Product: interface for chair objects",
+  "abstract-factory.tooltip.modern-chair": "Concrete Product: modern-style chair",
+  "abstract-factory.tooltip.obj-mchair": "Instance of ModernChair",
+  "abstract-factory.tooltip.victorian-chair": "Concrete Product: Victorian-style chair",
+  "abstract-factory.tooltip.obj-vchair": "Instance of VictorianChair",
+  "abstract-factory.tooltip.table": "Abstract Product: interface for table objects",
+  "abstract-factory.tooltip.modern-table": "Concrete Product: modern-style table",
+  "abstract-factory.tooltip.obj-mtable": "Instance of ModernTable",
+  "abstract-factory.tooltip.victorian-table": "Concrete Product: Victorian-style table",
+  "abstract-factory.tooltip.obj-vtable": "Instance of VictorianTable",
+  "abstract-factory.tooltip.sofa": "Abstract Product: interface for sofa objects",
+  "abstract-factory.tooltip.modern-sofa": "Concrete Product: modern-style sofa",
+  "abstract-factory.tooltip.obj-msofa": "Instance of ModernSofa",
+  "abstract-factory.tooltip.victorian-sofa": "Concrete Product: Victorian-style sofa",
+  "abstract-factory.tooltip.obj-vsofa": "Instance of VictorianSofa",
+  "abstract-factory.step.furniture.0": "The client was given ModernFurnitureFactory but knows it only as FurnitureFactory",
+  "abstract-factory.step.furniture.1": "ModernChair instance created",
+  "abstract-factory.step.furniture.2": "createTable() on the same factory gives a table of the same style",
+  "abstract-factory.step.furniture.3": "createSofa() completes the family",
+  "abstract-factory.step.furniture.4": "The client gets a matching set: one concrete factory cannot mix styles",
+  "abstract-factory.step.furniture.5": "Now the client is given VictorianFurnitureFactory — its own code stays the same",
+  "abstract-factory.step.furniture.6": "VictorianChair instance created",
+  "abstract-factory.step.furniture.7": "VictorianTable instance created",
+  "abstract-factory.step.furniture.8": "VictorianSofa instance created",
+  "abstract-factory.step.furniture.9": "The whole family changed together, by swapping one object",
+  "abstract-factory.stepLabel.furniture": "Client furnishes a room with two factories",
   "builder.name": "Builder",
   "builder.modes.house.label": "House",
-  "builder.modes.house.desc": "Step-by-step house construction: foundation, walls, roof, interior \u2014 Director orchestrates the sequence.",
+  "builder.modes.house.desc": "Step-by-step house construction: foundation, walls, roof, interior — Director orchestrates the sequence.",
   "builder.details.house.principles": [
     "Separate the construction algorithm (Director) from the object representation (Builder)",
     "The Director defines the order of construction steps; the Builder knows how to perform each step",
     "Different builders produce different representations using the same construction process",
-    "The Product is assembled incrementally \u2014 each step adds one component",
+    "The Product is assembled incrementally — each step adds one component",
     "The client retrieves the finished product from the builder, not from the director"
   ],
   "builder.details.house.concepts": [
-    { "term": "Director", "definition": "Orchestrates the construction sequence. Calls builder methods in a fixed order but is decoupled from concrete product details." },
-    { "term": "HouseBuilder", "definition": "Interface declaring construction steps: buildFoundation(), buildWalls(), buildRoof(), buildInterior(). Each concrete builder implements these." },
-    { "term": "WoodenHouseBuilder", "definition": "Concrete builder that constructs a wooden house with log foundation, timber walls, shingle roof, and rustic interior." },
-    { "term": "StoneHouseBuilder", "definition": "Concrete builder that constructs a stone house with concrete foundation, stone walls, tile roof, and modern interior." },
-    { "term": "House", "definition": "Product object whose properties are set one by one during construction. Retrieved via getResult() after all steps complete." }
+    {
+      "term": "Director",
+      "definition": "Orchestrates the construction sequence. Calls builder methods in a fixed order but is decoupled from concrete product details."
+    },
+    {
+      "term": "HouseBuilder",
+      "definition": "Interface declaring construction steps: buildFoundation(), buildWalls(), buildRoof(), buildInterior(). Each concrete builder implements these."
+    },
+    {
+      "term": "WoodenHouseBuilder",
+      "definition": "Concrete builder that constructs a wooden house with log foundation, timber walls, shingle roof, and rustic interior."
+    },
+    {
+      "term": "StoneHouseBuilder",
+      "definition": "Concrete builder that constructs a stone house with concrete foundation, stone walls, tile roof, and modern interior."
+    },
+    {
+      "term": "House",
+      "definition": "Product object whose properties are set one by one during construction. Retrieved via getResult() after all steps complete."
+    }
   ],
   "builder.details.house.tradeoffs.pros": [
     "Same construction process creates different representations (wooden vs. stone house)",
-    "Construction code is isolated from representation \u2014 easy to add new builder types",
+    "Construction code is isolated from representation — easy to add new builder types",
     "Fine-grained control over the construction process step by step",
     "Product is always in a valid state once construction completes"
   ],
   "builder.details.house.tradeoffs.cons": [
-    "Overall complexity increases \u2014 requires Director, Builder interface, concrete builders, and Product",
+    "Overall complexity increases — requires Director, Builder interface, concrete builders, and Product",
     "Overkill for simple objects that can be constructed in a single step",
     "The number of classes grows with each new product variant",
     "Director adds unnecessary abstraction when the construction sequence is trivial or never varies"
   ],
   "builder.details.house.tradeoffs.whenToUse": "Use when construction involves multiple steps that must follow a specific order, when the same process should create different representations, or when you want to avoid a constructor with many parameters.",
-
+  "builder.depRules": [
+    {
+      "name": "Director",
+      "role": "Constructs an object using the Builder interface in a specific order"
+    },
+    {
+      "name": "Builder (Interface)",
+      "role": "Declares step-by-step construction methods"
+    },
+    {
+      "name": "Concrete Builder",
+      "role": "Implements construction steps and tracks the product being built"
+    },
+    {
+      "name": "Product",
+      "role": "The complex object being constructed step by step"
+    }
+  ],
+  "builder.tooltip.client": "Creates a builder, hands it to the Director and takes the result from the builder",
+  "builder.tooltip.director": "Orchestrates the construction sequence by calling builder methods in order",
+  "builder.tooltip.house-builder": "Abstract builder interface declaring all construction steps",
+  "builder.tooltip.house": "Product assembled step by step — each property is set during construction",
+  "builder.tooltip.obj-house": "The House under construction, kept inside the builder",
+  "builder.tooltip.wooden-builder": "Builds a wooden house with log foundation, timber walls, shingle roof",
+  "builder.tooltip.obj-builder": "Instance of WoodenHouseBuilder created by the client",
+  "builder.tooltip.stone-builder": "Builds a stone house with concrete foundation, stone walls, tile roof",
+  "builder.step.house.0": "The client creates a builder; the builder starts with an empty House inside",
+  "builder.step.house.1": "The client hands the builder to the Director, which knows the order of the steps",
+  "builder.step.house.2": "Builder lays the foundation — log pilings for wooden house",
+  "builder.step.house.3": "Product property \"foundation\" is now initialized",
+  "builder.step.house.4": "Builder erects walls — timber frame with insulation",
+  "builder.step.house.5": "Product property \"walls\" is now initialized",
+  "builder.step.house.6": "Builder installs roof — wooden shingles",
+  "builder.step.house.7": "Product property \"roof\" is now initialized",
+  "builder.step.house.8": "Builder finishes interior — rustic wood paneling",
+  "builder.step.house.9": "Product property \"interior\" is now initialized",
+  "builder.step.house.10": "The client asks its builder for the result — the Director never touches the product",
+  "builder.step.house.11": "The finished House goes to the client; StoneHouseBuilder would give another house by the same steps",
+  "builder.stepLabel.house": "Build a wooden house step by step",
   "prototype.name": "Prototype",
   "prototype.modes.shapes.label": "Shapes",
-  "prototype.modes.shapes.desc": "Clone geometric shapes (Circle, Rectangle, Triangle) without depending on their concrete classes. The client calls clone() on an existing shape object, and a deep copy spawns alongside the original \u2014 fully independent and ready to mutate.",
+  "prototype.modes.shapes.desc": "Clone geometric shapes (Circle, Rectangle, Triangle) without depending on their concrete classes. The client calls clone() on an existing shape object, and a deep copy spawns alongside the original — fully independent and ready to mutate.",
+  "prototype.modes.registry.label": "Registry",
+  "prototype.modes.registry.desc": "Prototype Registry stores pre-configured shape prototypes. The client requests a shape by key, the registry returns a clone — no direct class references needed.",
   "prototype.details.shapes.principles": [
-    "Clone objects without coupling to their concrete classes \u2014 the client only knows the Prototype interface",
+    "Clone objects without coupling to their concrete classes — the client only knows the Prototype interface",
     "Avoid costly initialization: cloning bypasses complex constructor logic and expensive resource setup",
     "Program to an interface (Shape.clone()), not an implementation (new Circle(...))",
     "Each prototype is self-contained: it knows how to copy itself, preserving encapsulation",
     "Open/Closed Principle: add new shape types without modifying client cloning code"
   ],
   "prototype.details.shapes.concepts": [
-    { "term": "Prototype Interface", "definition": "Declares clone() method that all concrete prototypes must implement. The client calls clone() without knowing the concrete type." },
-    { "term": "Deep Copy", "definition": "clone() produces a fully independent object \u2014 changing the clone does not affect the original, and vice versa." },
-    { "term": "Concrete Prototype", "definition": "A class (Circle, Rectangle, Triangle) that implements clone() by copying all its internal state into a new instance." },
-    { "term": "Prototype Registry", "definition": "An optional catalog of pre-built prototypes that clients can look up by key and clone on demand, avoiding direct class references." }
+    {
+      "term": "Prototype Interface",
+      "definition": "Declares clone() method that all concrete prototypes must implement. The client calls clone() without knowing the concrete type."
+    },
+    {
+      "term": "Deep Copy",
+      "definition": "clone() produces a fully independent object — changing the clone does not affect the original, and vice versa."
+    },
+    {
+      "term": "Concrete Prototype",
+      "definition": "A class (Circle, Rectangle, Triangle) that implements clone() by copying all its internal state into a new instance."
+    },
+    {
+      "term": "Prototype Registry",
+      "definition": "An optional catalog of pre-built prototypes that clients can look up by key and clone on demand, avoiding direct class references."
+    }
   ],
   "prototype.details.shapes.tradeoffs.pros": [
     "Eliminates the need for complex class hierarchies of factories",
@@ -178,277 +447,218 @@
   "prototype.details.shapes.tradeoffs.cons": [
     "Deep copying complex objects with circular references can be tricky",
     "Each concrete prototype must implement its own clone() correctly",
-    "Cloned objects share no identity \u2014 may need careful tracking",
+    "Cloned objects share no identity — may need careful tracking",
     "Some languages make deep copy harder than others (e.g., shallow copy pitfalls)"
   ],
   "prototype.details.shapes.tradeoffs.whenToUse": "Best when creating objects is expensive (complex initialization, database reads, network calls) and you have a set of pre-configured objects that can serve as templates for new instances.",
-
+  "prototype.details.registry.principles": [
+    "The registry acts as a catalog: clients refer to prototypes by key, not by class",
+    "Each get() call returns a fresh clone, never the stored original",
+    "A new prototype only has to be registered; the client code does not change",
+    "Registry and Prototype together decouple object creation from the class hierarchy and from construction details"
+  ],
+  "prototype.details.registry.concepts": [
+    {
+      "term": "ShapeRegistry",
+      "definition": "Stores ready Shape prototypes by name. get(key) clones the stored prototype and returns the copy."
+    },
+    {
+      "term": "Registration",
+      "definition": "Prototypes are registered once at startup. The registry holds the master copies, which never leave the catalog."
+    },
+    {
+      "term": "Keyed Access",
+      "definition": "The client asks for \"circle\" or \"rectangle\" and does not import the Circle or Rectangle classes."
+    }
+  ],
+  "prototype.details.registry.tradeoffs.pros": [
+    "Client is fully decoupled from concrete prototype classes",
+    "Prototypes are easy to add, remove or replace at runtime",
+    "All available prototypes are configured in one place"
+  ],
+  "prototype.details.registry.tradeoffs.cons": [
+    "The registry is one more component to maintain",
+    "Prototypes must be registered before they are used",
+    "A lookup by key loses compile-time type safety"
+  ],
+  "prototype.details.registry.tradeoffs.whenToUse": "Use when you have many pre-configured prototypes and clients should not know or depend on concrete classes — common in plugin systems, game engines, and document editors.",
+  "prototype.depRules": [
+    {
+      "name": "Prototype (Interface)",
+      "role": "Declares the clone() method"
+    },
+    {
+      "name": "Concrete Prototype",
+      "role": "Implements clone() creating a copy of itself"
+    },
+    {
+      "name": "Client",
+      "role": "Creates new objects by asking prototypes to clone themselves"
+    }
+  ],
+  "prototype.tooltip.client": "Clones shapes through the Shape interface without knowing their classes",
+  "prototype.tooltip.shape": "Prototype interface declaring clone() — all concrete shapes implement this to produce copies of themselves",
+  "prototype.tooltip.circle": "Concrete prototype that can clone itself, producing a deep copy with the same radius and color",
+  "prototype.tooltip.obj-circle-orig": "Original Circle prototype instance — the source for cloning",
+  "prototype.tooltip.obj-circle-clone": "Deep copy of Circle — independent from the original",
+  "prototype.tooltip.rectangle": "Concrete prototype that clones itself with all dimension and color data",
+  "prototype.tooltip.obj-rect-orig": "Original Rectangle prototype instance",
+  "prototype.tooltip.obj-rect-clone": "Deep copy of Rectangle — independent from the original",
+  "prototype.tooltip.registry-client": "Asks the registry for shapes by key — no references to concrete classes",
+  "prototype.tooltip.registry": "Keeps ready prototypes by name; get() returns a clone, never the original",
+  "prototype.step.shapes.0": "Client calls clone() through the Prototype interface",
+  "prototype.step.shapes.1": "Circle implements clone() — copies radius and color into new instance",
+  "prototype.step.shapes.2": "The client gets a copy as a Shape and never names the class Circle",
+  "prototype.step.shapes.3": "The clone turns blue, the original stays red: the two objects are independent",
+  "prototype.step.shapes.4": "The same call on another shape — the client code does not change",
+  "prototype.step.shapes.5": "Rectangle copies width, height, and color into new instance",
+  "prototype.step.shapes.6": "Each shape copied itself; the client depended only on clone()",
+  "prototype.step.registry.0": "The client asks for a shape by key, without importing the class Circle",
+  "prototype.step.registry.1": "The registry finds the stored prototype and calls clone() on it",
+  "prototype.step.registry.2": "The prototype copies itself; the original stays in the registry",
+  "prototype.step.registry.3": "The client receives a fresh copy, never the stored prototype",
+  "prototype.step.registry.4": "Another key, the same code in the client",
+  "prototype.step.registry.5": "The registry calls clone() without knowing it is a Rectangle",
+  "prototype.step.registry.6": "Rectangle copies width, height and color into a new object",
+  "prototype.step.registry.7": "Two independent copies; a new shape would only need register()",
+  "prototype.stepLabel.shapes": "Clone shapes via Prototype interface",
+  "prototype.stepLabel.registry": "Get shapes by key from a prototype registry",
   "singleton.name": "Singleton",
   "singleton.modes.database.label": "Database",
-  "singleton.modes.database.desc": "A DatabaseConnection singleton ensures only one connection instance exists. Multiple clients call getInstance() \u2014 the first call creates the connection, subsequent calls return the same instance. All clients share a single connection object.",
+  "singleton.modes.database.desc": "A DatabaseConnection singleton ensures only one connection instance exists. Multiple clients call getInstance() — the first call creates the connection, subsequent calls return the same instance. All clients share a single connection object.",
   "singleton.details.database.principles": [
-    "Ensure a class has only one instance \u2014 the constructor is private, getInstance() is the sole entry point",
+    "Ensure a class has only one instance — the constructor is private, getInstance() is the sole entry point",
     "Lazy initialization: the instance is created only when first requested, not at application startup",
     "Thread safety: in concurrent environments, getInstance() must handle race conditions (double-checked locking, volatile, enum, or synchronized block)",
     "Global state risk: while Singleton provides controlled access, the shared mutable state can lead to unexpected side effects across the system",
     "Single Responsibility tension: the class manages both its business logic (query, connect) and its own lifecycle (instance creation and storage)"
   ],
   "singleton.details.database.concepts": [
-    { "term": "Lazy Initialization", "definition": "The instance is not created until the first call to getInstance(), saving resources if the singleton is never used during the application lifecycle." },
-    { "term": "Double-Checked Locking", "definition": "A thread-safety optimization: check if instance is null without synchronization first, then synchronize only for the creation block \u2014 avoids lock overhead on every call." },
-    { "term": "Registry of Singletons", "definition": "A pattern where multiple singleton classes register themselves in a central registry, allowing lookup by name or type \u2014 useful when multiple controlled-instance classes coexist." },
-    { "term": "Private Constructor", "definition": "The constructor is made private to prevent external instantiation. Only the static getInstance() method can create the object, enforcing the single-instance guarantee." }
+    {
+      "term": "Lazy Initialization",
+      "definition": "The instance is not created until the first call to getInstance(), saving resources if the singleton is never used during the application lifecycle."
+    },
+    {
+      "term": "Double-Checked Locking",
+      "definition": "A thread-safety optimization: check if instance is null without synchronization first, then synchronize only for the creation block — avoids lock overhead on every call."
+    },
+    {
+      "term": "Registry of Singletons",
+      "definition": "A pattern where multiple singleton classes register themselves in a central registry, allowing lookup by name or type — useful when multiple controlled-instance classes coexist."
+    },
+    {
+      "term": "Private Constructor",
+      "definition": "The constructor is made private to prevent external instantiation. Only the static getInstance() method can create the object, enforcing the single-instance guarantee."
+    }
   ],
   "singleton.details.database.tradeoffs.pros": [
-    "Guarantees exactly one instance \u2014 prevents resource conflicts (e.g., multiple DB connections competing for the same port)",
-    "Global access without global variables \u2014 cleaner than static fields scattered across code",
+    "Guarantees exactly one instance — prevents resource conflicts (e.g., multiple DB connections competing for the same port)",
+    "Global access without global variables — cleaner than static fields scattered across code",
     "Lazy initialization saves resources when the instance is not always needed",
     "Easy to implement in most languages with minimal boilerplate"
   ],
   "singleton.details.database.tradeoffs.cons": [
-    "Violates Single Responsibility Principle \u2014 the class manages its own lifecycle and business logic",
-    "Makes unit testing harder \u2014 difficult to mock or replace the singleton in test environments",
-    "Introduces hidden dependencies \u2014 any class can call getInstance() without declaring the dependency in its constructor or interface",
+    "Violates Single Responsibility Principle — the class manages its own lifecycle and business logic",
+    "Makes unit testing harder — difficult to mock or replace the singleton in test environments",
+    "Introduces hidden dependencies — any class can call getInstance() without declaring the dependency in its constructor or interface",
     "Thread safety adds complexity and potential performance overhead in concurrent environments"
   ],
   "singleton.details.database.tradeoffs.whenToUse": "Use when exactly one instance of a class is needed system-wide (e.g., configuration manager, logging service, hardware driver interface), and you want controlled, lazy access to that instance.",
-
+  "singleton.depRules": [
+    {
+      "name": "Singleton",
+      "role": "Stores its own unique instance; provides global access via static getInstance()"
+    },
+    {
+      "name": "Client",
+      "role": "Accesses the singleton exclusively through getInstance(), never via constructor"
+    }
+  ],
+  "singleton.tooltip.client1": "First client — calls getInstance() which triggers instance creation",
+  "singleton.tooltip.client2": "Second client — calls getInstance() and receives the same instance",
+  "singleton.tooltip.client3": "Third client — calls getInstance() and receives the same instance again",
+  "singleton.tooltip.singleton": "Singleton class — stores its own unique instance in a static field and provides global access via getInstance()",
+  "singleton.tooltip.obj-instance": "The single shared instance — created on first call to getInstance()",
+  "singleton.step.database.0": "Client 1 needs a database connection — calls DatabaseConnection.getInstance()",
+  "singleton.step.database.1": "instance == null? Yes — first call, must create new instance",
+  "singleton.step.database.2": "new DatabaseConnection() — private constructor called, singleton instance stored in static field",
+  "singleton.step.database.3": "Client 1 receives the singleton DatabaseConnection instance",
+  "singleton.step.database.4": "Client 2 needs a database connection — calls DatabaseConnection.getInstance()",
+  "singleton.step.database.5": "instance == null? No — instance already exists, reuse it",
+  "singleton.step.database.6": "Client 2 receives the exact same DatabaseConnection object — no new instance created",
+  "singleton.step.database.7": "Client 3 needs a database connection — calls DatabaseConnection.getInstance()",
+  "singleton.step.database.8": "Client 3 receives the same DatabaseConnection — all three clients share one instance",
+  "singleton.stepLabel.database": "Three clients share one DB connection",
   "pool.name": "Object Pool",
   "pool.modes.connections.label": "Database",
   "pool.modes.connections.desc": "A ConnectionPool manages a fixed set of reusable database connections. Clients call acquire() to get a connection and release() to return it. Connections move between \"Available\" and \"In Use\" pools without being created or destroyed each time.",
   "pool.details.connections.principles": [
     "Reuse over recreation: acquiring a connection from the pool is orders of magnitude cheaper than opening a new TCP/database handshake",
     "Bounded resources: maxSize caps the number of concurrent connections, preventing resource exhaustion on the database server",
-    "Lifecycle management: the pool handles connection creation, validation (isValid), and teardown \u2014 clients just acquire and release",
+    "Lifecycle management: the pool handles connection creation, validation (isValid), and teardown — clients just acquire and release",
     "Fairness: when all connections are in use, new acquire() calls block or fail fast, preventing unbounded wait times",
     "Transparency: clients use a Connection object the same way whether it was freshly created or recycled from the pool"
   ],
   "pool.details.connections.concepts": [
-    { "term": "Resource Pool", "definition": "A container that holds pre-created objects (connections) and lends them out on demand. Avoids the cost of creating and destroying objects for each use." },
-    { "term": "Lazy vs Eager Init", "definition": "Eager: all connections created at startup. Lazy: connections created on first acquire() up to maxSize. Trade-off between startup time and first-request latency." },
-    { "term": "Max Pool Size", "definition": "Upper bound on the number of objects in the pool. Prevents resource exhaustion and ensures the system operates within capacity." },
-    { "term": "Health Check", "definition": "Before returning a connection from the pool, isValid() verifies it is still alive. Stale connections are discarded and replaced." }
+    {
+      "term": "Resource Pool",
+      "definition": "A container that holds pre-created objects (connections) and lends them out on demand. Avoids the cost of creating and destroying objects for each use."
+    },
+    {
+      "term": "Lazy vs Eager Init",
+      "definition": "Eager: all connections created at startup. Lazy: connections created on first acquire() up to maxSize. Trade-off between startup time and first-request latency."
+    },
+    {
+      "term": "Max Pool Size",
+      "definition": "Upper bound on the number of objects in the pool. Prevents resource exhaustion and ensures the system operates within capacity."
+    },
+    {
+      "term": "Health Check",
+      "definition": "Before returning a connection from the pool, isValid() verifies it is still alive. Stale connections are discarded and replaced."
+    }
   ],
   "pool.details.connections.tradeoffs.pros": [
-    "Drastically reduces connection creation overhead \u2014 reuse amortizes the cost",
+    "Drastically reduces connection creation overhead — reuse amortizes the cost",
     "Bounded resource usage prevents database server overload",
     "Centralized lifecycle management simplifies error handling and cleanup",
     "Clients are decoupled from connection creation logic"
   ],
   "pool.details.connections.tradeoffs.cons": [
-    "Pool size tuning requires load testing \u2014 too small causes contention, too large wastes resources",
+    "Pool size tuning requires load testing — too small causes contention, too large wastes resources",
     "Leaked connections (not released) can exhaust the pool silently",
     "Added complexity: timeout handling, eviction policies, health checks",
     "Stale or broken connections must be detected and replaced"
   ],
   "pool.details.connections.tradeoffs.whenToUse": "Use when creating objects is expensive (database connections, network sockets, heavyweight resources) and the same objects can be safely reused across multiple clients.",
-
-  "simple-factory.tooltip.factory": "Factory class that encapsulates object creation logic based on a type parameter",
-  "simple-factory.tooltip.transport": "Common interface for all transport types returned by the factory",
-  "simple-factory.tooltip.truck": "Concrete product: delivers cargo by road",
-  "simple-factory.tooltip.ship": "Concrete product: delivers cargo by sea",
-  "simple-factory.tooltip.plane": "Concrete product: delivers cargo by air",
-  "simple-factory.tooltip.obj-truck": "Runtime instance of Truck created by factory",
-  "simple-factory.tooltip.obj-ship": "Runtime instance of Ship created by factory",
-  "simple-factory.tooltip.obj-plane": "Runtime instance of Plane created by factory",
-  "simple-factory.step.transport.0": "Client calls factory.create(\"truck\")",
-  "simple-factory.step.transport.1": "Factory receives type=\"truck\"",
-  "simple-factory.step.transport.2": "Factory selects Truck class based on type",
-  "simple-factory.step.transport.3": "new Truck() created",
-  "simple-factory.step.transport.4": "Truck returned as Transport interface",
-  "simple-factory.step.transport.5": "Factory returns Transport to client",
-  "simple-factory.step.transport.6": "Client calls deliver() on returned object",
-  "simple-factory.step.transport.7": "Delivery completed successfully",
-  "simple-factory.stepLabel.transport": "Create transport via Simple Factory",
-  "simple-factory.depRules": [
-    { "name": "Factory", "role": "Creates objects without exposing creation logic to the client" },
-    { "name": "Product (Interface)", "role": "Common interface for all objects the factory can create" },
-    { "name": "Concrete Products", "role": "Specific implementations returned by the factory" },
-    { "name": "Client", "role": "Uses the factory to get objects, unaware of concrete classes" }
-  ],
-
-  "static-factory.tooltip.number": "Static factory class with named creation methods \u2014 inspects input type and delegates to the appropriate subclass constructor",
-  "static-factory.tooltip.cache": "Internal cache storing previously created Integer instances keyed by their int value",
-  "static-factory.tooltip.integer": "Concrete product for whole number values \u2014 instances may be cached for small values",
-  "static-factory.tooltip.float": "Concrete product for floating-point values \u2014 never cached, always a new instance",
-  "static-factory.tooltip.bigdecimal": "Concrete product for arbitrary-precision decimal values",
-  "static-factory.tooltip.obj-int1": "First Integer(42) instance \u2014 created and cached",
-  "static-factory.tooltip.obj-int2": "Second request for 42 \u2014 same cached instance returned",
-  "static-factory.tooltip.obj-float1": "Float instance \u2014 created fresh, not cached",
-  "static-factory.step.number.0": "Client calls Number.of(42)",
-  "static-factory.step.number.1": "int detected \u2014 delegate to valueOf(42)",
-  "static-factory.step.number.2": "Cache miss for key 42",
-  "static-factory.step.number.3": "new Integer(42) \u2014 instantiate concrete product",
-  "static-factory.step.number.4": "Cached: 42 -> Integer(42)",
-  "static-factory.step.number.5": "Return Integer(42) as Number to client",
-  "static-factory.step.number.6": "Client calls Number.of(42) again",
-  "static-factory.step.number.7": "Cache HIT for key 42",
-  "static-factory.step.number.8": "Return cached Integer(42) \u2014 same instance, no allocation",
-  "static-factory.step.number.9": "Client calls Number.of(3.14)",
-  "static-factory.step.number.10": "float detected \u2014 no caching for floats",
-  "static-factory.step.number.11": "new Float(3.14) \u2014 instantiate concrete product",
-  "static-factory.step.number.12": "Return Float(3.14) as Number to client",
-  "static-factory.stepLabel.number": "Create numbers via static methods with caching",
-  "static-factory.depRules": [
-    { "name": "Static Factory", "role": "Provides named static methods to create instances, improving readability over constructors" },
-    { "name": "Product", "role": "Objects created and optionally cached by the static factory methods" },
-    { "name": "Cache", "role": "Internal storage enabling instance reuse for equivalent inputs" }
-  ],
-
-  "factory-method.tooltip.logistics": "Abstract creator that declares the factory method createTransport() and uses it inside planDelivery()",
-  "factory-method.tooltip.transport": "Product interface defining the contract all concrete transports must implement",
-  "factory-method.tooltip.sea-logistics": "Concrete creator that overrides createTransport() to return a Ship instance",
-  "factory-method.tooltip.road-logistics": "Concrete creator that overrides createTransport() to return a Truck instance",
-  "factory-method.tooltip.obj-ship": "Runtime Ship instance created by SeaLogistics",
-  "factory-method.tooltip.obj-truck": "Runtime Truck instance created by RoadLogistics",
-  "factory-method.tooltip.truck": "Concrete product implementing Transport \u2014 delivers goods by road",
-  "factory-method.tooltip.ship": "Concrete product implementing Transport \u2014 delivers goods by sea",
-  "factory-method.step.logistics.0": "Client invokes planDelivery() on the abstract Logistics reference",
-  "factory-method.step.logistics.1": "planDelivery() internally calls the abstract createTransport() factory method",
-  "factory-method.step.logistics.2": "Concrete creator overrides createTransport() to instantiate a Truck",
-  "factory-method.step.logistics.3": "Truck constructor is invoked by RoadLogistics",
-  "factory-method.step.logistics.4": "Truck instance is returned to planDelivery()",
-  "factory-method.step.logistics.5": "planDelivery() calls deliver() on the returned Transport reference",
-  "factory-method.step.logistics.6": "Concrete Truck executes delivery by road",
-  "factory-method.step.logistics.7": "planDelivery() finishes \u2014 goods delivered by Truck",
-  "factory-method.stepLabel.logistics": "Plan delivery \u2014 subclass selects transport",
-  "factory-method.depRules": [
-    { "name": "Creator (Abstract)", "role": "Declares the factory method returning a Product; may provide default implementation" },
-    { "name": "Concrete Creator", "role": "Overrides factory method to return specific Product type" },
-    { "name": "Product (Interface)", "role": "Common interface for all objects the factory method creates" },
-    { "name": "Concrete Product", "role": "Implements the Product interface" }
-  ],
-
-  "abstract-factory.tooltip.modern-factory": "Concrete Factory: creates modern-style furniture",
-  "abstract-factory.tooltip.factory": "Abstract Factory: declares creation methods for each product in the family",
-  "abstract-factory.tooltip.victorian-factory": "Concrete Factory: creates Victorian-style furniture",
-  "abstract-factory.tooltip.chair": "Abstract Product: interface for chair objects",
-  "abstract-factory.tooltip.table": "Abstract Product: interface for table objects",
-  "abstract-factory.tooltip.sofa": "Abstract Product: interface for sofa objects",
-  "abstract-factory.tooltip.modern-chair": "Concrete Product: modern-style chair",
-  "abstract-factory.tooltip.modern-table": "Concrete Product: modern-style table",
-  "abstract-factory.tooltip.modern-sofa": "Concrete Product: modern-style sofa",
-  "abstract-factory.tooltip.victorian-chair": "Concrete Product: Victorian-style chair",
-  "abstract-factory.tooltip.victorian-table": "Concrete Product: Victorian-style table",
-  "abstract-factory.tooltip.victorian-sofa": "Concrete Product: Victorian-style sofa",
-  "abstract-factory.tooltip.obj-mchair": "Instance of ModernChair",
-  "abstract-factory.tooltip.obj-mtable": "Instance of ModernTable",
-  "abstract-factory.tooltip.obj-msofa": "Instance of ModernSofa",
-  "abstract-factory.tooltip.obj-vchair": "Instance of VictorianChair",
-  "abstract-factory.tooltip.obj-vtable": "Instance of VictorianTable",
-  "abstract-factory.tooltip.obj-vsofa": "Instance of VictorianSofa",
-  "abstract-factory.step.furniture.0": "Client requests a furniture set",
-  "abstract-factory.step.furniture.1": "Modern factory selected for this order",
-  "abstract-factory.step.furniture.2": "Factory calls createChair()",
-  "abstract-factory.step.furniture.3": "ModernChair instance created",
-  "abstract-factory.step.furniture.4": "Factory calls createTable()",
-  "abstract-factory.step.furniture.5": "ModernTable instance created",
-  "abstract-factory.step.furniture.6": "Factory calls createSofa()",
-  "abstract-factory.step.furniture.7": "ModernSofa instance created",
-  "abstract-factory.step.furniture.8": "All modern products delivered to client",
-  "abstract-factory.stepLabel.furniture": "Client requests Modern furniture set",
-  "abstract-factory.depRules": [
-    { "name": "Abstract Factory", "role": "Declares creation methods for each product in the family" },
-    { "name": "Concrete Factory", "role": "Implements creation methods for a specific product family/variant" },
-    { "name": "Abstract Product", "role": "Interface for a type of product" },
-    { "name": "Concrete Product", "role": "Implements abstract product for a specific variant" },
-    { "name": "Client", "role": "Uses factories and products through abstract interfaces only" }
-  ],
-
-  "builder.tooltip.director": "Orchestrates the construction sequence by calling builder methods in order",
-  "builder.tooltip.house-builder": "Abstract builder interface declaring all construction steps",
-  "builder.tooltip.house": "Product assembled step by step \u2014 each property is set during construction",
-  "builder.tooltip.wooden-builder": "Builds a wooden house with log foundation, timber walls, shingle roof",
-  "builder.tooltip.stone-builder": "Builds a stone house with concrete foundation, stone walls, tile roof",
-  "builder.step.house.0": "Director begins construction by calling builder methods in order",
-  "builder.step.house.1": "Builder lays the foundation \u2014 log pilings for wooden house",
-  "builder.step.house.2": "Product property \"foundation\" is now initialized",
-  "builder.step.house.3": "Builder erects walls \u2014 timber frame with insulation",
-  "builder.step.house.4": "Product property \"walls\" is now initialized",
-  "builder.step.house.5": "Builder installs roof \u2014 wooden shingles",
-  "builder.step.house.6": "Product property \"roof\" is now initialized",
-  "builder.step.house.7": "Builder finishes interior \u2014 rustic wood paneling",
-  "builder.step.house.8": "Product property \"interior\" is now initialized",
-  "builder.step.house.9": "Builder returns the fully constructed House to Director",
-  "builder.step.house.10": "Fully assembled House returned to the client",
-  "builder.stepLabel.house": "Build a wooden house step by step",
-  "builder.depRules": [
-    { "name": "Director", "role": "Constructs an object using the Builder interface in a specific order" },
-    { "name": "Builder (Interface)", "role": "Declares step-by-step construction methods" },
-    { "name": "Concrete Builder", "role": "Implements construction steps and tracks the product being built" },
-    { "name": "Product", "role": "The complex object being constructed step by step" }
-  ],
-
-  "prototype.tooltip.shape": "Prototype interface declaring clone() \u2014 all concrete shapes implement this to produce copies of themselves",
-  "prototype.tooltip.circle": "Concrete prototype that can clone itself, producing a deep copy with the same radius and color",
-  "prototype.tooltip.rectangle": "Concrete prototype that clones itself with all dimension and color data",
-  "prototype.tooltip.triangle": "Concrete prototype that produces an independent copy via clone()",
-  "prototype.tooltip.obj-circle-orig": "Original Circle prototype instance \u2014 the source for cloning",
-  "prototype.tooltip.obj-rect-orig": "Original Rectangle prototype instance",
-  "prototype.tooltip.obj-circle-clone": "Deep copy of Circle \u2014 independent from the original",
-  "prototype.tooltip.obj-rect-clone": "Deep copy of Rectangle \u2014 independent from the original",
-  "prototype.step.shapes.0": "Client has a reference to the original Circle object",
-  "prototype.step.shapes.1": "Client calls clone() through the Prototype interface",
-  "prototype.step.shapes.2": "Circle implements clone() \u2014 copies radius and color into new instance",
-  "prototype.step.shapes.3": "Deep copy of Circle created \u2014 independent from original",
-  "prototype.step.shapes.4": "Modifying clone.color does not affect original",
-  "prototype.step.shapes.5": "Client now needs a copy of Rectangle",
-  "prototype.step.shapes.6": "Client calls clone() on Rectangle through Prototype interface",
-  "prototype.step.shapes.7": "Rectangle copies width, height, and color into new instance",
-  "prototype.step.shapes.8": "Deep copy of Rectangle created \u2014 fully independent",
-  "prototype.step.shapes.9": "Both clones exist independently \u2014 pattern complete",
-  "prototype.stepLabel.shapes": "Clone shapes via Prototype interface",
-  "prototype.depRules": [
-    { "name": "Prototype (Interface)", "role": "Declares the clone() method" },
-    { "name": "Concrete Prototype", "role": "Implements clone() creating a copy of itself" },
-    { "name": "Client", "role": "Creates new objects by asking prototypes to clone themselves" }
-  ],
-
-  "singleton.tooltip.client1": "First client \u2014 calls getInstance() which triggers instance creation",
-  "singleton.tooltip.client2": "Second client \u2014 calls getInstance() and receives the same instance",
-  "singleton.tooltip.client3": "Third client \u2014 calls getInstance() and receives the same instance again",
-  "singleton.tooltip.singleton": "Singleton class \u2014 stores its own unique instance in a static field and provides global access via getInstance()",
-  "singleton.tooltip.obj-instance": "The single shared instance \u2014 created on first call to getInstance()",
-  "singleton.step.database.0": "Client 1 needs a database connection \u2014 calls DatabaseConnection.getInstance()",
-  "singleton.step.database.1": "Singleton checks static instance field",
-  "singleton.step.database.2": "instance == null? Yes \u2014 first call, must create new instance",
-  "singleton.step.database.3": "new DatabaseConnection() \u2014 private constructor called, singleton instance stored in static field",
-  "singleton.step.database.4": "Client 1 receives the singleton DatabaseConnection instance",
-  "singleton.step.database.5": "Client 2 needs a database connection \u2014 calls DatabaseConnection.getInstance()",
-  "singleton.step.database.6": "Singleton checks static instance field again",
-  "singleton.step.database.7": "instance == null? No \u2014 instance already exists, reuse it",
-  "singleton.step.database.8": "Client 2 receives the exact same DatabaseConnection object \u2014 no new instance created",
-  "singleton.step.database.9": "Client 3 needs a database connection \u2014 calls DatabaseConnection.getInstance()",
-  "singleton.step.database.10": "Singleton checks static instance field once more",
-  "singleton.step.database.11": "instance == null? No \u2014 still the same instance",
-  "singleton.step.database.12": "Client 3 receives the same DatabaseConnection \u2014 all three clients share one instance",
-  "singleton.stepLabel.database": "Three clients share one DB connection",
-  "singleton.depRules": [
-    { "name": "Singleton", "role": "Stores its own unique instance; provides global access via static getInstance()" },
-    { "name": "Client", "role": "Accesses the singleton exclusively through getInstance(), never via constructor" }
-  ],
-
-  "pool.tooltip.pool": "Manages a fixed-size pool of reusable Connection objects \u2014 acquire() lends one out, release() takes it back",
-  "pool.tooltip.idle-conn": "Idle connection ready to be acquired by a client",
-  "pool.tooltip.active-conn": "Connection currently executing a query for a client",
-  "pool.tooltip.connection": "A reusable database connection object \u2014 created once, recycled many times through the pool",
-  "pool.step.connections.0": "Client calls acquire() on the ConnectionPool",
-  "pool.step.connections.1": "Available: 4, checking for idle connection...",
-  "pool.step.connections.2": "Conn #1 moves from Available to In Use",
-  "pool.step.connections.3": "Connection #1 now active in the In Use pool",
-  "pool.step.connections.4": "Client executes SQL query through Conn #1",
-  "pool.step.connections.5": "Client calls release() for Conn #1",
-  "pool.step.connections.6": "Conn #1 returned to Available pool \u2014 ready for reuse",
-  "pool.step.connections.7": "Another client calls acquire()",
-  "pool.step.connections.8": "Conn #2 moves from Available to In Use",
-  "pool.step.connections.9": "Connection #2 now active in the In Use pool",
-  "pool.stepLabel.connections": "Acquire and release pooled connections",
   "pool.depRules": [
-    { "name": "Object Pool", "role": "Manages a collection of reusable objects, handling acquire and release operations" },
-    { "name": "Reusable Object", "role": "Expensive-to-create object that is pooled and recycled instead of destroyed" },
-    { "name": "Client", "role": "Acquires objects from the pool, uses them, and releases them back when done" }
+    {
+      "name": "Object Pool",
+      "role": "Manages a collection of reusable objects, handling acquire and release operations"
+    },
+    {
+      "name": "Reusable Object",
+      "role": "Expensive-to-create object that is pooled and recycled instead of destroyed"
+    },
+    {
+      "name": "Client",
+      "role": "Acquires objects from the pool, uses them, and releases them back when done"
+    }
   ],
-
+  "pool.tooltip.client": "Borrows a connection from the pool and has to return it after use",
+  "pool.tooltip.pool": "Manages a fixed-size pool of reusable Connection objects — acquire() lends one out, release() takes it back",
+  "pool.tooltip.connection": "A reusable database connection object — created once, recycled many times through the pool",
+  "pool.tooltip.active-conn": "Connection currently executing a query for a client",
+  "pool.tooltip.idle-conn": "Idle connection ready to be acquired by a client",
+  "pool.step.connections.0": "Client calls acquire() on the ConnectionPool",
+  "pool.step.connections.1": "Four idle connections are waiting: the pool takes the last one",
+  "pool.step.connections.2": "Conn #4 moves from Available to In Use",
+  "pool.step.connections.3": "The client borrows a ready connection — nothing had to be opened",
+  "pool.step.connections.4": "The client runs its SQL query through Conn #4",
+  "pool.step.connections.5": "The client must give the connection back, or the pool will run dry",
+  "pool.step.connections.6": "Conn #4 returns to Available: it is reset, not destroyed",
+  "pool.step.connections.7": "Another client calls acquire()",
+  "pool.step.connections.8": "The same Conn #4 goes to work again — no new object was created",
+  "pool.stepLabel.connections": "Acquire and release pooled connections",
   "adapter.name": "Adapter",
   "adapter.modes.payment.label": "Payment Gateway",
   "adapter.modes.payment.desc": "StripeAdapter adapts the StripeAPI to the PaymentProcessor interface. The client calls pay(amount) on the processor without knowing the underlying payment service. The adapter translates the call into the Stripe-specific createCharge() method.",
@@ -460,15 +670,27 @@
     "Composition over inheritance: the object adapter wraps the adaptee rather than extending it"
   ],
   "adapter.details.payment.concepts": [
-    { "term": "Target Interface", "definition": "The interface the client expects (PaymentProcessor). All interactions go through this abstraction, keeping the client decoupled from concrete services." },
-    { "term": "Adapter", "definition": "A class (StripeAdapter) that implements the Target interface and translates calls to the Adaptee. It bridges the gap between incompatible interfaces." },
-    { "term": "Adaptee", "definition": "The existing class (StripeAPI) with an incompatible interface. It has the functionality the client needs but cannot be used directly." },
-    { "term": "Object Adapter vs Class Adapter", "definition": "Object adapter uses composition (wraps the adaptee); class adapter uses multiple inheritance. Object adapter is more flexible and preferred in most languages." }
+    {
+      "term": "Target Interface",
+      "definition": "The interface the client expects (PaymentProcessor). All interactions go through this abstraction, keeping the client decoupled from concrete services."
+    },
+    {
+      "term": "Adapter",
+      "definition": "A class (StripeAdapter) that implements the Target interface and translates calls to the Adaptee. It bridges the gap between incompatible interfaces."
+    },
+    {
+      "term": "Adaptee",
+      "definition": "The existing class (StripeAPI) with an incompatible interface. It has the functionality the client needs but cannot be used directly."
+    },
+    {
+      "term": "Object Adapter vs Class Adapter",
+      "definition": "Object adapter uses composition (wraps the adaptee); class adapter uses multiple inheritance. Object adapter is more flexible and preferred in most languages."
+    }
   ],
   "adapter.details.payment.tradeoffs.pros": [
     "Enables integration of incompatible interfaces without modifying existing code",
-    "Single Responsibility \u2014 interface conversion is isolated in the adapter class",
-    "Open/Closed Principle \u2014 new adapters added without changing client or adaptee",
+    "Single Responsibility — interface conversion is isolated in the adapter class",
+    "Open/Closed Principle — new adapters added without changing client or adaptee",
     "Promotes reuse of existing functionality through wrapping"
   ],
   "adapter.details.payment.tradeoffs.cons": [
@@ -478,43 +700,64 @@
     "Performance overhead from delegation through the adapter layer"
   ],
   "adapter.details.payment.tradeoffs.whenToUse": "Use when you need to integrate a class with an incompatible interface into your system, wrap legacy or third-party code behind a stable interface, or provide a unified API over multiple services with different interfaces.",
+  "adapter.depRules": [
+    {
+      "name": "Target (PaymentProcessor)",
+      "role": "Defines the interface the client expects"
+    },
+    {
+      "name": "Adapter (StripeAdapter)",
+      "role": "Converts the Target interface to the Adaptee interface"
+    },
+    {
+      "name": "Adaptee (StripeAPI)",
+      "role": "Existing class with an incompatible interface"
+    },
+    {
+      "name": "Client",
+      "role": "Uses the Target interface to interact with the Adaptee through the Adapter"
+    }
+  ],
   "adapter.tooltip.client": "Client that uses PaymentProcessor interface to process payments",
   "adapter.tooltip.target": "Target interface defining the pay(amount) contract the client expects",
   "adapter.tooltip.adapter": "Adapter converting PaymentProcessor calls to StripeAPI calls",
-  "adapter.tooltip.adaptee": "Existing Stripe API with incompatible createCharge() interface",
   "adapter.tooltip.obj-adapter": "Runtime instance of StripeAdapter",
+  "adapter.tooltip.adaptee": "Existing Stripe API with incompatible createCharge() interface",
   "adapter.tooltip.obj-adaptee": "Runtime instance of StripeAPI used by the adapter",
-  "adapter.step.payment.0": "Client calls processor.pay(100)",
-  "adapter.step.payment.1": "Polymorphic call: PaymentProcessor resolves to StripeAdapter",
-  "adapter.step.payment.2": "StripeAdapter.pay(100) received",
-  "adapter.step.payment.3": "Translate: cents = amount * 100",
-  "adapter.step.payment.4": "Call stripeApi.createCharge(10000, \"usd\")",
-  "adapter.step.payment.5": "StripeAPI processes charge",
-  "adapter.step.payment.6": "StripeAPI returns charge ID \"ch_1234\"",
-  "adapter.step.payment.7": "StripeAdapter returns true to Client",
+  "adapter.step.payment.0": "The adapter wraps a StripeAPI object; from here on the client sees only a PaymentProcessor",
+  "adapter.step.payment.1": "The client calls the interface it knows",
+  "adapter.step.payment.2": "Stripe counts in cents, so the adapter converts the amount",
+  "adapter.step.payment.3": "One call is translated into another: different name, different arguments",
+  "adapter.step.payment.4": "StripeAPI answers in its own format — with a charge ID",
+  "adapter.step.payment.5": "The adapter turns the ID into the bool that PaymentProcessor promises",
   "adapter.stepLabel.payment": "Adapt payment via Adapter pattern",
-  "adapter.depRules": [
-    { "name": "Target (PaymentProcessor)", "role": "Defines the interface the client expects" },
-    { "name": "Adapter (StripeAdapter)", "role": "Converts the Target interface to the Adaptee interface" },
-    { "name": "Adaptee (StripeAPI)", "role": "Existing class with an incompatible interface" },
-    { "name": "Client", "role": "Uses the Target interface to interact with the Adaptee through the Adapter" }
-  ],
-
   "facade.name": "Facade",
   "facade.modes.theater.label": "Home Theater",
   "facade.modes.theater.desc": "HomeTheaterFacade simplifies managing a complex home theater system. Instead of calling methods on DVDPlayer, Amplifier, Projector, and Lights individually, the client calls watchMovie() on the facade, which orchestrates all subsystems in the correct order.",
   "facade.details.theater.principles": [
     "Provide a unified, simplified interface to a set of interfaces in a subsystem",
     "Minimize communication and dependencies between subsystems and clients",
-    "The facade delegates work to subsystem objects \u2014 it does not replace them",
+    "The facade delegates work to subsystem objects — it does not replace them",
     "Clients can still access subsystem classes directly if they need fine-grained control",
     "Principle of Least Knowledge (Law of Demeter): the client only talks to the facade"
   ],
   "facade.details.theater.concepts": [
-    { "term": "Facade", "definition": "A class (HomeTheaterFacade) providing a simple interface to a complex subsystem. It knows which subsystem classes to delegate to." },
-    { "term": "Subsystem Classes", "definition": "Complex classes (DVDPlayer, Amplifier, Projector, Lights) that do the actual work. They are unaware of the facade." },
-    { "term": "Simplified Interface", "definition": "The facade exposes high-level operations (watchMovie, endMovie) that orchestrate multiple subsystem calls in the correct order." },
-    { "term": "Decoupling", "definition": "The client depends only on the facade, not on subsystem internals. Subsystem changes are absorbed by the facade." }
+    {
+      "term": "Facade",
+      "definition": "A class (HomeTheaterFacade) providing a simple interface to a complex subsystem. It knows which subsystem classes to delegate to."
+    },
+    {
+      "term": "Subsystem Classes",
+      "definition": "Complex classes (DVDPlayer, Amplifier, Projector, Lights) that do the actual work. They are unaware of the facade."
+    },
+    {
+      "term": "Simplified Interface",
+      "definition": "The facade exposes high-level operations (watchMovie, endMovie) that orchestrate multiple subsystem calls in the correct order."
+    },
+    {
+      "term": "Decoupling",
+      "definition": "The client depends only on the facade, not on subsystem internals. Subsystem changes are absorbed by the facade."
+    }
   ],
   "facade.details.theater.tradeoffs.pros": [
     "Simplifies complex subsystem usage with a clean, high-level API",
@@ -529,160 +772,221 @@
     "Changes in subsystem interfaces still require facade updates"
   ],
   "facade.details.theater.tradeoffs.whenToUse": "Use when you want to provide a simple interface to a complex subsystem, when there are many dependencies between clients and the implementation classes, or when you want to layer your subsystems.",
+  "facade.depRules": [
+    {
+      "name": "Facade (HomeTheaterFacade)",
+      "role": "Provides a simplified interface to the subsystem"
+    },
+    {
+      "name": "Subsystem (DVDPlayer, Amplifier, Projector, Lights)",
+      "role": "Complex subsystem classes that do the actual work"
+    },
+    {
+      "name": "Client",
+      "role": "Uses the Facade instead of calling subsystem classes directly"
+    }
+  ],
   "facade.tooltip.client": "Client that uses the facade to control the home theater",
   "facade.tooltip.facade": "Facade providing watchMovie() and endMovie() high-level operations",
-  "facade.tooltip.dvd": "DVDPlayer subsystem \u2014 handles disc playback",
-  "facade.tooltip.amp": "Amplifier subsystem \u2014 manages audio volume and power",
-  "facade.tooltip.proj": "Projector subsystem \u2014 handles video display",
-  "facade.tooltip.lights": "Lights subsystem \u2014 controls room lighting",
-  "facade.step.theater.0": "Client calls facade.watchMovie(\"Inception\")",
-  "facade.step.theater.1": "Facade begins orchestration",
-  "facade.step.theater.2": "lights.dim(30)",
-  "facade.step.theater.3": "projector.on()",
-  "facade.step.theater.4": "projector.setInput(\"DVD\")",
-  "facade.step.theater.5": "amplifier.on()",
-  "facade.step.theater.6": "amplifier.setVolume(8)",
-  "facade.step.theater.7": "dvdPlayer.on()",
-  "facade.step.theater.8": "dvdPlayer.play(\"Inception\")",
-  "facade.step.theater.9": "Movie \"Inception\" is now playing",
+  "facade.tooltip.lights": "Lights subsystem — controls room lighting",
+  "facade.tooltip.proj": "Projector subsystem — handles video display",
+  "facade.tooltip.amp": "Amplifier subsystem — manages audio volume and power",
+  "facade.tooltip.dvd": "DVDPlayer subsystem — handles disc playback",
+  "facade.step.theater.0": "One call from the client",
+  "facade.step.theater.1": "The facade starts with the lights: 30%",
+  "facade.step.theater.2": "It turns the projector on",
+  "facade.step.theater.3": "It switches the projector to the DVD input",
+  "facade.step.theater.4": "It turns the amplifier on",
+  "facade.step.theater.5": "The volume is set only after the amplifier is on",
+  "facade.step.theater.6": "It turns the DVD player on",
+  "facade.step.theater.7": "And starts the film",
+  "facade.step.theater.8": "Seven calls in the right order, and the client knows none of these classes",
   "facade.stepLabel.theater": "Watch movie via Home Theater Facade",
-  "facade.depRules": [
-    { "name": "Facade (HomeTheaterFacade)", "role": "Provides a simplified interface to the subsystem" },
-    { "name": "Subsystem (DVDPlayer, Amplifier, Projector, Lights)", "role": "Complex subsystem classes that do the actual work" },
-    { "name": "Client", "role": "Uses the Facade instead of calling subsystem classes directly" }
-  ],
-
   "proxy.name": "Proxy",
   "proxy.modes.caching.label": "Database Caching",
-  "proxy.modes.caching.desc": "CachingProxy intercepts SQL queries and caches results. On cache miss, it delegates to RealDatabase and stores the result. On cache hit, it returns the cached result without touching the database \u2014 improving performance for repeated queries.",
+  "proxy.modes.caching.desc": "CachingProxy intercepts SQL queries and caches results. On cache miss, it delegates to RealDatabase and stores the result. On cache hit, it returns the cached result without touching the database — improving performance for repeated queries.",
   "proxy.details.caching.principles": [
     "Provide a surrogate or placeholder for another object to control access to it",
-    "The proxy and real subject implement the same interface \u2014 they are interchangeable",
+    "The proxy and real subject implement the same interface — they are interchangeable",
     "The proxy can add behavior (caching, access control, logging) without modifying the real subject",
     "Lazy initialization: defer creation of expensive objects until they are actually needed",
-    "Transparent to the client \u2014 the client does not know whether it talks to a proxy or the real object"
+    "Transparent to the client — the client does not know whether it talks to a proxy or the real object"
   ],
   "proxy.details.caching.concepts": [
-    { "term": "Virtual Proxy", "definition": "Delays creation of expensive objects until needed. Creates the real object on first access and caches it for subsequent use." },
-    { "term": "Protection Proxy", "definition": "Controls access to the real object based on permissions. Checks credentials before delegating the request." },
-    { "term": "Caching Proxy", "definition": "Stores results of expensive operations and returns cached data for identical requests, avoiding repeated computation or network calls." },
-    { "term": "Smart Reference", "definition": "Performs additional actions when the real object is accessed, such as reference counting, logging, or thread locking." }
+    {
+      "term": "Virtual Proxy",
+      "definition": "Delays creation of expensive objects until needed. Creates the real object on first access and caches it for subsequent use."
+    },
+    {
+      "term": "Protection Proxy",
+      "definition": "Controls access to the real object based on permissions. Checks credentials before delegating the request."
+    },
+    {
+      "term": "Caching Proxy",
+      "definition": "Stores results of expensive operations and returns cached data for identical requests, avoiding repeated computation or network calls."
+    },
+    {
+      "term": "Smart Reference",
+      "definition": "Performs additional actions when the real object is accessed, such as reference counting, logging, or thread locking."
+    }
   ],
   "proxy.details.caching.tradeoffs.pros": [
     "Controls access without clients knowing about it",
     "Caching proxy dramatically improves performance for repeated operations",
-    "Follows Open/Closed Principle \u2014 add behavior without modifying the real object",
+    "Follows Open/Closed Principle — add behavior without modifying the real object",
     "Can manage the lifecycle of the real service object"
   ],
   "proxy.details.caching.tradeoffs.cons": [
     "Adds an extra layer of indirection, increasing complexity",
     "Response time may increase due to proxy processing overhead",
-    "Cache invalidation is hard \u2014 stale data can cause subtle bugs",
+    "Cache invalidation is hard — stale data can cause subtle bugs",
     "Proxy must be kept in sync with the real subject's interface"
   ],
   "proxy.details.caching.tradeoffs.whenToUse": "Use when you need lazy initialization (virtual proxy), access control (protection proxy), caching of expensive operations, logging, or when the real object is remote and you want a local representative.",
+  "proxy.depRules": [
+    {
+      "name": "Subject (DatabaseQuery)",
+      "role": "Interface for both the real service and the proxy"
+    },
+    {
+      "name": "RealSubject (RealDatabase)",
+      "role": "The actual service that performs expensive operations"
+    },
+    {
+      "name": "Proxy (CachingProxy)",
+      "role": "Controls access to the RealSubject and adds caching behavior"
+    },
+    {
+      "name": "Client",
+      "role": "Works with the Subject interface, unaware of the proxy"
+    }
+  ],
   "proxy.tooltip.client": "Client that sends SQL queries through the proxy",
   "proxy.tooltip.subject": "Subject interface declaring the query() contract",
   "proxy.tooltip.proxy": "CachingProxy that intercepts queries and caches results",
   "proxy.tooltip.real": "RealDatabase that executes actual SQL queries",
-  "proxy.tooltip.obj-cache": "In-memory cache storing query results",
   "proxy.tooltip.obj-result": "ResultSet returned from database query",
-  "proxy.step.caching.0": "Client calls proxy.query(\"SELECT * FROM users\")",
-  "proxy.step.caching.1": "CachingProxy receives query",
-  "proxy.step.caching.2": "Check cache \u2014 MISS",
-  "proxy.step.caching.3": "Delegate to realDb.query()",
-  "proxy.step.caching.4": "RealDatabase executes SQL query",
-  "proxy.step.caching.5": "ResultSet created with query results",
-  "proxy.step.caching.6": "Store result in cache",
-  "proxy.step.caching.7": "Return ResultSet to client",
-  "proxy.step.caching.8": "Client sends same query again",
-  "proxy.step.caching.9": "CachingProxy receives query",
-  "proxy.step.caching.10": "Check cache \u2014 HIT",
-  "proxy.step.caching.11": "Cached ResultSet returned (no DB call)",
+  "proxy.step.caching.0": "The client holds a DatabaseQuery and does not know it is a proxy",
+  "proxy.step.caching.1": "The proxy looks in its cache first: a miss",
+  "proxy.step.caching.2": "Only now is the real database asked",
+  "proxy.step.caching.3": "RealDatabase runs the expensive query and builds the result",
+  "proxy.step.caching.4": "The proxy keeps the result under the text of the query",
+  "proxy.step.caching.5": "The client gets what it asked for",
+  "proxy.step.caching.6": "The same query again",
+  "proxy.step.caching.7": "A hit: RealDatabase is not called at all",
+  "proxy.step.caching.8": "The same result, without a trip to the database",
   "proxy.stepLabel.caching": "Database query with Caching Proxy",
-  "proxy.depRules": [
-    { "name": "Subject (DatabaseQuery)", "role": "Interface for both the real service and the proxy" },
-    { "name": "RealSubject (RealDatabase)", "role": "The actual service that performs expensive operations" },
-    { "name": "Proxy (CachingProxy)", "role": "Controls access to the RealSubject and adds caching behavior" },
-    { "name": "Client", "role": "Works with the Subject interface, unaware of the proxy" }
-  ],
-
   "decorator.name": "Decorator",
   "decorator.modes.coffee.label": "Coffee Shop",
   "decorator.modes.coffee.desc": "MilkDecorator and SugarDecorator wrap a SimpleCoffee to add behavior dynamically. Each decorator implements the Beverage interface and delegates to the wrapped object, adding its own cost and description. Decorators can be stacked in any order.",
   "decorator.details.coffee.principles": [
-    "Attach additional responsibilities to an object dynamically \u2014 a flexible alternative to subclassing",
+    "Attach additional responsibilities to an object dynamically — a flexible alternative to subclassing",
     "Decorators implement the same interface as the component they wrap",
     "Each decorator adds one responsibility and delegates the rest to the wrapped object",
     "Open/Closed Principle: new behaviors added by creating new decorators, not modifying existing classes",
     "Composition over inheritance: behavior is composed at runtime by stacking decorators"
   ],
   "decorator.details.coffee.concepts": [
-    { "term": "Component", "definition": "Interface (Beverage) defining operations that can be dynamically extended. Both concrete components and decorators implement this." },
-    { "term": "Decorator", "definition": "Abstract class wrapping a Component reference. Forwards requests to the wrapped object and may add behavior before or after." },
-    { "term": "Wrapping", "definition": "Each decorator holds a reference to the next component in the chain. Calling cost() propagates through the chain, accumulating results." },
-    { "term": "Recursive Composition", "definition": "Decorators can wrap other decorators, forming a chain. The client interacts with the outermost decorator, unaware of the chain inside." }
+    {
+      "term": "Component",
+      "definition": "Interface (Beverage) defining operations that can be dynamically extended. Both concrete components and decorators implement this."
+    },
+    {
+      "term": "Decorator",
+      "definition": "Abstract class wrapping a Component reference. Forwards requests to the wrapped object and may add behavior before or after."
+    },
+    {
+      "term": "Wrapping",
+      "definition": "Each decorator holds a reference to the next component in the chain. Calling cost() propagates through the chain, accumulating results."
+    },
+    {
+      "term": "Recursive Composition",
+      "definition": "Decorators can wrap other decorators, forming a chain. The client interacts with the outermost decorator, unaware of the chain inside."
+    }
   ],
   "decorator.details.coffee.tradeoffs.pros": [
     "Add responsibilities dynamically without modifying existing code",
     "Multiple decorators can be combined in any order for flexible behavior",
-    "Single Responsibility \u2014 each decorator handles one concern",
+    "Single Responsibility — each decorator handles one concern",
     "Better alternative to a class explosion from subclassing every combination"
   ],
   "decorator.details.coffee.tradeoffs.cons": [
     "Many small objects can make debugging harder",
-    "Order of wrapping matters \u2014 can lead to subtle bugs",
+    "Order of wrapping matters — can lead to subtle bugs",
     "Removing a specific decorator from the middle of a chain is complex",
     "Initial design requires careful interface planning"
   ],
   "decorator.details.coffee.tradeoffs.whenToUse": "Use when you need to add responsibilities to objects dynamically and transparently, when extension by subclassing is impractical due to a large number of combinations, or when you want to add and remove behaviors at runtime.",
-  "decorator.tooltip.component": "Beverage interface \u2014 defines cost() and description() for all beverages",
-  "decorator.tooltip.concrete": "SimpleCoffee \u2014 base beverage with $1.00 cost",
-  "decorator.tooltip.decorator": "BeverageDecorator \u2014 abstract wrapper holding a Beverage reference",
-  "decorator.tooltip.milk": "MilkDecorator \u2014 adds $0.50 to the cost",
-  "decorator.tooltip.sugar": "SugarDecorator \u2014 adds $0.25 to the cost",
-  "decorator.tooltip.obj-coffee": "Runtime :SimpleCoffee instance ($1.00)",
-  "decorator.tooltip.obj-sugar": "Runtime :SugarDecorator wrapping SimpleCoffee",
-  "decorator.tooltip.obj-milk": "Runtime :MilkDecorator wrapping SugarDecorator",
-  "decorator.step.coffee.0": "Create SimpleCoffee ($1.00)",
-  "decorator.step.coffee.1": ":SimpleCoffee spawned",
-  "decorator.step.coffee.2": "Wrap with SugarDecorator",
-  "decorator.step.coffee.3": ":SugarDecorator wrapping :SimpleCoffee",
-  "decorator.step.coffee.4": "Wrap with MilkDecorator",
-  "decorator.step.coffee.5": ":MilkDecorator wrapping :SugarDecorator",
-  "decorator.step.coffee.6": "Client calls decorated.cost()",
-  "decorator.step.coffee.7": "MilkDecorator.cost() = $0.50 + wrappee.cost()",
-  "decorator.step.coffee.8": "SugarDecorator.cost() = $0.25 + wrappee.cost()",
-  "decorator.step.coffee.9": "Total = $1.75 ($1.00 + $0.25 + $0.50)",
-  "decorator.stepLabel.coffee": "Build decorated coffee with Decorator pattern",
   "decorator.depRules": [
-    { "name": "Component (Beverage)", "role": "Interface for objects that can have responsibilities added dynamically" },
-    { "name": "ConcreteComponent (SimpleCoffee)", "role": "The base object that can be decorated" },
-    { "name": "Decorator (BeverageDecorator)", "role": "Abstract class wrapping a Component, forwarding requests" },
-    { "name": "ConcreteDecorators (Milk, Sugar)", "role": "Add specific responsibilities to the component" }
+    {
+      "name": "Component (Beverage)",
+      "role": "Interface for objects that can have responsibilities added dynamically"
+    },
+    {
+      "name": "ConcreteComponent (SimpleCoffee)",
+      "role": "The base object that can be decorated"
+    },
+    {
+      "name": "Decorator (BeverageDecorator)",
+      "role": "Abstract class wrapping a Component, forwarding requests"
+    },
+    {
+      "name": "ConcreteDecorators (Milk, Sugar)",
+      "role": "Add specific responsibilities to the component"
+    }
   ],
-
+  "decorator.tooltip.component": "Beverage interface — defines cost() and description() for all beverages",
+  "decorator.tooltip.concrete": "SimpleCoffee — base beverage with $1.00 cost",
+  "decorator.tooltip.sugar": "SugarDecorator — adds $0.25 to the cost",
+  "decorator.tooltip.decorator": "BeverageDecorator — abstract wrapper holding a Beverage reference",
+  "decorator.tooltip.milk": "MilkDecorator — adds $0.50 to the cost",
+  "decorator.tooltip.client": "Stacks the decorators and then uses the result as a plain Beverage",
+  "decorator.tooltip.obj-milk": "Runtime :MilkDecorator wrapping SugarDecorator",
+  "decorator.tooltip.obj-sugar": "Runtime :SugarDecorator wrapping SimpleCoffee",
+  "decorator.tooltip.obj-coffee": "Runtime :SimpleCoffee instance ($1.00)",
+  "decorator.step.coffee.0": "A plain coffee costs $1.00",
+  "decorator.step.coffee.1": "SugarDecorator wraps the coffee and is a Beverage itself",
+  "decorator.step.coffee.2": "MilkDecorator wraps the sugared coffee: decorators can wrap decorators",
+  "decorator.step.coffee.3": "The client calls the outermost object",
+  "decorator.step.coffee.4": "Milk first asks what it has wrapped",
+  "decorator.step.coffee.5": "Sugar does the same and reaches the coffee",
+  "decorator.step.coffee.6": "Now the price travels back out",
+  "decorator.step.coffee.7": "Sugar adds its $0.25: $1.25",
+  "decorator.step.coffee.8": "Milk adds $0.50: the client pays $1.75 for a Beverage like any other",
+  "decorator.stepLabel.coffee": "Build decorated coffee with Decorator pattern",
   "bridge.name": "Bridge",
   "bridge.modes.remote.label": "Remote Control",
   "bridge.modes.remote.desc": "RemoteControl (abstraction) is separated from Device (implementation). AdvancedRemote extends the abstraction, while TV and Radio provide concrete implementations. The bridge allows both hierarchies to vary independently.",
   "bridge.details.remote.principles": [
     "Decouple an abstraction from its implementation so both can vary independently",
-    "Prefer composition over inheritance \u2014 the abstraction holds a reference to the implementation",
+    "Prefer composition over inheritance — the abstraction holds a reference to the implementation",
     "Two orthogonal dimensions of change: abstraction hierarchy and implementation hierarchy",
     "Clients work with the abstraction and are unaware of the implementation details",
     "Open/Closed Principle: new abstractions and implementations can be added independently"
   ],
   "bridge.details.remote.concepts": [
-    { "term": "Abstraction", "definition": "The high-level control layer (RemoteControl) that delegates work to the implementation. It defines the control interface used by clients." },
-    { "term": "Implementor", "definition": "Interface (Device) defining low-level operations. Concrete implementors (TV, Radio) provide platform-specific behavior." },
-    { "term": "Bridge", "definition": "The composition relationship between Abstraction and Implementor. The abstraction holds a reference to the implementation, forming a bridge." },
-    { "term": "Orthogonal Hierarchies", "definition": "Two independent class hierarchies that can be extended without affecting each other: remotes (basic, advanced) and devices (TV, radio)." }
+    {
+      "term": "Abstraction",
+      "definition": "The high-level control layer (RemoteControl) that delegates work to the implementation. It defines the control interface used by clients."
+    },
+    {
+      "term": "Implementor",
+      "definition": "Interface (Device) defining low-level operations. Concrete implementors (TV, Radio) provide platform-specific behavior."
+    },
+    {
+      "term": "Bridge",
+      "definition": "The composition relationship between Abstraction and Implementor. The abstraction holds a reference to the implementation, forming a bridge."
+    },
+    {
+      "term": "Orthogonal Hierarchies",
+      "definition": "Two independent class hierarchies that can be extended without affecting each other: remotes (basic, advanced) and devices (TV, radio)."
+    }
   ],
   "bridge.details.remote.tradeoffs.pros": [
     "Both hierarchies can be extended independently without modification",
     "Implementation can be switched at runtime",
     "Platform-specific code is isolated in implementor classes",
-    "Reduces class explosion from m\u00d7n combinations to m+n"
+    "Reduces class explosion from m×n combinations to m+n"
   ],
   "bridge.details.remote.tradeoffs.cons": [
     "Increased complexity from the extra abstraction layer",
@@ -691,32 +995,42 @@
     "More indirection can make debugging harder"
   ],
   "bridge.details.remote.tradeoffs.whenToUse": "Use when you want to avoid a permanent binding between abstraction and implementation, when both abstraction and implementation should be extensible via subclassing, or when changes in implementation should not impact clients.",
-  "bridge.tooltip.abstraction": "RemoteControl \u2014 holds a Device reference and delegates operations",
-  "bridge.tooltip.refined": "AdvancedRemote \u2014 extends RemoteControl with mute() functionality",
-  "bridge.tooltip.impl": "Device interface \u2014 defines low-level operations for all devices",
-  "bridge.tooltip.tv": "TV \u2014 concrete implementor for television",
-  "bridge.tooltip.radio": "Radio \u2014 concrete implementor for radio",
-  "bridge.tooltip.obj-remote": "Runtime :AdvancedRemote instance",
-  "bridge.tooltip.obj-tv": "Runtime :TV instance connected via bridge",
-  "bridge.step.remote.0": "Create AdvancedRemote with TV",
-  "bridge.step.remote.1": ":AdvancedRemote created",
-  "bridge.step.remote.2": ":TV created as implementation",
-  "bridge.step.remote.3": "remote.togglePower()",
-  "bridge.step.remote.4": "Delegates device.enable()",
-  "bridge.step.remote.5": "TV.enable() \u2014 TV is now ON",
-  "bridge.step.remote.6": "remote.mute() calls device.setVolume(0)",
-  "bridge.step.remote.7": "TV volume = 0",
-  "bridge.stepLabel.remote": "Control device via Bridge pattern",
   "bridge.depRules": [
-    { "name": "Abstraction (RemoteControl)", "role": "Defines the control interface and holds a reference to a Device" },
-    { "name": "RefinedAbstraction (AdvancedRemote)", "role": "Extends the abstraction with additional operations" },
-    { "name": "Implementor (Device)", "role": "Interface for implementation classes" },
-    { "name": "ConcreteImplementor (TV, Radio)", "role": "Provide concrete implementations of the Device interface" }
+    {
+      "name": "Abstraction (RemoteControl)",
+      "role": "Defines the control interface and holds a reference to a Device"
+    },
+    {
+      "name": "RefinedAbstraction (AdvancedRemote)",
+      "role": "Extends the abstraction with additional operations"
+    },
+    {
+      "name": "Implementor (Device)",
+      "role": "Interface for implementation classes"
+    },
+    {
+      "name": "ConcreteImplementor (TV, Radio)",
+      "role": "Provide concrete implementations of the Device interface"
+    }
   ],
-
+  "bridge.tooltip.abstraction": "RemoteControl — holds a Device reference and delegates operations",
+  "bridge.tooltip.impl": "Device interface — defines low-level operations for all devices",
+  "bridge.tooltip.client": "Picks a remote and a device, joins them and then uses only the remote",
+  "bridge.tooltip.refined": "AdvancedRemote — extends RemoteControl with mute() functionality",
+  "bridge.tooltip.obj-remote": "Runtime :AdvancedRemote instance",
+  "bridge.tooltip.tv": "TV — concrete implementor for television",
+  "bridge.tooltip.obj-tv": "Runtime :TV instance connected via bridge",
+  "bridge.tooltip.radio": "Radio — concrete implementor for radio",
+  "bridge.step.remote.0": "The implementation is created first and knows nothing about remotes",
+  "bridge.step.remote.1": "The remote receives the TV as a Device — this reference is the bridge",
+  "bridge.step.remote.2": "The client talks only to the remote; togglePower() comes from RemoteControl",
+  "bridge.step.remote.3": "The device was off, so the remote turns it on through the Device interface",
+  "bridge.step.remote.4": "mute() exists only in AdvancedRemote, and Device did not change for it",
+  "bridge.step.remote.5": "The same remote would work with a Radio: the two hierarchies grow separately",
+  "bridge.stepLabel.remote": "Control device via Bridge pattern",
   "composite.name": "Composite",
   "composite.modes.filesystem.label": "File System",
-  "composite.modes.filesystem.desc": "Directory and File both implement FileSystemItem. Directories can contain Files and sub-directories, forming a tree. getSize() is called recursively \u2014 leaves return their size, composites sum their children. The client treats individual files and directories uniformly.",
+  "composite.modes.filesystem.desc": "Directory and File both implement FileSystemItem. Directories can contain Files and sub-directories, forming a tree. getSize() is called recursively — leaves return their size, composites sum their children. The client treats individual files and directories uniformly.",
   "composite.details.filesystem.principles": [
     "Compose objects into tree structures to represent part-whole hierarchies",
     "Let clients treat individual objects and compositions uniformly",
@@ -725,68 +1039,98 @@
     "Open/Closed Principle: new component types can be added without changing existing code"
   ],
   "composite.details.filesystem.concepts": [
-    { "term": "Component", "definition": "Interface (FileSystemItem) declaring operations common to both leaf and composite objects. Enables uniform treatment." },
-    { "term": "Leaf", "definition": "A File object with no children. Implements operations directly (returns its own size)." },
-    { "term": "Composite", "definition": "A Directory that stores child components. Delegates operations to children and aggregates results (sums sizes)." },
-    { "term": "Uniform Interface", "definition": "Client calls getSize() on any FileSystemItem without knowing if it is a File or Directory. The composite pattern makes tree traversal transparent." }
+    {
+      "term": "Component",
+      "definition": "Interface (FileSystemItem) declaring operations common to both leaf and composite objects. Enables uniform treatment."
+    },
+    {
+      "term": "Leaf",
+      "definition": "A File object with no children. Implements operations directly (returns its own size)."
+    },
+    {
+      "term": "Composite",
+      "definition": "A Directory that stores child components. Delegates operations to children and aggregates results (sums sizes)."
+    },
+    {
+      "term": "Uniform Interface",
+      "definition": "Client calls getSize() on any FileSystemItem without knowing if it is a File or Directory. The composite pattern makes tree traversal transparent."
+    }
   ],
   "composite.details.filesystem.tradeoffs.pros": [
     "Uniform treatment of individual objects and compositions",
-    "Easy to add new component types \u2014 just implement the Component interface",
+    "Easy to add new component types — just implement the Component interface",
     "Simplifies client code that works with complex tree structures",
     "Recursive operations are natural and clean"
   ],
   "composite.details.filesystem.tradeoffs.cons": [
-    "Can make the design overly general \u2014 hard to restrict which components can be children",
-    "Type safety is reduced \u2014 client may try to add children to a leaf",
+    "Can make the design overly general — hard to restrict which components can be children",
+    "Type safety is reduced — client may try to add children to a leaf",
     "Traversal of large trees can be expensive without optimization",
     "Uniform interface may force leaf classes to implement irrelevant methods"
   ],
   "composite.details.filesystem.tradeoffs.whenToUse": "Use when you want to represent part-whole hierarchies of objects, when you want clients to treat individual objects and compositions uniformly, or when the structure can be represented as a tree.",
-  "composite.tooltip.component": "FileSystemItem interface \u2014 getSize() and getName() for files and directories",
-  "composite.tooltip.leaf": "File \u2014 leaf node with name and size, no children",
-  "composite.tooltip.composite": "Directory \u2014 composite node containing children, delegates getSize()",
-  "composite.tooltip.obj-root": "/root directory \u2014 top-level composite",
-  "composite.tooltip.obj-docs": "/root/docs sub-directory",
-  "composite.tooltip.obj-photo": "photo.jpg \u2014 2048 bytes",
-  "composite.tooltip.obj-readme": "readme.txt \u2014 1024 bytes",
-  "composite.tooltip.obj-notes": "notes.txt \u2014 512 bytes",
-  "composite.step.filesystem.cls0": "Component interface defines getSize() + getName() contract",
-  "composite.step.filesystem.cls1": "Composite: total=0, for each child: total += child.getSize()",
-  "composite.step.filesystem.cls2": "Leaf: returns this.size directly, no children",
-  "composite.step.filesystem.0": "Client calls root.getSize()",
-  "composite.step.filesystem.1": "/root iterates children",
-  "composite.step.filesystem.2": "Child \u2192 /root/docs (Directory)",
-  "composite.step.filesystem.3": "/root/docs iterates children",
-  "composite.step.filesystem.4": "readme.txt returns size=1024",
-  "composite.step.filesystem.5": "notes.txt returns size=512",
-  "composite.step.filesystem.6": "/root/docs = 1536 bytes",
-  "composite.step.filesystem.7": "photo.jpg returns size=2048",
-  "composite.step.filesystem.8": "/root = 1536 + 2048 = 3584",
-  "composite.step.filesystem.9": "Total size = 3584 bytes returned",
-  "composite.stepLabel.filesystem": "Calculate file system size via Composite",
   "composite.depRules": [
-    { "name": "Component (FileSystemItem)", "role": "Common interface for both leaves and composites" },
-    { "name": "Leaf (File)", "role": "Has no children; implements operations directly" },
-    { "name": "Composite (Directory)", "role": "Stores child components and delegates operations to them" },
-    { "name": "Client", "role": "Works with all elements through the Component interface" }
+    {
+      "name": "Component (FileSystemItem)",
+      "role": "Common interface for both leaves and composites"
+    },
+    {
+      "name": "Leaf (File)",
+      "role": "Has no children; implements operations directly"
+    },
+    {
+      "name": "Composite (Directory)",
+      "role": "Stores child components and delegates operations to them"
+    },
+    {
+      "name": "Client",
+      "role": "Works with all elements through the Component interface"
+    }
   ],
-
+  "composite.tooltip.component": "FileSystemItem interface — getSize() and getName() for files and directories",
+  "composite.tooltip.leaf": "File — leaf node with name and size, no children",
+  "composite.tooltip.composite": "Directory — composite node containing children, delegates getSize()",
+  "composite.tooltip.client": "Calls getSize() on any item in the same way",
+  "composite.tooltip.obj-root": "/root directory — top-level composite",
+  "composite.tooltip.obj-docs": "/root/docs sub-directory",
+  "composite.tooltip.obj-readme": "readme.txt — 1024 bytes",
+  "composite.tooltip.obj-notes": "notes.txt — 512 bytes",
+  "composite.tooltip.obj-photo": "photo.jpg — 2048 bytes",
+  "composite.step.filesystem.0": "The client asks one item for its size and does not care whether it is a file or a directory",
+  "composite.step.filesystem.1": "A directory has no size of its own, so it asks its children; the first one is a directory too",
+  "composite.step.filesystem.2": "A leaf answers at once: File returns its size",
+  "composite.step.filesystem.3": "The second leaf answers the same call",
+  "composite.step.filesystem.4": "/root/docs adds up its children: 1024 + 512",
+  "composite.step.filesystem.5": "The next child of /root is a file",
+  "composite.step.filesystem.6": "/root returns 1536 + 2048: one call has walked the whole tree",
+  "composite.stepLabel.filesystem": "Calculate file system size via Composite",
   "flyweight.name": "Flyweight",
   "flyweight.modes.forest.label": "Forest Rendering",
-  "flyweight.modes.forest.desc": "TreeFactory shares TreeType objects (intrinsic state: name, color, texture) across many Tree instances (extrinsic state: x, y coordinates). When the factory receives a request for an existing type, it returns the cached object instead of creating a new one \u2014 drastically reducing memory usage.",
+  "flyweight.modes.forest.desc": "TreeFactory shares TreeType objects (intrinsic state: name, color, texture) across many Tree instances (extrinsic state: x, y coordinates). When the factory receives a request for an existing type, it returns the cached object instead of creating a new one — drastically reducing memory usage.",
   "flyweight.details.forest.principles": [
     "Share common state (intrinsic) across multiple objects to reduce memory consumption",
     "Separate intrinsic state (shared, immutable) from extrinsic state (unique, context-dependent)",
     "Use a factory to manage flyweight instances and ensure sharing",
-    "Flyweight objects must be immutable \u2014 their intrinsic state never changes after creation",
+    "Flyweight objects must be immutable — their intrinsic state never changes after creation",
     "Trade computation for memory: extrinsic state is recalculated or passed in rather than stored"
   ],
   "flyweight.details.forest.concepts": [
-    { "term": "Intrinsic State", "definition": "Shared data stored inside the flyweight (TreeType: name, color, texture). Immutable and context-independent \u2014 the same across all trees of this type." },
-    { "term": "Extrinsic State", "definition": "Context-specific data stored outside the flyweight (Tree: x, y coordinates). Unique to each usage context and passed to the flyweight when needed." },
-    { "term": "Flyweight Factory", "definition": "Creates and caches flyweight objects (TreeFactory). Returns existing instances for repeated requests, ensuring maximum sharing." },
-    { "term": "Immutability", "definition": "Flyweight objects must be immutable to be safely shared. Any mutable state must be extrinsic and managed by the client or context." }
+    {
+      "term": "Intrinsic State",
+      "definition": "Shared data stored inside the flyweight (TreeType: name, color, texture). Immutable and context-independent — the same across all trees of this type."
+    },
+    {
+      "term": "Extrinsic State",
+      "definition": "Context-specific data stored outside the flyweight (Tree: x, y coordinates). Unique to each usage context and passed to the flyweight when needed."
+    },
+    {
+      "term": "Flyweight Factory",
+      "definition": "Creates and caches flyweight objects (TreeFactory). Returns existing instances for repeated requests, ensuring maximum sharing."
+    },
+    {
+      "term": "Immutability",
+      "definition": "Flyweight objects must be immutable to be safely shared. Any mutable state must be extrinsic and managed by the client or context."
+    }
   ],
   "flyweight.details.forest.tradeoffs.pros": [
     "Dramatically reduces memory usage when many objects share common state",
@@ -801,34 +1145,44 @@
     "Not beneficial when objects have little shared state"
   ],
   "flyweight.details.forest.tradeoffs.whenToUse": "Use when an application creates a huge number of similar objects consuming significant memory, when most of the object state can be made extrinsic, and when the application does not depend on object identity.",
+  "flyweight.depRules": [
+    {
+      "name": "Flyweight (TreeType)",
+      "role": "Stores intrinsic (shared) state that can be reused across contexts"
+    },
+    {
+      "name": "FlyweightFactory (TreeFactory)",
+      "role": "Creates and manages flyweight objects, ensuring sharing"
+    },
+    {
+      "name": "Context (Tree)",
+      "role": "Stores extrinsic (unique) state and references a flyweight"
+    },
+    {
+      "name": "Client",
+      "role": "Maintains references to flyweights and computes/stores extrinsic state"
+    }
+  ],
+  "flyweight.tooltip.context": "Context: the unique part of a tree — its coordinates — plus a reference to the shared type",
   "flyweight.tooltip.client": "Client that plants trees using the factory",
-  "flyweight.tooltip.factory": "TreeFactory \u2014 caches and reuses TreeType flyweight objects",
-  "flyweight.tooltip.flyweight": "TreeType \u2014 shared intrinsic state (name, color, texture)",
-  "flyweight.tooltip.obj-oak-type": "Cached Oak TreeType flyweight instance",
-  "flyweight.tooltip.obj-pine-type": "Cached Pine TreeType flyweight instance",
+  "flyweight.tooltip.factory": "TreeFactory — caches and reuses TreeType flyweight objects",
+  "flyweight.tooltip.flyweight": "TreeType — shared intrinsic state (name, color, texture)",
   "flyweight.tooltip.obj-tree1": "Tree at (10,20) referencing Oak TreeType",
   "flyweight.tooltip.obj-tree2": "Tree at (50,70) reusing same Oak TreeType",
   "flyweight.tooltip.obj-tree3": "Tree at (30,40) referencing Pine TreeType",
-  "flyweight.step.forest.0": "Client needs tree \"Oak\" at (10,20)",
-  "flyweight.step.forest.1": "factory.getTreeType(\"Oak\", \"green\", \"oak.png\")",
-  "flyweight.step.forest.2": "Check cache \u2014 MISS",
-  "flyweight.step.forest.3": "TreeType(\"Oak\") created & cached",
-  "flyweight.step.forest.4": "Tree(10, 20, oakType) created",
-  "flyweight.step.forest.5": ":Tree(10,20) planted successfully",
-  "flyweight.step.forest.6": "Client needs \"Oak\" at (50,70)",
-  "flyweight.step.forest.7": "factory.getTreeType(\"Oak\"...)",
-  "flyweight.step.forest.8": "Check cache \u2014 HIT (same object reused)",
-  "flyweight.step.forest.9": "Same TreeType returned from cache",
-  "flyweight.step.forest.10": "Tree(50, 70, oakType) reuses flyweight",
-  "flyweight.step.forest.11": ":Tree(50,70) planted \u2014 shared TreeType",
+  "flyweight.tooltip.obj-oak-type": "Cached Oak TreeType flyweight instance",
+  "flyweight.tooltip.obj-pine-type": "Cached Pine TreeType flyweight instance",
+  "flyweight.step.forest.0": "The client is going to plant an oak at (10, 20) and asks the factory for its type",
+  "flyweight.step.forest.1": "Not in the cache yet: the factory creates the flyweight and keeps it",
+  "flyweight.step.forest.2": "The Tree stores only its coordinates and a reference to the type",
+  "flyweight.step.forest.3": "Another oak, now at (50, 70)",
+  "flyweight.step.forest.4": "Found: the factory returns the same TreeType, nothing is created",
+  "flyweight.step.forest.5": "The second tree points to the object the first one already uses",
+  "flyweight.step.forest.6": "A pine at (30, 40): a different name, color and texture",
+  "flyweight.step.forest.7": "A new combination, so the factory creates a second flyweight",
+  "flyweight.step.forest.8": "Three trees share two types; with a million trees there would still be two",
+  "flyweight.step.forest.9": "To draw itself, a Tree passes its own coordinates to the shared type",
   "flyweight.stepLabel.forest": "Render forest with shared Flyweight objects",
-  "flyweight.depRules": [
-    { "name": "Flyweight (TreeType)", "role": "Stores intrinsic (shared) state that can be reused across contexts" },
-    { "name": "FlyweightFactory (TreeFactory)", "role": "Creates and manages flyweight objects, ensuring sharing" },
-    { "name": "Context (Tree)", "role": "Stores extrinsic (unique) state and references a flyweight" },
-    { "name": "Client", "role": "Maintains references to flyweights and computes/stores extrinsic state" }
-  ],
-
   "observer.name": "Observer",
   "observer.modes.events.label": "Events",
   "observer.modes.events.desc": "An EventManager (subject) maintains a list of observers and notifies them automatically when an event occurs. EmailListener, LoggingListener, and SlackListener all implement the Observer interface and react independently to the same event.",
@@ -840,52 +1194,78 @@
     "Single Responsibility: each observer handles its own reaction logic independently"
   ],
   "observer.details.events.concepts": [
-    { "term": "Subject", "definition": "The object being observed (EventManager). It maintains a subscriber list and provides subscribe/unsubscribe/notify methods." },
-    { "term": "Observer", "definition": "An interface declaring the update(event, data) method. All concrete observers implement this interface to receive notifications." },
-    { "term": "Event", "definition": "A named occurrence (e.g., 'order.placed') that triggers notification. Observers subscribe to specific event types." },
-    { "term": "Push vs Pull", "definition": "In push model, the subject sends data with the notification. In pull model, observers query the subject for data after being notified." }
+    {
+      "term": "Subject",
+      "definition": "The object being observed (EventManager). It maintains a subscriber list and provides subscribe/unsubscribe/notify methods."
+    },
+    {
+      "term": "Observer",
+      "definition": "An interface declaring the update(event, data) method. All concrete observers implement this interface to receive notifications."
+    },
+    {
+      "term": "Event",
+      "definition": "A named occurrence (e.g., 'order.placed') that triggers notification. Observers subscribe to specific event types."
+    },
+    {
+      "term": "Push vs Pull",
+      "definition": "In push model, the subject sends data with the notification. In pull model, observers query the subject for data after being notified."
+    }
   ],
   "observer.details.events.tradeoffs.pros": [
-    "Decouples event producers from consumers \u2014 they evolve independently",
+    "Decouples event producers from consumers — they evolve independently",
     "Easy to add new observers without touching existing code",
-    "Supports broadcast communication \u2014 one event reaches many listeners",
+    "Supports broadcast communication — one event reaches many listeners",
     "Enables reactive architectures and event-driven systems"
   ],
   "observer.details.events.tradeoffs.cons": [
-    "Observers are notified in undefined order \u2014 can cause subtle bugs",
+    "Observers are notified in undefined order — can cause subtle bugs",
     "Memory leaks if observers are not properly unsubscribed",
     "Cascade updates can lead to performance issues with many observers",
-    "Debugging is harder \u2014 tracing event flow through multiple observers is complex"
+    "Debugging is harder — tracing event flow through multiple observers is complex"
   ],
   "observer.details.events.tradeoffs.whenToUse": "Use when changes to one object require updating others, and you don't know how many objects need to change. Common in event systems, UI frameworks, message brokers, and pub/sub architectures.",
-  "observer.tooltip.subject": "EventManager maintains a map of event names to observer lists and broadcasts notifications",
-  "observer.tooltip.observer": "Observer interface \u2014 all concrete observers must implement update(event, data)",
-  "observer.tooltip.email": "EmailListener sends confirmation emails when events occur",
-  "observer.tooltip.logging": "LoggingListener writes event details to a log file",
-  "observer.tooltip.slack": "SlackListener posts event notifications to a Slack channel",
-  "observer.tooltip.obj-email": "Runtime instance of EmailListener processing the event",
-  "observer.tooltip.obj-logging": "Runtime instance of LoggingListener writing to log",
-  "observer.tooltip.obj-slack": "Runtime instance of SlackListener posting to Slack",
-  "observer.step.events.0": "User triggers \"order.placed\" event",
-  "observer.step.events.1": "EventManager looks up subscribers for \"order.placed\"",
-  "observer.step.events.2": "Notify EmailListener.update()",
-  "observer.step.events.3": "EmailListener sends confirmation email",
-  "observer.step.events.4": "Notify LoggingListener.update()",
-  "observer.step.events.5": "LoggingListener writes to log file",
-  "observer.step.events.6": "Notify SlackListener.update()",
-  "observer.step.events.7": "SlackListener posts to #orders channel",
-  "observer.stepLabel.events": "Broadcast event via Observer pattern",
   "observer.depRules": [
-    { "name": "EventManager (Subject)", "role": "Manages subscriber list and broadcasts events to all registered observers" },
-    { "name": "Observer (interface)", "role": "Defines the update(event, data) contract for receiving notifications" },
-    { "name": "EmailListener", "role": "Sends email notifications when events occur" },
-    { "name": "LoggingListener", "role": "Logs event details to a file for auditing" },
-    { "name": "SlackListener", "role": "Posts event notifications to a Slack channel" }
+    {
+      "name": "EventManager (Subject)",
+      "role": "Manages subscriber list and broadcasts events to all registered observers"
+    },
+    {
+      "name": "Observer (interface)",
+      "role": "Defines the update(event, data) contract for receiving notifications"
+    },
+    {
+      "name": "EmailListener",
+      "role": "Sends email notifications when events occur"
+    },
+    {
+      "name": "LoggingListener",
+      "role": "Logs event details to a file for auditing"
+    },
+    {
+      "name": "SlackListener",
+      "role": "Posts event notifications to a Slack channel"
+    }
   ],
-
+  "observer.tooltip.client": "Subscribes the listeners and reports events; it does not know how they react",
+  "observer.tooltip.subject": "EventManager maintains a map of event names to observer lists and broadcasts notifications",
+  "observer.tooltip.observer": "Observer interface — all concrete observers must implement update(event, data)",
+  "observer.tooltip.email": "EmailListener sends confirmation emails when events occur",
+  "observer.tooltip.obj-email": "Runtime instance of EmailListener processing the event",
+  "observer.tooltip.logging": "LoggingListener writes event details to a log file",
+  "observer.tooltip.obj-logging": "Runtime instance of LoggingListener writing to log",
+  "observer.tooltip.slack": "SlackListener posts event notifications to a Slack channel",
+  "observer.tooltip.obj-slack": "Runtime instance of SlackListener posting to Slack",
+  "observer.step.events.0": "A listener is created and subscribed to one named event",
+  "observer.step.events.1": "The second subscriber: EventManager sees only another Observer",
+  "observer.step.events.2": "The third one; the list can change at any moment while the program runs",
+  "observer.step.events.3": "An order is placed, and the client reports it once",
+  "observer.step.events.4": "EventManager walks the subscribers; the first one sends an email",
+  "observer.step.events.5": "The second one writes a line to the log",
+  "observer.step.events.6": "The third one posts to Slack: one event, three independent reactions",
+  "observer.stepLabel.events": "Broadcast event via Observer pattern",
   "strategy.name": "Strategy",
   "strategy.modes.navigation.label": "Navigation",
-  "strategy.modes.navigation.desc": "A Navigator (context) holds a reference to a RouteStrategy and delegates route calculation to it. The client can swap strategies at runtime \u2014 DrivingStrategy, WalkingStrategy, or TransitStrategy \u2014 without changing the Navigator code.",
+  "strategy.modes.navigation.desc": "A Navigator (context) holds a reference to a RouteStrategy and delegates route calculation to it. The client can swap strategies at runtime — DrivingStrategy, WalkingStrategy, or TransitStrategy — without changing the Navigator code.",
   "strategy.details.navigation.principles": [
     "Encapsulate algorithms: each strategy encapsulates a specific route calculation algorithm",
     "Open/Closed Principle: new strategies can be added without modifying the context",
@@ -894,10 +1274,22 @@
     "Runtime flexibility: strategies can be swapped at runtime to change behavior dynamically"
   ],
   "strategy.details.navigation.concepts": [
-    { "term": "Context", "definition": "The Navigator class that maintains a reference to a strategy and delegates algorithm execution to it." },
-    { "term": "Strategy", "definition": "The RouteStrategy interface declaring the buildRoute() method. All concrete strategies implement this interface." },
-    { "term": "Concrete Strategy", "definition": "A specific algorithm implementation (DrivingStrategy, WalkingStrategy, TransitStrategy) that can be swapped at runtime." },
-    { "term": "Client", "definition": "Configures the context with a specific strategy and can change it at any time." }
+    {
+      "term": "Context",
+      "definition": "The Navigator class that maintains a reference to a strategy and delegates algorithm execution to it."
+    },
+    {
+      "term": "Strategy",
+      "definition": "The RouteStrategy interface declaring the buildRoute() method. All concrete strategies implement this interface."
+    },
+    {
+      "term": "Concrete Strategy",
+      "definition": "A specific algorithm implementation (DrivingStrategy, WalkingStrategy, TransitStrategy) that can be swapped at runtime."
+    },
+    {
+      "term": "Client",
+      "definition": "Configures the context with a specific strategy and can change it at any time."
+    }
   ],
   "strategy.details.navigation.tradeoffs.pros": [
     "Eliminates conditional statements for algorithm selection",
@@ -912,32 +1304,51 @@
     "Overkill for a small, fixed set of algorithms that rarely change"
   ],
   "strategy.details.navigation.tradeoffs.whenToUse": "Use when you have multiple algorithms for a specific task and want to switch between them at runtime, when you have conditional logic selecting different behaviors, or when you want to isolate algorithm implementation details from the code that uses them.",
+  "strategy.depRules": [
+    {
+      "name": "Navigator (Context)",
+      "role": "Maintains reference to current strategy and delegates route building"
+    },
+    {
+      "name": "RouteStrategy (interface)",
+      "role": "Declares buildRoute(origin, destination) contract"
+    },
+    {
+      "name": "DrivingStrategy",
+      "role": "Calculates the fastest driving route"
+    },
+    {
+      "name": "WalkingStrategy",
+      "role": "Calculates pedestrian walking route"
+    },
+    {
+      "name": "TransitStrategy",
+      "role": "Calculates public transit route with transfers"
+    },
+    {
+      "name": "Client",
+      "role": "Configures Navigator with a chosen strategy"
+    }
+  ],
   "strategy.tooltip.client": "Client configures the Navigator with a chosen strategy",
   "strategy.tooltip.context": "Navigator holds a strategy reference and delegates route building to it",
-  "strategy.tooltip.strategy": "RouteStrategy interface \u2014 all concrete strategies must implement buildRoute()",
+  "strategy.tooltip.strategy": "RouteStrategy interface — all concrete strategies must implement buildRoute()",
   "strategy.tooltip.driving": "DrivingStrategy calculates the fastest driving route",
-  "strategy.tooltip.walking": "WalkingStrategy calculates pedestrian-friendly walking route",
-  "strategy.tooltip.transit": "TransitStrategy calculates public transit route with transfers",
   "strategy.tooltip.obj-driving": "Runtime instance of DrivingStrategy with computed route",
+  "strategy.tooltip.walking": "WalkingStrategy calculates pedestrian-friendly walking route",
   "strategy.tooltip.obj-walking": "Runtime instance of WalkingStrategy with computed route",
-  "strategy.tooltip.obj-transit": "Runtime instance of TransitStrategy with computed route",
-  "strategy.step.navigation.0": "Client sets DrivingStrategy on Navigator",
-  "strategy.step.navigation.1": "Navigator.buildRoute(\"A\", \"B\") called",
-  "strategy.step.navigation.2": "Delegates to strategy.buildRoute()",
-  "strategy.step.navigation.3": "DrivingStrategy calculates fastest road route",
-  "strategy.step.navigation.4": "Returns Route with 15km, 20min ETA",
-  "strategy.step.navigation.5": "Client swaps to WalkingStrategy",
-  "strategy.step.navigation.6": "WalkingStrategy: 2km walk, 25min ETA",
+  "strategy.tooltip.transit": "TransitStrategy calculates public transit route with transfers",
+  "strategy.step.navigation.0": "The client chooses the algorithm and hands it to the context",
+  "strategy.step.navigation.1": "The client asks Navigator, not the strategy",
+  "strategy.step.navigation.2": "Navigator does not calculate anything itself: it delegates",
+  "strategy.step.navigation.3": "The strategy returns the fastest route by car",
+  "strategy.step.navigation.4": "Navigator passes the route on to the client",
+  "strategy.step.navigation.5": "The algorithm is swapped at runtime; Navigator stays the same object",
+  "strategy.step.navigation.6": "Exactly the same call as before",
+  "strategy.step.navigation.7": "Now it reaches the other object",
+  "strategy.step.navigation.8": "The path is shorter and far slower: another algorithm, another answer",
+  "strategy.step.navigation.9": "TransitStrategy could be plugged in the same way, with no change to Navigator",
   "strategy.stepLabel.navigation": "Navigate route via Strategy pattern",
-  "strategy.depRules": [
-    { "name": "Navigator (Context)", "role": "Maintains reference to current strategy and delegates route building" },
-    { "name": "RouteStrategy (interface)", "role": "Declares buildRoute(origin, destination) contract" },
-    { "name": "DrivingStrategy", "role": "Calculates the fastest driving route" },
-    { "name": "WalkingStrategy", "role": "Calculates pedestrian walking route" },
-    { "name": "TransitStrategy", "role": "Calculates public transit route with transfers" },
-    { "name": "Client", "role": "Configures Navigator with a chosen strategy" }
-  ],
-
   "command.name": "Command",
   "command.modes.remote.label": "Remote Control",
   "command.modes.remote.desc": "A RemoteControl (invoker) stores a Command object and executes it on button press. TurnOnCommand and TurnOffCommand encapsulate Light operations and support undo. The invoker is completely decoupled from the receiver.",
@@ -949,74 +1360,110 @@
     "Open/Closed Principle: new commands can be added without modifying invoker or receiver"
   ],
   "command.details.remote.concepts": [
-    { "term": "Command", "definition": "An interface declaring execute() and undo() methods. Each concrete command encapsulates an action and its receiver." },
-    { "term": "Invoker", "definition": "The RemoteControl that stores and triggers commands without knowing what they do or who handles them." },
-    { "term": "Receiver", "definition": "The Light object that knows how to perform the actual work (turnOn, turnOff)." },
-    { "term": "Undo/Redo", "definition": "Commands stored in a history stack can be undone by calling their undo() method in reverse order." }
+    {
+      "term": "Command",
+      "definition": "An interface declaring execute() and undo() methods. Each concrete command encapsulates an action and its receiver."
+    },
+    {
+      "term": "Invoker",
+      "definition": "The RemoteControl that stores and triggers commands without knowing what they do or who handles them."
+    },
+    {
+      "term": "Receiver",
+      "definition": "The Light object that knows how to perform the actual work (turnOn, turnOff)."
+    },
+    {
+      "term": "Undo/Redo",
+      "definition": "Commands stored in a history stack can be undone by calling their undo() method in reverse order."
+    }
   ],
   "command.details.remote.tradeoffs.pros": [
     "Decouples the object that invokes the operation from the one that performs it",
     "Commands can be queued, logged, scheduled, and undone",
-    "Supports macro commands \u2014 composite commands executing multiple actions",
+    "Supports macro commands — composite commands executing multiple actions",
     "Easy to add new commands without changing existing code"
   ],
   "command.details.remote.tradeoffs.cons": [
-    "Increases the number of classes \u2014 one class per command",
+    "Increases the number of classes — one class per command",
     "Can be overkill for simple operations without undo requirements",
     "Undo can be complex when commands have side effects on external systems",
     "Command parameters must be serializable if commands are persisted"
   ],
   "command.details.remote.tradeoffs.whenToUse": "Use when you want to parameterize objects with operations, queue or schedule operations for later execution, implement undo/redo functionality, or structure a system around high-level operations built from primitive ones.",
-  "command.arrow.executes": "executes",
-  "command.arrow.actson": "acts on",
-  "command.tooltip.invoker": "RemoteControl stores and executes commands, maintains undo history",
-  "command.tooltip.command": "Command interface \u2014 declares execute() and undo() methods",
-  "command.tooltip.on": "TurnOnCommand encapsulates Light.turnOn() and its undo",
-  "command.tooltip.off": "TurnOffCommand encapsulates Light.turnOff() and its undo",
-  "command.tooltip.receiver": "Light is the receiver that performs the actual on/off operations",
-  "command.tooltip.obj-on": "Runtime instance of TurnOnCommand in the history stack",
-  "command.tooltip.obj-off": "Runtime instance of TurnOffCommand after undo",
-  "command.tooltip.obj-light": "Runtime instance of Light with current state",
-  "command.tooltip.client": "Client creates receiver, commands, and wires them to the invoker",
-  "command.step.remote.0": "Client creates Light, TurnOnCommand, and wires RemoteControl",
-  "command.step.remote.1": "setCommand(new TurnOnCommand(light))",
-  "command.step.remote.2": "pressButton() \u2192 command.execute()",
-  "command.step.remote.3": "TurnOnCommand.execute() called",
-  "command.step.remote.4": "Light.turnOn() \u2192 isOn = true",
-  "command.step.remote.5": "Light is now ON",
-  "command.step.remote.6": "Push TurnOnCommand to history stack",
-  "command.step.remote.7": "pressUndo() \u2192 command.undo()",
-  "command.step.remote.8": "Undo: Light.turnOff() \u2192 isOn = false",
-  "command.stepLabel.remote": "Execute and undo via Command pattern",
   "command.depRules": [
-    { "name": "RemoteControl (Invoker)", "role": "Stores and executes commands, maintains undo history" },
-    { "name": "Command (interface)", "role": "Declares execute() and undo() methods" },
-    { "name": "TurnOnCommand", "role": "Encapsulates turning a device on" },
-    { "name": "TurnOffCommand", "role": "Encapsulates turning a device off" },
-    { "name": "Light (Receiver)", "role": "The actual device being controlled" }
+    {
+      "name": "RemoteControl (Invoker)",
+      "role": "Stores and executes commands, maintains undo history"
+    },
+    {
+      "name": "Command (interface)",
+      "role": "Declares execute() and undo() methods"
+    },
+    {
+      "name": "TurnOnCommand",
+      "role": "Encapsulates turning a device on"
+    },
+    {
+      "name": "TurnOffCommand",
+      "role": "Encapsulates turning a device off"
+    },
+    {
+      "name": "Light (Receiver)",
+      "role": "The actual device being controlled"
+    }
   ],
-
+  "command.tooltip.client": "Client creates receiver, commands, and wires them to the invoker",
+  "command.tooltip.invoker": "RemoteControl stores and executes commands, maintains undo history",
+  "command.tooltip.obj-light": "Runtime instance of Light with current state",
+  "command.tooltip.obj-on": "Runtime instance of TurnOnCommand in the history stack",
+  "command.tooltip.command": "Command interface — declares execute() and undo() methods",
+  "command.tooltip.turnon": "TurnOnCommand: execute() calls Light.turnOn(), undo() calls Light.turnOff()",
+  "command.tooltip.turnoff": "TurnOffCommand: execute() calls Light.turnOff(), undo() calls Light.turnOn()",
+  "command.tooltip.light": "Light is the receiver: it does the actual work",
+  "command.step.remote.0": "The receiver: the only object that can really switch the light",
+  "command.step.remote.1": "The request becomes an object that remembers its receiver",
+  "command.step.remote.2": "The remote gets a Command and does not know what it does",
+  "command.step.remote.3": "The user presses the button",
+  "command.step.remote.4": "The remote just runs whatever command it holds",
+  "command.step.remote.5": "The command calls the receiver: the light is on",
+  "command.step.remote.6": "The executed command is kept, so it can be undone later",
+  "command.step.remote.7": "The user wants the last action back",
+  "command.step.remote.8": "The remote takes the last command from the history and calls undo() on it",
+  "command.step.remote.9": "TurnOnCommand itself knows its opposite: the light is off again",
+  "command.stepLabel.remote": "Execute and undo via Command pattern",
   "state.name": "State",
   "state.modes.order.label": "Order Lifecycle",
-  "state.modes.order.desc": "An Order (context) delegates behavior to its current OrderState. As the order progresses through Draft \u2192 Paid \u2192 Shipped \u2192 Delivered, each state determines which transitions are valid and handles them differently.",
+  "state.modes.order.desc": "An Order (context) delegates behavior to its current OrderState. As the order progresses through Draft → Paid → Shipped → Delivered, each state determines which transitions are valid and handles them differently.",
   "state.details.order.principles": [
     "State encapsulation: each state is a separate class with its own behavior",
-    "Eliminates conditionals: no switch/if chains \u2014 polymorphism handles state-specific logic",
-    "Open/Closed Principle: new states can be added without modifying existing ones",
+    "Eliminates conditionals: no switch/if chains — polymorphism handles state-specific logic",
+    "Open/Closed Principle: a new state is a new class; only the state that leads into it has to change",
     "Single Responsibility: each state class handles only its own transitions",
     "Explicit transitions: state changes are clear and traceable through setState() calls"
   ],
   "state.details.order.concepts": [
-    { "term": "Context", "definition": "The Order class that maintains a reference to the current state and delegates behavior to it." },
-    { "term": "State", "definition": "The OrderState interface declaring methods for all possible actions (pay, ship, deliver)." },
-    { "term": "Concrete State", "definition": "A specific state implementation (DraftState, PaidState, etc.) that handles transitions from that state." },
-    { "term": "Transition", "definition": "A state change triggered by a method call. Each state determines which transitions are valid." }
+    {
+      "term": "Context",
+      "definition": "The Order class that maintains a reference to the current state and delegates behavior to it."
+    },
+    {
+      "term": "State",
+      "definition": "The OrderState interface declaring methods for all possible actions (pay, ship, deliver)."
+    },
+    {
+      "term": "Concrete State",
+      "definition": "A specific state implementation (DraftState, PaidState, etc.) that handles transitions from that state."
+    },
+    {
+      "term": "Transition",
+      "definition": "A state change triggered by a method call. Each state determines which transitions are valid."
+    }
   ],
   "state.details.order.tradeoffs.pros": [
     "Organizes state-specific code into separate classes",
     "Makes state transitions explicit and easy to trace",
     "Eliminates complex conditional logic for state-dependent behavior",
-    "New states can be added without changing existing state classes"
+    "A new state touches only its neighbours in the transition graph, not Order"
   ],
   "state.details.order.tradeoffs.cons": [
     "Can be overkill for objects with few simple states",
@@ -1025,35 +1472,57 @@
     "Shared data between states requires careful design"
   ],
   "state.details.order.tradeoffs.whenToUse": "Use when an object's behavior depends on its state and changes at runtime, when operations have large conditional statements based on state, or when you want to model a finite state machine with clear transitions.",
-  "state.arrow.delegates": "delegates to",
-  "state.tooltip.context": "Order maintains current state and delegates pay/ship/deliver calls to it",
-  "state.tooltip.state": "OrderState interface \u2014 declares pay(), ship(), deliver() for all states",
-  "state.tooltip.draft": "DraftState: initial state, only pay() is valid",
-  "state.tooltip.paid": "PaidState: payment received, only ship() is valid",
-  "state.tooltip.shipped": "ShippedState: in transit, only deliver() is valid",
-  "state.tooltip.delivered": "DeliveredState: final state, no transitions allowed",
-  "state.tooltip.obj-draft": "Runtime DraftState instance \u2014 initial order state",
-  "state.tooltip.obj-paid": "Runtime PaidState instance after payment",
-  "state.tooltip.obj-shipped": "Runtime ShippedState instance after shipping",
-  "state.tooltip.obj-delivered": "Runtime DeliveredState instance \u2014 order complete",
-  "state.step.order.0": "New order created in DraftState",
-  "state.step.order.1": "Current state: Draft",
-  "state.step.order.2": "DraftState: order.pay() \u2192 transition to PaidState",
-  "state.step.order.3": "State changed to PaidState",
-  "state.step.order.4": "PaidState: order.ship() \u2192 transition to ShippedState",
-  "state.step.order.5": "State changed to ShippedState",
-  "state.step.order.6": "ShippedState: order.deliver() \u2192 transition to DeliveredState",
-  "state.step.order.7": "DeliveredState: order complete, no more transitions",
-  "state.stepLabel.order": "Order lifecycle via State pattern",
   "state.depRules": [
-    { "name": "Order (Context)", "role": "Maintains current state and delegates behavior" },
-    { "name": "OrderState (interface)", "role": "Declares pay(), ship(), deliver() methods" },
-    { "name": "DraftState", "role": "Initial state, can transition to Paid" },
-    { "name": "PaidState", "role": "Payment received, can transition to Shipped" },
-    { "name": "ShippedState", "role": "In transit, can transition to Delivered" },
-    { "name": "DeliveredState", "role": "Final state, no further transitions" }
+    {
+      "name": "Order (Context)",
+      "role": "Maintains current state and delegates behavior"
+    },
+    {
+      "name": "OrderState (interface)",
+      "role": "Declares pay(), ship(), deliver() methods"
+    },
+    {
+      "name": "DraftState",
+      "role": "Initial state, can transition to Paid"
+    },
+    {
+      "name": "PaidState",
+      "role": "Payment received, can transition to Shipped"
+    },
+    {
+      "name": "ShippedState",
+      "role": "In transit, can transition to Delivered"
+    },
+    {
+      "name": "DeliveredState",
+      "role": "Final state, no further transitions"
+    }
   ],
-
+  "state.tooltip.client": "Works with Order alone and never sees the state classes",
+  "state.tooltip.context": "Order maintains current state and delegates pay/ship/deliver calls to it",
+  "state.tooltip.state": "OrderState interface — declares pay(), ship(), deliver() for all states",
+  "state.tooltip.draft": "DraftState: initial state, only pay() is valid",
+  "state.tooltip.obj-draft": "Runtime DraftState instance — initial order state",
+  "state.tooltip.paid": "PaidState: payment received, only ship() is valid",
+  "state.tooltip.obj-paid": "Runtime PaidState instance after payment",
+  "state.tooltip.shipped": "ShippedState: in transit, only deliver() is valid",
+  "state.tooltip.obj-shipped": "Runtime ShippedState instance after shipping",
+  "state.tooltip.delivered": "DeliveredState: final state, no transitions allowed",
+  "state.tooltip.obj-delivered": "Runtime DeliveredState instance — order complete",
+  "state.step.order.0": "A new order starts as a draft",
+  "state.step.order.1": "The client calls the order and does not ask what state it is in",
+  "state.step.order.2": "Order passes the call and itself to the current state",
+  "state.step.order.3": "DraftState accepts the payment and replaces itself with PaidState",
+  "state.step.order.4": "The next request goes to the same Order",
+  "state.step.order.5": "Now PaidState answers: a draft would have refused to ship",
+  "state.step.order.6": "The order moves on to ShippedState",
+  "state.step.order.7": "The parcel has arrived",
+  "state.step.order.8": "ShippedState handles the delivery",
+  "state.step.order.9": "The last transition: DeliveredState is final",
+  "state.step.order.10": "The very first call once more",
+  "state.step.order.11": "The same pay() now lands in a state that allows nothing",
+  "state.step.order.12": "One call, two outcomes, and not a single if in Order",
+  "state.stepLabel.order": "Order lifecycle via State pattern",
   "chain-of-responsibility.name": "Chain of Responsibility",
   "chain-of-responsibility.modes.middleware.label": "Middleware",
   "chain-of-responsibility.modes.middleware.desc": "An HTTP request passes through a chain of handlers: AuthHandler validates the token, ValidationHandler checks the request body, and ThrottleHandler enforces rate limits. Each handler either processes the request or passes it to the next handler in the chain.",
@@ -1065,50 +1534,77 @@
     "Flexible ordering: handlers can be rearranged, added, or removed at runtime"
   ],
   "chain-of-responsibility.details.middleware.concepts": [
-    { "term": "Handler", "definition": "An interface declaring handle(request) and setNext(handler). Each handler either processes the request or delegates to the next." },
-    { "term": "Concrete Handler", "definition": "A specific handler (AuthHandler, ValidationHandler, ThrottleHandler) that implements its own check logic." },
-    { "term": "Chain", "definition": "A linked list of handlers where each handler holds a reference to the next. The request flows through until handled." },
-    { "term": "Client", "definition": "Assembles the chain and sends requests to the first handler. Doesn't know which handler will ultimately process the request." }
+    {
+      "term": "Handler",
+      "definition": "An interface declaring handle(request) and setNext(handler). Each handler either processes the request or delegates to the next."
+    },
+    {
+      "term": "Concrete Handler",
+      "definition": "A specific handler (AuthHandler, ValidationHandler, ThrottleHandler) that implements its own check logic."
+    },
+    {
+      "term": "Chain",
+      "definition": "A linked list of handlers where each handler holds a reference to the next. The request flows through until handled."
+    },
+    {
+      "term": "Client",
+      "definition": "Assembles the chain and sends requests to the first handler. Doesn't know which handler will ultimately process the request."
+    }
   ],
   "chain-of-responsibility.details.middleware.tradeoffs.pros": [
-    "Decouples request senders from receivers \u2014 promotes loose coupling",
+    "Decouples request senders from receivers — promotes loose coupling",
     "Handlers can be dynamically added, removed, or reordered",
-    "Each handler has a single responsibility \u2014 easy to test and maintain",
-    "Follows Open/Closed Principle \u2014 new handlers don't affect existing ones"
+    "Each handler has a single responsibility — easy to test and maintain",
+    "Follows Open/Closed Principle — new handlers don't affect existing ones"
   ],
   "chain-of-responsibility.details.middleware.tradeoffs.cons": [
-    "No guarantee that the request will be handled \u2014 it can fall through the chain",
+    "No guarantee that the request will be handled — it can fall through the chain",
     "Debugging can be difficult when tracking which handler processed a request",
     "Performance overhead if the chain is long and most handlers just pass through",
     "Circular references in the chain can cause infinite loops"
   ],
   "chain-of-responsibility.details.middleware.tradeoffs.whenToUse": "Use when multiple objects can handle a request and the handler isn't known in advance, when you want to issue a request to one of several objects without specifying the receiver explicitly, or in middleware pipelines, event processing, and logging frameworks.",
-  "chain-of-responsibility.tooltip.client": "Client sends HTTP request to the handler chain",
-  "chain-of-responsibility.tooltip.handler": "Handler interface \u2014 declares handle() and setNext() methods",
-  "chain-of-responsibility.tooltip.auth": "AuthHandler validates JWT tokens on incoming requests",
-  "chain-of-responsibility.tooltip.valid": "ValidationHandler validates request body against schema",
-  "chain-of-responsibility.tooltip.throttle": "ThrottleHandler enforces rate limiting per client IP",
-  "chain-of-responsibility.tooltip.obj-auth": "AuthHandler passed \u2014 token is valid",
-  "chain-of-responsibility.tooltip.obj-valid": "ValidationHandler passed \u2014 request body is valid",
-  "chain-of-responsibility.tooltip.obj-throttle": "ThrottleHandler passed \u2014 rate limit not exceeded",
-  "chain-of-responsibility.tooltip.obj-response": "All handlers passed \u2014 200 OK response returned",
-  "chain-of-responsibility.step.middleware.0": "Client sends HTTP request",
-  "chain-of-responsibility.step.middleware.1": "Request enters middleware chain",
-  "chain-of-responsibility.step.middleware.2": "AuthHandler checks JWT token",
-  "chain-of-responsibility.step.middleware.3": "Token valid \u2192 pass to next handler",
-  "chain-of-responsibility.step.middleware.4": "ValidationHandler validates request body",
-  "chain-of-responsibility.step.middleware.5": "Validation passed \u2192 pass to next handler",
-  "chain-of-responsibility.step.middleware.6": "ThrottleHandler checks rate limit",
-  "chain-of-responsibility.step.middleware.7": "All handlers passed \u2192 return 200 OK",
-  "chain-of-responsibility.stepLabel.middleware": "Process request via Chain of Responsibility",
   "chain-of-responsibility.depRules": [
-    { "name": "Handler (interface)", "role": "Declares handle(request) and setNext(handler) methods" },
-    { "name": "AuthHandler", "role": "Validates authentication tokens" },
-    { "name": "ValidationHandler", "role": "Validates request data against rules" },
-    { "name": "ThrottleHandler", "role": "Enforces rate limiting per client" },
-    { "name": "Client", "role": "Sends request through the handler chain" }
+    {
+      "name": "Handler (interface)",
+      "role": "Declares handle(request) and setNext(handler) methods"
+    },
+    {
+      "name": "AuthHandler",
+      "role": "Validates authentication tokens"
+    },
+    {
+      "name": "ValidationHandler",
+      "role": "Validates request data against rules"
+    },
+    {
+      "name": "ThrottleHandler",
+      "role": "Refuses requests above the limit"
+    },
+    {
+      "name": "Client",
+      "role": "Sends request through the handler chain"
+    }
   ],
-
+  "chain-of-responsibility.tooltip.client": "Client sends HTTP request to the handler chain",
+  "chain-of-responsibility.tooltip.handler": "Handler interface — declares handle() and setNext() methods",
+  "chain-of-responsibility.tooltip.abstract": "AbstractHandler keeps the reference to the next handler and passes the request to it by default",
+  "chain-of-responsibility.tooltip.auth": "AuthHandler answers 401 if the request has no Bearer token",
+  "chain-of-responsibility.tooltip.valid": "ValidationHandler answers 422 if the body has no name",
+  "chain-of-responsibility.tooltip.throttle": "ThrottleHandler counts requests and answers 429 above the limit",
+  "chain-of-responsibility.tooltip.obj-auth": "AuthHandler passed — token is valid",
+  "chain-of-responsibility.tooltip.obj-valid": "ValidationHandler passed — request body is valid",
+  "chain-of-responsibility.tooltip.obj-throttle": "ThrottleHandler passed — rate limit not exceeded",
+  "chain-of-responsibility.tooltip.obj-response": "All handlers passed — 200 OK response returned",
+  "chain-of-responsibility.step.middleware.0": "Three handlers are created and linked: each knows only the next one",
+  "chain-of-responsibility.step.middleware.1": "The client gives the request to the first link",
+  "chain-of-responsibility.step.middleware.2": "The token is there, so AuthHandler passes the request on",
+  "chain-of-responsibility.step.middleware.3": "The body has a name, so ValidationHandler passes it on too",
+  "chain-of-responsibility.step.middleware.4": "The limit is not exceeded and there is no next handler: the answer is 200",
+  "chain-of-responsibility.step.middleware.5": "The response returns to the client",
+  "chain-of-responsibility.step.middleware.6": "Another request, this time without a token",
+  "chain-of-responsibility.step.middleware.7": "AuthHandler answers itself: the rest of the chain never sees the request",
+  "chain-of-responsibility.stepLabel.middleware": "Process request via Chain of Responsibility",
   "iterator.name": "Iterator",
   "iterator.modes.playlist.label": "Playlist",
   "iterator.modes.playlist.desc": "A Playlist (aggregate) creates a PlaylistIterator that traverses its Song collection sequentially. The client uses hasNext()/next() to iterate without knowing the internal storage structure of the playlist.",
@@ -1120,10 +1616,22 @@
     "Multiple traversals: different iterators can traverse the same collection simultaneously"
   ],
   "iterator.details.playlist.concepts": [
-    { "term": "Aggregate", "definition": "The Playlist collection that stores songs and provides a createIterator() factory method." },
-    { "term": "Iterator", "definition": "An interface declaring hasNext() and next() methods for sequential access to elements." },
-    { "term": "Concrete Iterator", "definition": "PlaylistIterator that maintains traversal state (current index) and knows how to access Playlist elements." },
-    { "term": "Element", "definition": "A Song object stored in the collection, accessed sequentially through the iterator." }
+    {
+      "term": "Aggregate",
+      "definition": "The Playlist collection that stores songs and provides a createIterator() factory method."
+    },
+    {
+      "term": "Iterator",
+      "definition": "An interface declaring hasNext() and next() methods for sequential access to elements."
+    },
+    {
+      "term": "Concrete Iterator",
+      "definition": "PlaylistIterator that maintains traversal state (current index) and knows how to access Playlist elements."
+    },
+    {
+      "term": "Element",
+      "definition": "A Song object stored in the collection, accessed sequentially through the iterator."
+    }
   ],
   "iterator.details.playlist.tradeoffs.pros": [
     "Hides the internal structure of collections from clients",
@@ -1138,31 +1646,44 @@
     "Adds extra classes for each collection type"
   ],
   "iterator.details.playlist.tradeoffs.whenToUse": "Use when you want to access a collection's elements without exposing its internal structure, when you need to support multiple traversal algorithms over a collection, or when you want a uniform interface for traversing different collection types.",
-  "iterator.tooltip.playlist": "Playlist stores songs and creates iterators for traversal",
-  "iterator.tooltip.iterator": "Iterator interface \u2014 declares hasNext() and next() methods",
-  "iterator.tooltip.bidir": "Extends Iterator with reverse traversal \u2014 hasPrevious() and previous()",
-  "iterator.tooltip.concrete": "Bidirectional PlaylistIterator \u2014 traverses forward and backward",
-  "iterator.tooltip.obj-song1": "Song: Bohemian Rhapsody \u2014 first element",
-  "iterator.tooltip.obj-song2": "Song: Imagine \u2014 second element",
-  "iterator.tooltip.obj-song3": "Song: Hotel California \u2014 third element",
-  "iterator.tooltip.obj-iter": "PlaylistIterator instance after completing traversal",
-  "iterator.step.playlist.0": "Client calls playlist.createIterator()",
-  "iterator.step.playlist.1": "Returns PlaylistIterator instance",
-  "iterator.step.playlist.2": "hasNext() \u2192 true (index=0)",
-  "iterator.step.playlist.3": "next() \u2192 Song: Bohemian Rhapsody",
-  "iterator.step.playlist.4": "next() \u2192 Song: Imagine",
-  "iterator.step.playlist.5": "next() \u2192 Song: Hotel California",
-  "iterator.step.playlist.6": "hasPrevious() \u2192 true (index=2)",
-  "iterator.step.playlist.7": "previous() \u2192 Song: Imagine (index=1)",
-  "iterator.step.playlist.8": "Traversal complete \u2014 forward and backward navigation demonstrated",
-  "iterator.stepLabel.playlist": "Traverse playlist via Iterator pattern",
   "iterator.depRules": [
-    { "name": "Playlist (Aggregate)", "role": "Collection of songs that creates iterators" },
-    { "name": "Iterator (interface)", "role": "Defines hasNext() and next() traversal contract" },
-    { "name": "PlaylistIterator", "role": "Concrete iterator over Playlist songs" },
-    { "name": "Song", "role": "Element being iterated over" }
+    {
+      "name": "Playlist (Aggregate)",
+      "role": "Collection of songs that creates iterators"
+    },
+    {
+      "name": "Iterator (interface)",
+      "role": "Defines hasNext() and next() traversal contract"
+    },
+    {
+      "name": "PlaylistIterator",
+      "role": "Concrete iterator over Playlist songs"
+    },
+    {
+      "name": "Song",
+      "role": "Element being iterated over"
+    }
   ],
-
+  "iterator.tooltip.playlist": "Playlist stores songs and creates iterators for traversal",
+  "iterator.tooltip.client": "Knows only createIterator(), hasNext() and next()",
+  "iterator.tooltip.iterator": "Iterator interface — declares hasNext() and next() methods",
+  "iterator.tooltip.song": "Song is an element of the collection",
+  "iterator.tooltip.concrete": "PlaylistIterator walks one playlist and keeps the current index",
+  "iterator.tooltip.obj-iter": "PlaylistIterator instance after completing traversal",
+  "iterator.tooltip.song1": "The first song in the playlist, songs[0]",
+  "iterator.tooltip.song2": "The second song in the playlist, songs[1]",
+  "iterator.tooltip.song3": "The third song in the playlist, songs[2]",
+  "iterator.step.playlist.0": "The client does not ask how the songs are stored, only for a way to walk them",
+  "iterator.step.playlist.1": "The iterator remembers the playlist and its own position: index = 0",
+  "iterator.step.playlist.2": "0 is less than 3, so there is something to play",
+  "iterator.step.playlist.3": "The client asks for the next song",
+  "iterator.step.playlist.4": "The iterator returns the first song and moves its index to 1",
+  "iterator.step.playlist.5": "The same call again: the position lives in the iterator, not in the client",
+  "iterator.step.playlist.6": "The second song, index = 2",
+  "iterator.step.playlist.7": "And once more",
+  "iterator.step.playlist.8": "The third song, index = 3",
+  "iterator.step.playlist.9": "3 is not less than 3: the loop ends. Another iterator would start from 0 again",
+  "iterator.stepLabel.playlist": "Traverse playlist via Iterator pattern",
   "mediator.name": "Mediator",
   "mediator.modes.chatroom.label": "Chat Room",
   "mediator.modes.chatroom.desc": "A ChatRoom (mediator) coordinates communication between User objects. Instead of users referencing each other directly, they send messages through the ChatRoom, which broadcasts to all participants except the sender.",
@@ -1174,46 +1695,65 @@
     "Open/Closed Principle: new colleague types can be added without changing existing ones"
   ],
   "mediator.details.chatroom.concepts": [
-    { "term": "Mediator", "definition": "An interface declaring sendMessage() for routing messages between colleagues." },
-    { "term": "Concrete Mediator", "definition": "ChatRoom implements the mediator interface and knows all registered users to route messages." },
-    { "term": "Colleague", "definition": "User objects that communicate through the mediator rather than directly with each other." },
-    { "term": "Message", "definition": "Data sent from one colleague to others, routed through the mediator." }
+    {
+      "term": "Mediator",
+      "definition": "An interface declaring sendMessage() for routing messages between colleagues."
+    },
+    {
+      "term": "Concrete Mediator",
+      "definition": "ChatRoom implements the mediator interface and knows all registered users to route messages."
+    },
+    {
+      "term": "Colleague",
+      "definition": "User objects that communicate through the mediator rather than directly with each other."
+    },
+    {
+      "term": "Message",
+      "definition": "Data sent from one colleague to others, routed through the mediator."
+    }
   ],
   "mediator.details.chatroom.tradeoffs.pros": [
-    "Reduces coupling \u2014 components communicate through a single mediator",
+    "Reduces coupling — components communicate through a single mediator",
     "Centralizes complex communication logic in one place",
     "Components can be reused independently of the mediator",
     "Simplifies object protocols from many-to-many to one-to-many"
   ],
   "mediator.details.chatroom.tradeoffs.cons": [
     "Mediator can become a God Object if too much logic accumulates",
-    "Single point of failure \u2014 if the mediator fails, all communication stops",
+    "Single point of failure — if the mediator fails, all communication stops",
     "Can be harder to understand the flow when all communication is indirect",
     "Performance bottleneck if all messages route through one object"
   ],
   "mediator.details.chatroom.tradeoffs.whenToUse": "Use when a set of objects communicate in complex but well-defined ways, when reusing an object is difficult because it references many other objects, or when you want to customize behavior distributed between several classes without creating many subclasses.",
-  "mediator.arrow.mediates": "mediates",
-  "mediator.tooltip.mediator": "Mediator interface \u2014 declares sendMessage() for routing messages",
-  "mediator.tooltip.chatroom": "ChatRoom manages users and broadcasts messages to all except sender",
-  "mediator.tooltip.user": "User communicates through the mediator, not directly with other users",
-  "mediator.tooltip.obj-alice": "Alice \u2014 a user in the chat room",
-  "mediator.tooltip.obj-bob": "Bob \u2014 a user in the chat room",
-  "mediator.tooltip.obj-charlie": "Charlie \u2014 a user in the chat room",
-  "mediator.step.chatroom.0": "Users join the chat room",
-  "mediator.step.chatroom.1": "Alice joins ChatRoom",
-  "mediator.step.chatroom.2": "Bob joins ChatRoom",
-  "mediator.step.chatroom.3": "Charlie joins ChatRoom",
-  "mediator.step.chatroom.4": "Alice calls send(\"Hello everyone!\")",
-  "mediator.step.chatroom.5": "ChatRoom broadcasts to all except sender",
-  "mediator.step.chatroom.6": "Bob.receive(\"Hello everyone!\", Alice)",
-  "mediator.step.chatroom.7": "Charlie.receive(\"Hello everyone!\", Alice)",
-  "mediator.stepLabel.chatroom": "Chat room communication via Mediator pattern",
   "mediator.depRules": [
-    { "name": "Mediator (interface)", "role": "Defines sendMessage(message, sender) contract" },
-    { "name": "ChatRoom", "role": "Concrete mediator that routes messages between users" },
-    { "name": "User", "role": "Colleague that communicates via the mediator" }
+    {
+      "name": "Mediator (interface)",
+      "role": "Defines sendMessage(message, sender) contract"
+    },
+    {
+      "name": "ChatRoom",
+      "role": "Concrete mediator that routes messages between users"
+    },
+    {
+      "name": "User",
+      "role": "Colleague that communicates via the mediator"
+    }
   ],
-
+  "mediator.tooltip.user": "User communicates through the mediator, not directly with other users",
+  "mediator.tooltip.mediator": "Mediator interface — declares sendMessage() for routing messages",
+  "mediator.tooltip.chatroom": "ChatRoom manages users and broadcasts messages to all except sender",
+  "mediator.tooltip.obj-alice": "Alice — a user in the chat room",
+  "mediator.tooltip.obj-bob": "Bob — a user in the chat room",
+  "mediator.tooltip.obj-charlie": "Charlie — a user in the chat room",
+  "mediator.step.chatroom.0": "Alice wants to say something. She has no reference to Bob or Charlie",
+  "mediator.step.chatroom.1": "She knows only the mediator and gives the message to it",
+  "mediator.step.chatroom.2": "ChatRoom walks its users and skips the sender; Bob is first",
+  "mediator.step.chatroom.3": "Charlie gets the same message",
+  "mediator.step.chatroom.4": "Bob answers in the same way",
+  "mediator.step.chatroom.5": "Again only through the mediator",
+  "mediator.step.chatroom.6": "Now Alice is a recipient",
+  "mediator.step.chatroom.7": "A fourth user would mean one more addUser() and no change in User",
+  "mediator.stepLabel.chatroom": "Chat room communication via Mediator pattern",
   "memento.name": "Memento",
   "memento.modes.editor.label": "Text Editor",
   "memento.modes.editor.desc": "An Editor (originator) creates EditorState snapshots (mementos) that are stored in a History (caretaker). The editor can type text, save snapshots, and restore previous states for undo functionality.",
@@ -1225,14 +1765,26 @@
     "State externalization: the originator's state is externalized without violating encapsulation"
   ],
   "memento.details.editor.concepts": [
-    { "term": "Originator", "definition": "The Editor that creates mementos containing snapshots of its current state and can restore from them." },
-    { "term": "Memento", "definition": "EditorState \u2014 an immutable snapshot of the editor's content at a specific point in time." },
-    { "term": "Caretaker", "definition": "History \u2014 stores and manages a stack of mementos without examining or modifying their contents." },
-    { "term": "Snapshot", "definition": "A frozen copy of the originator's state that can be used to restore the originator later." }
+    {
+      "term": "Originator",
+      "definition": "The Editor that creates mementos containing snapshots of its current state and can restore from them."
+    },
+    {
+      "term": "Memento",
+      "definition": "EditorState — an immutable snapshot of the editor's content at a specific point in time."
+    },
+    {
+      "term": "Caretaker",
+      "definition": "History — stores and manages a stack of mementos without examining or modifying their contents."
+    },
+    {
+      "term": "Snapshot",
+      "definition": "A frozen copy of the originator's state that can be used to restore the originator later."
+    }
   ],
   "memento.details.editor.tradeoffs.pros": [
     "Provides undo/redo without exposing implementation details",
-    "Preserves encapsulation \u2014 only the originator accesses its own state",
+    "Preserves encapsulation — only the originator accesses its own state",
     "Simplifies the originator by offloading history management to the caretaker",
     "Snapshots can be serialized for persistence or network transfer"
   ],
@@ -1243,80 +1795,114 @@
     "Frequent snapshots of complex objects can impact performance"
   ],
   "memento.details.editor.tradeoffs.whenToUse": "Use when you need to provide undo/redo functionality, when you need to save and restore object state without violating encapsulation, or when direct access to an object's state would expose implementation details.",
+  "memento.depRules": [
+    {
+      "name": "Editor (Originator)",
+      "role": "Creates and restores from state snapshots"
+    },
+    {
+      "name": "EditorState (Memento)",
+      "role": "Immutable snapshot of editor content"
+    },
+    {
+      "name": "History (Caretaker)",
+      "role": "Stores and manages the memento stack"
+    }
+  ],
+  "memento.tooltip.history": "History (caretaker) maintains a stack of saved states",
+  "memento.tooltip.client": "Decides when to save and when to undo",
   "memento.tooltip.editor": "Editor (originator) creates and restores from state snapshots",
   "memento.tooltip.memento": "EditorState stores an immutable snapshot of editor content",
-  "memento.tooltip.history": "History (caretaker) maintains a stack of saved states",
   "memento.tooltip.obj-state1": "Snapshot of editor content: \"Hello\"",
-  "memento.tooltip.obj-state2": "Snapshot of editor content: \"Hello World\"",
-  "memento.tooltip.obj-state3": "Restored snapshot: \"Hello\"",
-  "memento.tooltip.obj-editor": "Editor instance after restore operation",
-  "memento.step.editor.0": "Editor: type(\"Hello\")",
-  "memento.step.editor.1": "Editor.save() \u2192 create EditorState(\"Hello\")",
-  "memento.step.editor.2": "Push EditorState to History",
-  "memento.step.editor.3": "Editor: type(\" World\") \u2192 content = \"Hello World\"",
-  "memento.step.editor.4": "Save() \u2192 push \"Hello World\" to History",
-  "memento.step.editor.5": "Undo requested \u2192 History.pop()",
-  "memento.step.editor.6": "Editor.restore(state) \u2192 content = \"Hello\"",
-  "memento.step.editor.7": "Editor restored to \"Hello\"",
+  "memento.step.editor.0": "The first text is typed",
+  "memento.step.editor.1": "Before the next change the client asks for a snapshot",
+  "memento.step.editor.2": "Only the editor knows its private state, so it builds the memento itself",
+  "memento.step.editor.3": "History keeps the snapshot and never looks inside",
+  "memento.step.editor.4": "The content changes, the snapshot does not",
+  "memento.step.editor.5": "Undo: the client asks for the last snapshot",
+  "memento.step.editor.6": "It is taken off the stack",
+  "memento.step.editor.7": "The client hands it back to the editor",
+  "memento.step.editor.8": "The editor reads the snapshot: the content is \"Hello\" again",
   "memento.stepLabel.editor": "Save and restore via Memento pattern",
-  "memento.depRules": [
-    { "name": "Editor (Originator)", "role": "Creates and restores from state snapshots" },
-    { "name": "EditorState (Memento)", "role": "Immutable snapshot of editor content" },
-    { "name": "History (Caretaker)", "role": "Stores and manages the memento stack" }
-  ],
-
   "template-method.name": "Template Method",
   "template-method.modes.mining.label": "Data Mining",
-  "template-method.modes.mining.desc": "A DataMiner abstract class defines a mine() template method with a fixed algorithm skeleton: openFile \u2192 extractData \u2192 parseData \u2192 analyze \u2192 sendReport. Subclasses (CSVMiner, JSONMiner, XMLMiner) override the variable steps while the invariant steps remain in the base class.",
+  "template-method.modes.mining.desc": "A DataMiner abstract class defines a mine() template method with a fixed algorithm skeleton: openFile → extractData → parseData → analyze → sendReport. Subclasses (CSVMiner, JSONMiner, XMLMiner) override the variable steps while the invariant steps remain in the base class.",
   "template-method.details.mining.principles": [
     "Define algorithm skeleton: the template method outlines the steps, subclasses fill in the details",
-    "Hollywood Principle: 'Don't call us, we'll call you' \u2014 the base class calls subclass methods",
+    "Hollywood Principle: 'Don't call us, we'll call you' — the base class calls subclass methods",
     "Code reuse: common steps (analyze, sendReport) live in the base class, not duplicated",
     "Open/Closed Principle: new miners can be added by subclassing without changing the template",
     "Inversion of Control: the base class controls the algorithm flow, subclasses customize steps"
   ],
   "template-method.details.mining.concepts": [
-    { "term": "Template Method", "definition": "The mine() method that defines the algorithm skeleton. It calls abstract and concrete methods in a specific order." },
-    { "term": "Abstract Class", "definition": "DataMiner declares the template method and abstract steps (openFile, extractData, parseData) that subclasses must implement." },
-    { "term": "Concrete Class", "definition": "CSVMiner, JSONMiner, XMLMiner \u2014 each overrides the abstract steps to handle their specific file format." },
-    { "term": "Hook Method", "definition": "Optional methods with default implementation that subclasses can override for additional customization points." }
+    {
+      "term": "Template Method",
+      "definition": "The mine() method that defines the algorithm skeleton. It calls abstract and concrete methods in a specific order."
+    },
+    {
+      "term": "Abstract Class",
+      "definition": "DataMiner declares the template method and abstract steps (openFile, extractData, parseData) that subclasses must implement."
+    },
+    {
+      "term": "Concrete Class",
+      "definition": "CSVMiner, JSONMiner, XMLMiner — each overrides the abstract steps to handle their specific file format."
+    },
+    {
+      "term": "Hook Method",
+      "definition": "Optional methods with default implementation that subclasses can override for additional customization points."
+    }
   ],
   "template-method.details.mining.tradeoffs.pros": [
-    "Eliminates code duplication \u2014 common logic stays in the base class",
+    "Eliminates code duplication — common logic stays in the base class",
     "Provides a clear algorithm structure that's easy to understand",
-    "Subclasses customize only the parts that vary \u2014 less code to write",
+    "Subclasses customize only the parts that vary — less code to write",
     "Enforces consistent algorithm structure across all variants"
   ],
   "template-method.details.mining.tradeoffs.cons": [
-    "Requires inheritance \u2014 limits flexibility compared to composition-based patterns",
+    "Requires inheritance — limits flexibility compared to composition-based patterns",
     "More steps in the template mean more methods to override",
     "Violates Liskov Substitution if subclasses suppress base class steps",
     "Can be hard to maintain when the template has many optional hook methods"
   ],
   "template-method.details.mining.tradeoffs.whenToUse": "Use when you have several classes with similar algorithms that differ only in certain steps, when you want to let subclasses extend specific steps of an algorithm without changing its structure, or when you want to control the extension points available to subclasses.",
+  "template-method.depRules": [
+    {
+      "name": "DataMiner (Abstract Class)",
+      "role": "Defines mine() template method with algorithm skeleton"
+    },
+    {
+      "name": "CSVMiner",
+      "role": "Overrides steps for CSV file processing"
+    },
+    {
+      "name": "JSONMiner",
+      "role": "Overrides steps for JSON file processing"
+    },
+    {
+      "name": "XMLMiner",
+      "role": "Overrides steps for XML file processing"
+    }
+  ],
+  "template-method.tooltip.client": "Creates the miner it needs and calls only mine()",
   "template-method.tooltip.abstract": "DataMiner defines mine() template with abstract steps for subclasses to override",
   "template-method.tooltip.csv": "CSVMiner overrides openFile/extractData/parseData for CSV files",
-  "template-method.tooltip.json": "JSONMiner overrides openFile/extractData/parseData for JSON files",
-  "template-method.tooltip.xml": "XMLMiner overrides openFile/extractData/parseData for XML files",
   "template-method.tooltip.obj-csv": "Runtime CSVMiner instance after mining pipeline",
-  "template-method.tooltip.obj-json": "Runtime JSONMiner instance \u2014 same template, different format",
-  "template-method.tooltip.obj-xml": "Runtime XMLMiner instance \u2014 same template, different format",
-  "template-method.step.mining.0": "Call mine() template method on CSVMiner",
-  "template-method.step.mining.1": "Step 1: openFile(\"data.csv\")",
-  "template-method.step.mining.2": "Step 2: extractData() \u2192 raw CSV rows",
-  "template-method.step.mining.3": "Step 3: parseData() \u2192 structured records",
-  "template-method.step.mining.4": "Step 4: analyze() \u2014 common logic in base class",
-  "template-method.step.mining.5": "Step 5: sendReport() \u2014 common logic in base class",
-  "template-method.step.mining.6": "Mining pipeline complete for CSV",
-  "template-method.step.mining.7": "Same template works for JSON/XML miners",
+  "template-method.tooltip.json": "JSONMiner overrides openFile/extractData/parseData for JSON files",
+  "template-method.tooltip.obj-json": "Runtime JSONMiner instance — same template, different format",
+  "template-method.tooltip.xml": "XMLMiner overrides openFile/extractData/parseData for XML files",
+  "template-method.step.mining.0": "The client chooses the subclass, and with it the file format",
+  "template-method.step.mining.1": "mine() is inherited: the order of the steps is written once, in DataMiner",
+  "template-method.step.mining.2": "Step 1 belongs to the subclass: the base class calls down",
+  "template-method.step.mining.3": "Step 2: the text is read from the file",
+  "template-method.step.mining.4": "Step 3: CSV lines become records",
+  "template-method.step.mining.5": "Step 4 is common to all formats, so it stays in the base class",
+  "template-method.step.mining.6": "Step 5 is common too",
+  "template-method.step.mining.7": "The client gets the finished analysis",
+  "template-method.step.mining.8": "Another format, another subclass",
+  "template-method.step.mining.9": "The same mine(), not a line of it repeated",
+  "template-method.step.mining.10": "Only the three format-specific steps are different",
+  "template-method.step.mining.11": "After the common analyze() and sendReport() the client gets the same kind of result",
   "template-method.stepLabel.mining": "Data mining pipeline via Template Method",
-  "template-method.depRules": [
-    { "name": "DataMiner (Abstract Class)", "role": "Defines mine() template method with algorithm skeleton" },
-    { "name": "CSVMiner", "role": "Overrides steps for CSV file processing" },
-    { "name": "JSONMiner", "role": "Overrides steps for JSON file processing" },
-    { "name": "XMLMiner", "role": "Overrides steps for XML file processing" }
-  ],
-
   "visitor.name": "Visitor",
   "visitor.modes.export.label": "Shape Export",
   "visitor.modes.export.desc": "An XMLExportVisitor and JSONExportVisitor traverse a collection of shapes (Circle, Rectangle) via double dispatch. Each shape's accept(visitor) method calls the appropriate visit method, allowing new export formats to be added without modifying shape classes.",
@@ -1328,16 +1914,28 @@
     "Accumulation: visitors can gather state as they traverse the object structure"
   ],
   "visitor.details.export.concepts": [
-    { "term": "Client / Object Structure", "definition": "The client creates a visitor, holds a collection of elements (shapes), and iterates them calling accept(visitor) on each — driving the double dispatch process." },
-    { "term": "Visitor", "definition": "An interface declaring visit methods for each element type (visitCircle, visitRectangle). Each concrete visitor implements a specific operation." },
-    { "term": "Element", "definition": "Shape interface with accept(visitor) method. Each concrete element calls the appropriate visit method on the visitor." },
-    { "term": "Double Dispatch", "definition": "Two polymorphic calls: first on the element (accept), then on the visitor (visitX). This selects the correct method based on both types." }
+    {
+      "term": "Client / Object Structure",
+      "definition": "The client creates a visitor, holds a collection of elements (shapes), and iterates them calling accept(visitor) on each — driving the double dispatch process."
+    },
+    {
+      "term": "Visitor",
+      "definition": "An interface declaring visit methods for each element type (visitCircle, visitRectangle). Each concrete visitor implements a specific operation."
+    },
+    {
+      "term": "Element",
+      "definition": "Shape interface with accept(visitor) method. Each concrete element calls the appropriate visit method on the visitor."
+    },
+    {
+      "term": "Double Dispatch",
+      "definition": "Two polymorphic calls: first on the element (accept), then on the visitor (visitX). This selects the correct method based on both types."
+    }
   ],
   "visitor.details.export.tradeoffs.pros": [
-    "Easy to add new operations \u2014 just create a new visitor class",
+    "Easy to add new operations — just create a new visitor class",
     "Related operations are grouped in one visitor, not scattered across element classes",
     "Visitors can accumulate state while traversing the object structure",
-    "Follows Single Responsibility \u2014 each visitor handles one concern"
+    "Follows Single Responsibility — each visitor handles one concern"
   ],
   "visitor.details.export.tradeoffs.cons": [
     "Adding new element types requires updating all visitors",
@@ -1346,35 +1944,57 @@
     "Not suitable when element classes change frequently"
   ],
   "visitor.details.export.tradeoffs.whenToUse": "Use when you need to perform many unrelated operations on objects in a structure and want to avoid polluting their classes, when the object structure rarely changes but new operations are added frequently, or when you want to accumulate state across a complex object structure.",
-  "visitor.tooltip.client": "Client \u2014 creates visitors, iterates shapes, and calls accept(visitor) on each",
-  "visitor.tooltip.visitor": "Visitor interface \u2014 declares visitCircle() and visitRectangle() methods",
-  "visitor.tooltip.shape": "Shape interface \u2014 declares accept(visitor) for double dispatch",
-  "visitor.tooltip.xml": "XMLExportVisitor exports shapes to XML format",
-  "visitor.tooltip.json": "JSONExportVisitor exports shapes to JSON format",
-  "visitor.tooltip.circle": "Circle shape with radius, implements accept(visitor)",
-  "visitor.tooltip.rect": "Rectangle shape with width and height, implements accept(visitor)",
-  "visitor.tooltip.obj-xml": "Runtime XMLExportVisitor instance processing shapes",
-  "visitor.tooltip.obj-json": "Runtime JSONExportVisitor instance \u2014 same traversal, different output",
-  "visitor.tooltip.obj-circle": "Circle instance after export",
-  "visitor.tooltip.obj-rect": "Rectangle instance after export",
-  "visitor.step.export.0": "Client creates XMLExportVisitor",
-  "visitor.step.export.1": "XMLExportVisitor instantiated",
-  "visitor.step.export.2": "circle.accept(xmlVisitor)",
-  "visitor.step.export.3": "visitCircle(circle) \u2192 \"<circle r=5/>\"",
-  "visitor.step.export.4": "rectangle.accept(xmlVisitor)",
-  "visitor.step.export.5": "visitRectangle(rect) \u2192 \"<rect w=10 h=5/>\"",
-  "visitor.step.export.6": "Circle exported to XML",
-  "visitor.step.export.7": "Rectangle exported to XML",
-  "visitor.step.export.8": "Client swaps to JSONExportVisitor",
-  "visitor.step.export.9": "All shapes exported \u2014 no shape code changed",
-  "visitor.stepLabel.export": "Export shapes via Visitor pattern",
   "visitor.depRules": [
-    { "name": "Client", "role": "Creates visitors, iterates shapes, and calls accept(visitor) on each" },
-    { "name": "Visitor (interface)", "role": "Declares visit methods for each shape type" },
-    { "name": "XMLExportVisitor", "role": "Exports shapes to XML format" },
-    { "name": "JSONExportVisitor", "role": "Exports shapes to JSON format" },
-    { "name": "Shape (interface)", "role": "Declares accept(visitor) for double dispatch" },
-    { "name": "Circle", "role": "Concrete shape with radius" },
-    { "name": "Rectangle", "role": "Concrete shape with width and height" }
-  ]
+    {
+      "name": "Client",
+      "role": "Creates visitors, iterates shapes, and calls accept(visitor) on each"
+    },
+    {
+      "name": "ExportVisitor (interface)",
+      "role": "Declares visit methods for each shape type"
+    },
+    {
+      "name": "XMLExportVisitor",
+      "role": "Exports shapes to XML format"
+    },
+    {
+      "name": "JSONExportVisitor",
+      "role": "Exports shapes to JSON format"
+    },
+    {
+      "name": "Shape (interface)",
+      "role": "Declares accept(visitor) for double dispatch"
+    },
+    {
+      "name": "Circle",
+      "role": "Concrete shape with radius"
+    },
+    {
+      "name": "Rectangle",
+      "role": "Concrete shape with width and height"
+    }
+  ],
+  "visitor.tooltip.shape": "Shape interface — declares accept(visitor) for double dispatch",
+  "visitor.tooltip.client": "Client — creates visitors, iterates shapes, and calls accept(visitor) on each",
+  "visitor.tooltip.visitor": "ExportVisitor interface — one visit method for every type of shape",
+  "visitor.tooltip.circle": "Circle shape with radius, implements accept(visitor)",
+  "visitor.tooltip.obj-circle": "Circle instance after export",
+  "visitor.tooltip.rect": "Rectangle shape with width and height, implements accept(visitor)",
+  "visitor.tooltip.obj-rect": "Rectangle instance after export",
+  "visitor.tooltip.xml": "XMLExportVisitor exports shapes to XML format",
+  "visitor.tooltip.obj-xml": "Runtime XMLExportVisitor instance processing shapes",
+  "visitor.tooltip.json": "JSONExportVisitor exports shapes to JSON format",
+  "visitor.tooltip.obj-json": "Runtime JSONExportVisitor instance — same traversal, different output",
+  "visitor.step.export.0": "The operation \"export to XML\" is an object of its own",
+  "visitor.step.export.1": "First dispatch: the call depends on the type of the shape",
+  "visitor.step.export.2": "Second dispatch: the circle picks visitCircle() and passes itself",
+  "visitor.step.export.3": "The circle returns what the visitor produced",
+  "visitor.step.export.4": "The same accept() on another shape",
+  "visitor.step.export.5": "The rectangle picks its own method: no instanceof anywhere",
+  "visitor.step.export.6": "The XML export is complete",
+  "visitor.step.export.7": "A new format is a new visitor; the shapes stay as they are",
+  "visitor.step.export.8": "The circle is asked with the same method",
+  "visitor.step.export.9": "But it now reaches the JSON visitor",
+  "visitor.step.export.10": "The result is JSON; the rectangle is exported in the same way",
+  "visitor.stepLabel.export": "Export shapes via Visitor pattern"
 }

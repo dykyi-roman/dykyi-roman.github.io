@@ -1,21 +1,19 @@
 /* ===== Builder Pattern ===== */
 
-PV['builder'] = {};
+PV.patterns['builder'] = {};
 
-PV['builder'].modes = [
+PV.patterns['builder'].modes = [
     { id: 'house', label: 'House', desc: 'Step-by-step house construction: foundation, walls, roof, interior — Director orchestrates the sequence.' }
 ];
 
-PV['builder'].depRules = [
+PV.patterns['builder'].depRules = [
     { name: 'Director', role: 'Constructs an object using the Builder interface in a specific order' },
     { name: 'Builder (Interface)', role: 'Declares step-by-step construction methods' },
     { name: 'Concrete Builder', role: 'Implements construction steps and tracks the product being built' },
     { name: 'Product', role: 'The complex object being constructed step by step' }
 ];
 
-/* ---------- Details per mode ---------- */
-
-PV['builder'].details = {
+PV.patterns['builder'].details = {
     house: {
         principles: [
             'Separate the construction algorithm (Director) from the object representation (Builder)',
@@ -42,7 +40,6 @@ PV['builder'].details = {
                 'Overall complexity increases — requires Director, Builder interface, concrete builders, and Product',
                 'Overkill for simple objects that can be constructed in a single step',
                 'The number of classes grows with each new product variant',
-                'Director adds unnecessary abstraction when the construction sequence is trivial or never varies',
                 'Director adds unnecessary abstraction when the construction sequence is trivial or never varies'
             ],
             whenToUse: 'Use when construction involves multiple steps that must follow a specific order, when the same process should create different representations, or when you want to avoid a constructor with many parameters.'
@@ -50,222 +47,78 @@ PV['builder'].details = {
     }
 };
 
-/* =================================================================
-   MODE: house
-   ================================================================= */
+/* ===== Diagram & Flow ===== */
 
-function renderBuilderHouse() {
-    var canvas = document.getElementById('pv-canvas');
-    canvas.innerHTML =
-        '<div class="layout-pattern-hierarchy">' +
-            /* Row 1: Director (right-aligned) */
-            '<div class="pv-hierarchy-row" style="justify-content: flex-end; width: 100%; padding-right: 100px;">' +
-                PV.renderClass('cls-director', 'Director', {
-                    methods: ['constructHouse(builder)'],
-                    tooltip: I18N.t('builder.tooltip.director', null, 'Orchestrates the construction sequence by calling builder methods in order')
-                }) +
-            '</div>' +
-            PV.renderArrowConnector(I18N.t('ui.legend.uses', null, 'uses')) +
-            /* Row 2: HouseBuilder (right-aligned) */
-            '<div class="pv-hierarchy-row" style="justify-content: flex-end; width: 100%; padding-right: 40px;">' +
-                PV.renderClass('cls-house-builder', 'HouseBuilder', {
-                    stereotype: 'interface',
-                    methods: ['buildFoundation()', 'buildWalls()', 'buildRoof()', 'buildInterior()', 'getResult(): House'],
-                    tooltip: I18N.t('builder.tooltip.house-builder', null, 'Abstract builder interface declaring all construction steps')
-                }) +
-            '</div>' +
-            /* Row 3: House (with checkmarks) + :House + Concrete Builders */
-            '<div class="pv-hierarchy-row" style="gap: 20px; align-items: flex-start; width: 100%;">' +
-                '<div style="position: relative; margin-right: 80px;">' +
-                    '<div id="obj-b-house" class="pv-object" style="position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); margin-bottom: 10px; padding: 8px 12px; font-size: 11px; white-space: nowrap;">:House</div>' +
-                    '<div class="pv-class-box" id="cls-house" data-tooltip="' + I18N.t('builder.tooltip.house', null, 'Product assembled step by step — each property is set during construction') + '">' +
-                        '<div class="pv-class-header">House</div>' +
-                        '<div class="pv-class-section">' +
-                            '<div style="display:flex;align-items:center;gap:6px;padding:2px 0;">' +
-                                '<span id="prop-foundation" class="pv-object" style="display:inline;border:none;padding:0;background:none;font-size:13px;color:#10B981;border-radius:0;text-align:left;">✓</span>' +
-                                '<span style="font-size:11px;font-family:inherit;color:var(--pv-text-light);">foundation</span>' +
-                            '</div>' +
-                            '<div style="display:flex;align-items:center;gap:6px;padding:2px 0;">' +
-                                '<span id="prop-walls" class="pv-object" style="display:inline;border:none;padding:0;background:none;font-size:13px;color:#10B981;border-radius:0;text-align:left;">✓</span>' +
-                                '<span style="font-size:11px;font-family:inherit;color:var(--pv-text-light);">walls</span>' +
-                            '</div>' +
-                            '<div style="display:flex;align-items:center;gap:6px;padding:2px 0;">' +
-                                '<span id="prop-roof" class="pv-object" style="display:inline;border:none;padding:0;background:none;font-size:13px;color:#10B981;border-radius:0;text-align:left;">✓</span>' +
-                                '<span style="font-size:11px;font-family:inherit;color:var(--pv-text-light);">roof</span>' +
-                            '</div>' +
-                            '<div style="display:flex;align-items:center;gap:6px;padding:2px 0;">' +
-                                '<span id="prop-interior" class="pv-object" style="display:inline;border:none;padding:0;background:none;font-size:13px;color:#10B981;border-radius:0;text-align:left;">✓</span>' +
-                                '<span style="font-size:11px;font-family:inherit;color:var(--pv-text-light);">interior</span>' +
-                            '</div>' +
-                        '</div>' +
-                    '</div>' +
-                '</div>' +
-                PV.renderClass('cls-wooden-builder', 'WoodenHouseBuilder', {
-                    methods: ['buildFoundation()', 'buildWalls()', 'buildRoof()', 'buildInterior()', 'getResult(): House'],
-                    tooltip: I18N.t('builder.tooltip.wooden-builder', null, 'Builds a wooden house with log foundation, timber walls, shingle roof')
-                }) +
-                PV.renderClass('cls-stone-builder', 'StoneHouseBuilder', {
-                    methods: ['buildFoundation()', 'buildWalls()', 'buildRoof()', 'buildInterior()', 'getResult(): House'],
-                    tooltip: I18N.t('builder.tooltip.stone-builder', null, 'Builds a stone house with concrete foundation, stone walls, tile roof')
-                }) +
-            '</div>' +
-            '<div class="pv-flow-legend">' +
-                '<div class="legend-item"><span class="legend-line-sync"></span> ' + I18N.t('ui.legend.flow', null, 'Flow') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-create"></span> ' + I18N.t('ui.legend.create', null, 'Create') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-response"></span> ' + I18N.t('ui.legend.return', null, 'Return') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-inherit"></span> ' + I18N.t('ui.legend.inherit', null, 'Inherit') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-depend"></span> ' + I18N.t('ui.legend.uses', null, 'Uses') + '</div>' +
-                '<div class="legend-item"><span style="display:inline-block;width:20px;height:14px;border:2px dashed var(--pv-accent);border-radius:2px;background:var(--pv-accent-bg);"></span> ' + I18N.t('ui.legend.object', null, 'Object') + '</div>' +
-                '<div class="legend-item"><span style="color:#10B981;font-weight:bold;font-size:13px;">✓</span> ' + I18N.t('ui.legend.property', null, 'Property') + '</div>' +
-            '</div>' +
-        '</div>';
+PV.registerMode('builder', 'house', {
+    request: 'Build a wooden house step by step',
 
-    setTimeout(function() {
-        PV.renderRelation('cls-wooden-builder', 'cls-house-builder', 'inherit');
-        PV.renderRelation('cls-stone-builder', 'cls-house-builder', 'inherit');
-        PV.renderRelation('cls-director', 'cls-house-builder', 'depend');
-        PV.renderRelation('cls-house', 'cls-wooden-builder', 'depend');
-    }, 100);
-}
-
-PV['builder'].house = {
-    init: function() {
-        renderBuilderHouse();
+    view: function(v) {
+        var parts = ['buildFoundation()', 'buildWalls()', 'buildRoof()', 'buildInterior()'];
+        var build = parts.concat('getResult(): House');
+        var declare = build.map(function(text) { return { text: text, abstract: true }; });
+        return v.row([
+            v.cls('bd-client', 'Client', { methods: ['orderHouse()'], tip: ['client', 'Creates a builder, hands it to the Director and takes the result from the builder'] }),
+            v.cls('bd-director', 'Director', { methods: ['constructHouse(builder)'], tip: ['director', 'Orchestrates the construction sequence by calling builder methods in order'] }),
+            v.cls('bd-house-builder', 'HouseBuilder', { stereotype: 'interface', methods: declare, tip: ['house-builder', 'Abstract builder interface declaring all construction steps'] })
+        ], { gap: 110, style: 'align-items:center' }) +
+        v.row([
+            v.col([
+                v.cls('bd-house', 'House', {
+                    fields: [
+                        { text: 'foundation =', live: 'bd-val-foundation', value: 'null' },
+                        { text: 'walls =', live: 'bd-val-walls', value: 'null' },
+                        { text: 'roof =', live: 'bd-val-roof', value: 'null' },
+                        { text: 'interior =', live: 'bd-val-interior', value: 'null' }
+                    ],
+                    tip: ['house', 'Product assembled step by step — each property is set during construction']
+                }),
+                v.obj('bd-obj-house', ':House', { tip: ['obj-house', 'The House under construction, kept inside the builder'] })
+            ]),
+            v.col([
+                v.cls('bd-wooden-builder', 'WoodenHouseBuilder', { fields: ['house: House'], methods: build, tip: ['wooden-builder', 'Builds a wooden house with log foundation, timber walls, shingle roof'] }),
+                v.obj('bd-obj-builder', ':WoodenHouseBuilder', { tip: ['obj-builder', 'Instance of WoodenHouseBuilder created by the client'] })
+            ]),
+            v.cls('bd-stone-builder', 'StoneHouseBuilder', { fields: ['house: House'], methods: build, tip: ['stone-builder', 'Builds a stone house with concrete foundation, stone walls, tile roof'] })
+        ], { gap: 90 });
     },
-    stepOptions: function() { return { requestLabel: I18N.t('builder.stepLabel.house', null, 'Build a wooden house step by step') }; },
-    steps: function() {
-        return [
-            {
-                elementId: 'cls-director',
-                label: 'Director.constructHouse()',
-                description: 'Director begins construction by calling builder methods in order',
-                descriptionKey: 'builder.step.house.0',
-                logType: 'REQUEST',
-                noArrowFromPrev: true,
-                badgePosition: 'top'
-            },
-            {
-                elementId: 'obj-b-house',
-                label: 'new House()',
-                description: 'WoodenHouseBuilder creates an empty House in constructor',
-                descriptionKey: 'builder.step.house.init',
-                logType: 'CREATE',
-                spawnId: 'obj-b-house',
-                spawnLabel: ':House',
-                arrowFromId: 'cls-wooden-builder'
-            },
-            {
-                elementId: 'cls-wooden-builder',
-                label: 'buildFoundation()',
-                description: 'Builder lays the foundation — log pilings for wooden house',
-                descriptionKey: 'builder.step.house.1',
-                logType: 'FLOW',
-                arrowFromId: 'cls-director',
-                arrowFromOffset: -2.0,
-                arrowToOffset: -2.0
-            },
-            {
-                elementId: 'cls-house',
-                label: 'foundation set',
-                description: 'Product property "foundation" is now initialized',
-                descriptionKey: 'builder.step.house.2',
-                logType: 'PROPERTY',
-                spawnId: 'prop-foundation',
-                spawnLabel: 'foundation',
-                arrowFromId: 'cls-wooden-builder',
-                arrowFromOffset: { x: 0, y: -0.75 },
-                arrowToOffset: { x: 0, y: -0.75 }
-            },
-            {
-                elementId: 'cls-wooden-builder',
-                label: 'buildWalls()',
-                description: 'Builder erects walls — timber frame with insulation',
-                descriptionKey: 'builder.step.house.3',
-                logType: 'FLOW',
-                arrowFromId: 'cls-director',
-                arrowFromOffset: -0.7,
-                arrowToOffset: -0.7
-            },
-            {
-                elementId: 'cls-house',
-                label: 'walls set',
-                description: 'Product property "walls" is now initialized',
-                descriptionKey: 'builder.step.house.4',
-                logType: 'PROPERTY',
-                spawnId: 'prop-walls',
-                spawnLabel: 'walls',
-                arrowFromId: 'cls-wooden-builder',
-                arrowFromOffset: { x: 0, y: -0.25 },
-                arrowToOffset: { x: 0, y: -0.25 }
-            },
-            {
-                elementId: 'cls-wooden-builder',
-                label: 'buildRoof()',
-                description: 'Builder installs roof — wooden shingles',
-                descriptionKey: 'builder.step.house.5',
-                logType: 'FLOW',
-                arrowFromId: 'cls-director',
-                arrowFromOffset: 0.7,
-                arrowToOffset: 0.7
-            },
-            {
-                elementId: 'cls-house',
-                label: 'roof set',
-                description: 'Product property "roof" is now initialized',
-                descriptionKey: 'builder.step.house.6',
-                logType: 'PROPERTY',
-                spawnId: 'prop-roof',
-                spawnLabel: 'roof',
-                arrowFromId: 'cls-wooden-builder',
-                arrowFromOffset: { x: 0, y: 0.25 },
-                arrowToOffset: { x: 0, y: 0.25 }
-            },
-            {
-                elementId: 'cls-wooden-builder',
-                label: 'buildInterior()',
-                description: 'Builder finishes interior — rustic wood paneling',
-                descriptionKey: 'builder.step.house.7',
-                logType: 'FLOW',
-                arrowFromId: 'cls-director',
-                arrowFromOffset: 2.0,
-                arrowToOffset: 2.0
-            },
-            {
-                elementId: 'cls-house',
-                label: 'interior set',
-                description: 'Product property "interior" is now initialized',
-                descriptionKey: 'builder.step.house.8',
-                logType: 'PROPERTY',
-                spawnId: 'prop-interior',
-                spawnLabel: 'interior',
-                arrowFromId: 'cls-wooden-builder',
-                arrowFromOffset: { x: 0, y: 0.75 },
-                arrowToOffset: { x: 0, y: 0.75 }
-            },
-            {
-                elementId: 'cls-director',
-                label: 'getResult()',
-                description: 'Builder returns the fully constructed House to Director',
-                descriptionKey: 'builder.step.house.9',
-                logType: 'RESPONSE',
-                arrowFromId: 'cls-wooden-builder'
-            },
-            {
-                elementId: 'obj-b-house',
-                label: ':House returned',
-                description: 'Fully assembled House returned to the client',
-                descriptionKey: 'builder.step.house.10',
-                logType: 'RESPONSE',
-                arrowFromId: 'cls-director'
-            }
-        ];
-    },
-    run: function() {
-        PV.animateFlow(PV['builder'].house.steps(), { requestLabel: 'Build a wooden house step by step' });
-    }
-};
+    relations: [
+        ['bd-client', 'bd-director', 'depend'],
+        ['bd-director', 'bd-house-builder', 'depend'],
+        ['bd-wooden-builder', 'bd-house-builder', 'implement'],
+        ['bd-stone-builder', 'bd-house-builder', 'implement'],
+        ['bd-wooden-builder', 'bd-house', 'compose']
+    ],
+    steps: [
+        { elementId: 'bd-wooden-builder', label: 'new WoodenHouseBuilder()',
+              description: 'The client creates a builder; the builder starts with an empty House inside', logType: 'CREATE', arrowFromId: 'bd-client', spawnId: ['bd-obj-builder', 'bd-obj-house'] },
+        { elementId: 'bd-director', label: 'constructHouse(builder)',
+              description: 'The client hands the builder to the Director, which knows the order of the steps', logType: 'REQUEST', arrowFromId: 'bd-client' },
+        { elementId: 'bd-wooden-builder', label: 'buildFoundation()',
+              description: 'Builder lays the foundation — log pilings for wooden house', logType: 'FLOW' },
+        { elementId: 'bd-house', label: 'foundation',
+              description: 'Product property "foundation" is now initialized', logType: 'PROPERTY', values: { 'bd-val-foundation': 'log pilings' } },
+        { elementId: 'bd-wooden-builder', label: 'buildWalls()',
+              description: 'Builder erects walls — timber frame with insulation', logType: 'FLOW', arrowFromId: 'bd-director' },
+        { elementId: 'bd-house', label: 'walls',
+              description: 'Product property "walls" is now initialized', logType: 'PROPERTY', noArrowFromPrev: true, values: { 'bd-val-walls': 'timber frame' } },
+        { elementId: 'bd-wooden-builder', label: 'buildRoof()',
+              description: 'Builder installs roof — wooden shingles', logType: 'FLOW', arrowFromId: 'bd-director' },
+        { elementId: 'bd-house', label: 'roof',
+              description: 'Product property "roof" is now initialized', logType: 'PROPERTY', noArrowFromPrev: true, values: { 'bd-val-roof': 'wooden shingles' } },
+        { elementId: 'bd-wooden-builder', label: 'buildInterior()',
+              description: 'Builder finishes interior — rustic wood paneling', logType: 'FLOW', arrowFromId: 'bd-director' },
+        { elementId: 'bd-house', label: 'interior',
+              description: 'Product property "interior" is now initialized', logType: 'PROPERTY', noArrowFromPrev: true, values: { 'bd-val-interior': 'rustic wood' } },
+        { elementId: 'bd-wooden-builder', label: 'getResult()',
+              description: 'The client asks its builder for the result — the Director never touches the product', logType: 'REQUEST', arrowFromId: 'bd-client' },
+        { elementId: 'bd-client', label: 'return House',
+              description: 'The finished House goes to the client; StoneHouseBuilder would give another house by the same steps', logType: 'RESPONSE', arrowFromId: 'bd-wooden-builder' }
+    ]
+});
 
-PV['builder'].codeExamples = {
+/* ===== Code Examples ===== */
+
+PV.patterns['builder'].codeExamples = {
     house: {
         php: `<?php
 declare(strict_types=1);
@@ -315,19 +168,19 @@ class StoneHouseBuilder implements HouseBuilder
 
 class Director
 {
-    public function constructHouse(HouseBuilder $builder): House
+    public function constructHouse(HouseBuilder $builder): void
     {
         $builder->buildFoundation()
                 ->buildWalls()
                 ->buildRoof()
                 ->buildInterior();
-        return $builder->getResult();
     }
 }
 
 // Client
-$director = new Director();
-$house = $director->constructHouse(new WoodenHouseBuilder());`,
+$builder = new WoodenHouseBuilder();
+(new Director())->constructHouse($builder);
+print_r($builder->getResult());`,
 
         go: `package main
 
@@ -364,14 +217,15 @@ func (b *StoneHouseBuilder) BuildRoof() HouseBuilder       { b.house.Roof = "Cla
 func (b *StoneHouseBuilder) BuildInterior() HouseBuilder   { b.house.Interior = "Modern finish"; return b }
 func (b *StoneHouseBuilder) GetResult() House              { return b.house }
 
-func ConstructHouse(b HouseBuilder) House {
+// Director: knows the order of the steps, not the product
+func ConstructHouse(b HouseBuilder) {
 	b.BuildFoundation().BuildWalls().BuildRoof().BuildInterior()
-	return b.GetResult()
 }
 
 func main() {
-	house := ConstructHouse(&WoodenHouseBuilder{})
-	fmt.Printf("%+v\\n", house)
+	builder := &WoodenHouseBuilder{}
+	ConstructHouse(builder)
+	fmt.Printf("%+v\\n", builder.GetResult())
 }`,
 
         python: `from abc import ABC, abstractmethod
@@ -433,15 +287,14 @@ class StoneHouseBuilder(HouseBuilder):
 
 
 class Director:
-    def construct_house(self, builder: HouseBuilder) -> House:
+    def construct_house(self, builder: HouseBuilder) -> None:
         builder.build_foundation().build_walls().build_roof().build_interior()
-        return builder.get_result()
 
 
 # Client
-director = Director()
-house = director.construct_house(WoodenHouseBuilder())
-print(house)`,
+builder = WoodenHouseBuilder()
+Director().construct_house(builder)
+print(builder.get_result())`,
 
         rust: `use std::fmt;
 
@@ -485,14 +338,15 @@ impl HouseBuilder for WoodenHouseBuilder {
     fn get_result(self) -> House                { self.house }
 }
 
-fn construct_house<B: HouseBuilder>(mut builder: B) -> House {
+// Director: knows the order of the steps, not the product
+fn construct_house<B: HouseBuilder>(builder: &mut B) {
     builder.build_foundation().build_walls().build_roof().build_interior();
-    builder.get_result()
 }
 
 fn main() {
-    let house = construct_house(WoodenHouseBuilder::new());
-    println!("{house}");
+    let mut builder = WoodenHouseBuilder::new();
+    construct_house(&mut builder);
+    println!("{}", builder.get_result());
 }`
     }
 }

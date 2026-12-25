@@ -1,17 +1,17 @@
 /* ===== DFS (Depth-First Search) ===== */
 
-AV['dfs'] = {};
+AV['dfs'] = { name: 'DFS' };
 
 AV['dfs'].modes = [
     { id: 'standard', label: 'Standard', desc: 'Classic DFS: explores a graph as deep as possible before backtracking, using a LIFO stack. Starting from node A, it dives down one path until reaching a dead-end, then backtracks to explore unvisited branches.' }
 ];
 
 AV['dfs'].depRules = [
-    { name: 'Time', role: 'O(V + E) \u2014 visits every vertex and edge once', type: 'good' },
-    { name: 'Space', role: 'O(V) \u2014 stack + visited set', type: 'info' },
-    { name: 'Shortest Path', role: 'No \u2014 does not guarantee shortest path', type: 'bad' },
-    { name: 'Complete', role: 'Yes \u2014 always finds a solution if one exists', type: 'good' },
-    { name: 'Cycle Detection', role: 'Yes \u2014 naturally detects back edges / cycles', type: 'good' },
+    { name: 'Time', role: 'O(V + E) — every vertex is visited once, every edge is checked at most twice', type: 'good' },
+    { name: 'Space', role: 'O(V + E) — a node can be on the stack several times; the recursive version needs O(V)', type: 'info' },
+    { name: 'Shortest Path', role: 'No — does not guarantee shortest path', type: 'bad' },
+    { name: 'Complete', role: 'Yes — in finite graphs, thanks to the visited set', type: 'good' },
+    { name: 'Cycle Detection', role: 'Yes — naturally detects back edges / cycles', type: 'good' },
     { name: 'Data Structure', role: 'LIFO Stack', type: 'info' }
 ];
 
@@ -20,7 +20,7 @@ AV['dfs'].details = {
         principles: [
             'Start from a source node and push it onto a LIFO stack',
             'While the stack is not empty: pop a node from the top',
-            'If the node has not been visited, mark it as visited and explore its neighbors',
+            'If the node is already visited, skip it; otherwise mark it as visited and explore its neighbors',
             'Push all unvisited neighbors onto the stack',
             'This naturally explores as deeply as possible before backtracking'
         ],
@@ -32,16 +32,16 @@ AV['dfs'].details = {
         ],
         tradeoffs: {
             pros: [
-                'Memory-efficient for deep, narrow graphs \u2014 stack depth is O(V) worst case',
+                'Memory-efficient for wide, shallow graphs — keeps only the current path and the branches left on it',
                 'Natural basis for topological sorting of DAGs',
                 'Detects cycles efficiently via back-edge detection',
                 'Foundation for finding connected components and strongly connected components',
                 'Simple recursive or iterative implementation'
             ],
             cons: [
-                'Does not find shortest paths \u2014 path found depends on neighbor ordering',
+                'Does not find shortest paths — path found depends on neighbor ordering',
                 'Can get stuck in deep branches if graph is very deep',
-                'Traversal order depends on neighbor ordering \u2014 not deterministic without sorting',
+                'Traversal order depends on the order of neighbors — another order gives another traversal',
                 'Less intuitive than BFS for distance-related problems'
             ],
             whenToUse: 'Use DFS when you need to explore all reachable nodes, detect cycles, perform topological sorting, or find connected components. For shortest paths in unweighted graphs, use BFS instead.'
@@ -49,145 +49,78 @@ AV['dfs'].details = {
     }
 };
 
-AV['dfs'].legendItems = [
-    { swatch: 'av-legend-node-start', i18nKey: 'av.legend.dfs_start' },
-    { swatch: 'av-legend-node-unvisited', i18nKey: 'av.legend.unvisited' },
-    { swatch: 'av-legend-node-queued', i18nKey: 'av.legend.in_stack' },
-    { swatch: 'av-legend-node-visiting', i18nKey: 'av.legend.visiting' },
-    { swatch: 'av-legend-node-visited', i18nKey: 'av.legend.visited' },
-    { swatch: 'av-legend-edge-active', i18nKey: 'av.legend.edge_exploring' },
-    { swatch: 'av-legend-visit-order', i18nKey: 'av.legend.dfs_order', swatchContent: '#' }
-];
+/* ===== Steps ===== */
+AV['dfs'].standard = AV.traversing({
+    view: [AV.parts.queue('stack'), AV.parts.graph],
 
-/* Same graph as BFS for direct comparison */
-AV['dfs']._graph = {
-    nodes: [
-        { id: 'A', x: 450, y: 55 },
-        { id: 'B', x: 250, y: 160 },
-        { id: 'C', x: 650, y: 160 },
-        { id: 'D', x: 100, y: 290 },
-        { id: 'E', x: 350, y: 290 },
-        { id: 'F', x: 550, y: 290 },
-        { id: 'G', x: 450, y: 390 }
+    legend: [
+        { swatch: 'node-start', key: 'start_node', text: 'Start Node' },
+        { swatch: 'node-unvisited', key: 'unvisited', text: 'Unvisited' },
+        { swatch: 'node-queued', key: 'in_stack', text: 'In Stack' },
+        { swatch: 'node-visiting', key: 'visiting', text: 'Visiting' },
+        { swatch: 'node-visited', key: 'visited', text: 'Visited' },
+        { swatch: 'edge-active', key: 'edge_exploring', text: 'Edge Exploring' },
+        { swatch: 'visit-order', key: 'visit_order', text: 'Visit Order' }
     ],
-    edges: [
-        ['A', 'B'], ['A', 'C'],
-        ['B', 'D'], ['B', 'E'],
-        ['C', 'F'],
-        ['D', 'E'],
-        ['E', 'G'], ['F', 'G']
-    ],
-    adjacency: {
-        A: ['B', 'C'],
-        B: ['A', 'D', 'E'],
-        C: ['A', 'F'],
-        D: ['B', 'E'],
-        E: ['B', 'D', 'G'],
-        F: ['C', 'G'],
-        G: ['E', 'F']
-    }
-};
 
-/* ===== Standard Mode ===== */
-AV['dfs'].standard = {
-    init: function() {
-        var g = AV['dfs']._graph;
-        AV.renderGraph(g.nodes, g.edges);
-        AV['dfs']._markStartNode('A');
-        AV.renderStack([]);
-        AV._setGraphStatLabels();
+    say: {
+        PUSH: ['av.log.push', 'Push {node} (depth {depth}) | Stack: [{queue}]'],
+        POP: ['av.log.pop', 'Pop {node} (depth {depth}), unvisited neighbors: {count} | Stack: [{queue}]'],
+        POP_AGAIN: ['av.log.pop_again', 'Pop {node}: already visited — skip | Stack: [{queue}]'],
+        EDGE: function(step) {
+            return step.known
+                ? ['av.log.edge_visited', 'Edge {from}→{to}: {to} is already visited — skip']
+                : ['av.log.edge_push', 'Edge {from}→{to}: {to} is not visited — push it'];
+        },
+        VISIT: ['av.log.visit_dfs', '{node} done (depth {depth}), all neighbors explored | Stack: [{queue}]'],
+        COMPLETE: ['av.log.complete_dfs', 'DFS complete: {visited}/{total} nodes, max depth {depth}']
     },
 
-    steps: function() {
-        var g = AV['dfs']._graph;
-        var adj = g.adjacency;
-        var start = 'A';
+    steps: function(data) {
+        var depth = {};    /* of every visited node */
+        var stack = [];    /* [{ node, depth }]; a node gets here once more from every new neighbor */
         var steps = [];
-        var visited = {};
-        var stack = [];
-        var maxDepth = 0;
-        var depthMap = {};
+        var node;
 
-        /* Push start */
-        stack.push(start);
-        depthMap[start] = 0;
-        steps.push({ type: 'PUSH', node: start, stack: stack.slice(), depth: 0 });
+        function names() {
+            return stack.map(function(entry) { return entry.node; });
+        }
 
+        function push(found, at) {
+            stack.push({ node: found, depth: at });
+            steps.push({ type: 'PUSH', node: found, depth: at, queue: names() });
+        }
+
+        function isNew(next) {
+            return !(next.node in depth);
+        }
+
+        function explore(next) {
+            steps.push({ type: 'EDGE', from: node, to: next.node, known: !isNew(next) });
+            if (isNew(next)) push(next.node, depth[node] + 1);
+        }
+
+        push(data.start, 0);
         while (stack.length > 0) {
-            var current = stack.pop();
-
-            if (visited[current]) {
-                /* Already visited (pushed multiple times) -- show pop and skip */
-                steps.push({ type: 'POP', node: current, stack: stack.slice(), depth: depthMap[current] || 0, neighborCount: 0, skipped: true });
+            var entry = stack.pop();
+            node = entry.node;
+            if (node in depth) {
+                steps.push({ type: 'POP_AGAIN', node: node, queue: names() });
                 continue;
             }
 
-            visited[current] = true;
-            var currentDepth = depthMap[current] || 0;
-            if (currentDepth > maxDepth) maxDepth = currentDepth;
-            var neighbors = adj[current] || [];
-            var unvisitedCount = 0;
-            for (var c = 0; c < neighbors.length; c++) {
-                if (!visited[neighbors[c]]) unvisitedCount++;
-            }
-
-            steps.push({ type: 'POP', node: current, stack: stack.slice(), depth: currentDepth, neighborCount: unvisitedCount });
-
-            for (var i = 0; i < neighbors.length; i++) {
-                var neighbor = neighbors[i];
-                var alreadyVisited = !!visited[neighbor];
-                steps.push({ type: 'EXPLORE_EDGE', from: current, to: neighbor, alreadyVisited: alreadyVisited, action: alreadyVisited ? 'skip' : 'push', stack: stack.slice() });
-
-                if (!alreadyVisited) {
-                    stack.push(neighbor);
-                    if (depthMap[neighbor] === undefined) {
-                        depthMap[neighbor] = currentDepth + 1;
-                    }
-                    steps.push({ type: 'PUSH', node: neighbor, stack: stack.slice(), depth: depthMap[neighbor] });
-                }
-            }
-
-            steps.push({ type: 'VISIT', node: current, stack: stack.slice(), depth: currentDepth });
+            depth[node] = entry.depth;
+            var neighbors = AV.neighbors(data, node);
+            steps.push({ type: 'POP', node: node, depth: depth[node], count: neighbors.filter(isNew).length, queue: names() });
+            neighbors.forEach(explore);
+            steps.push({ type: 'VISIT', node: node, depth: depth[node], queue: names() });
         }
 
-        steps.push({ type: 'COMPLETE', stack: [], totalVisited: Object.keys(visited).length, totalNodes: g.nodes.length, maxDepth: maxDepth });
-        return steps;
-    },
-
-    stepOptions: function() {
-        return { requestLabel: I18N.t('dfs.stepLabel', null, 'DFS \u2014 Standard') };
-    },
-
-    run: function() {
-        var g = AV['dfs']._graph;
-        AV.renderGraph(g.nodes, g.edges);
-        AV['dfs']._markStartNode('A');
-        AV.renderStack([]);
-        AV._setGraphStatLabels();
-        AV.animateFlow(
-            AV['dfs'].standard.steps(),
-            AV['dfs'].standard.stepOptions()
+        var depths = Object.keys(depth).map(function(id) { return depth[id]; });
+        steps.push(
+            { type: 'COMPLETE', visited: depths.length, total: data.nodes.length, depth: Math.max.apply(null, depths) },
+            { type: 'DONE' }
         );
+        return steps;
     }
-};
-
-/* ===== Helpers ===== */
-AV['dfs']._markStartNode = function(nodeId) {
-    var node = document.querySelector('.av-node[data-node="' + nodeId + '"]');
-    if (!node) return;
-
-    node.className.baseVal = 'av-node av-node-start';
-
-    if (node.querySelector('.av-start-ring')) return;
-
-    var circle = node.querySelector('circle:not(.av-visit-order-bg)');
-    if (!circle) return;
-    var cx = circle.getAttribute('cx');
-    var cy = circle.getAttribute('cy');
-
-    var ring = AV._createSVG('circle', {
-        cx: cx, cy: cy, r: 32,
-        'class': 'av-start-ring'
-    });
-    node.insertBefore(ring, node.firstChild);
-};
+});

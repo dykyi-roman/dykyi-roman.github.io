@@ -1,12 +1,12 @@
 /* ===== Abstract Factory Pattern ===== */
 
-PV['abstract-factory'] = {};
+PV.patterns['abstract-factory'] = {};
 
-PV['abstract-factory'].modes = [
+PV.patterns['abstract-factory'].modes = [
     { id: 'furniture', label: 'Furniture', desc: 'Furniture store: each style (Modern, Victorian) creates matching Chair, Table, and Sofa.' }
 ];
 
-PV['abstract-factory'].depRules = [
+PV.patterns['abstract-factory'].depRules = [
     { name: 'Abstract Factory', role: 'Declares creation methods for each product in the family' },
     { name: 'Concrete Factory', role: 'Implements creation methods for a specific product family/variant' },
     { name: 'Abstract Product', role: 'Interface for a type of product' },
@@ -14,8 +14,7 @@ PV['abstract-factory'].depRules = [
     { name: 'Client', role: 'Uses factories and products through abstract interfaces only' }
 ];
 
-/* ===== Details ===== */
-PV['abstract-factory'].details = {
+PV.patterns['abstract-factory'].details = {
     furniture: {
         principles: [
             'Program to interfaces: client code depends only on FurnitureFactory, Chair, Table, and Sofa abstractions',
@@ -49,138 +48,84 @@ PV['abstract-factory'].details = {
     }
 };
 
-/* ===== Mode: furniture ===== */
+/* ===== Diagram & Flow ===== */
 
-function renderFurnitureFactory() {
-    var canvas = document.getElementById('pv-canvas');
-    canvas.innerHTML =
-        '<div class="layout-pattern-hierarchy">' +
-            /* Abstract Factory + Concrete Factories (single row) */
-            '<div class="pv-hierarchy-row" style="justify-content: space-between; width: 100%;">' +
-                PV.renderClass('af-modern-factory', 'ModernFurnitureFactory', {
-                    methods: ['createChair(): Chair', 'createTable(): Table', 'createSofa(): Sofa'],
-                    tooltip: I18N.t('abstract-factory.tooltip.modern-factory', null, 'Concrete Factory: creates modern-style furniture')
-                }) +
-                PV.renderClass('af-factory', 'FurnitureFactory', {
-                    stereotype: 'interface',
-                    methods: ['createChair(): Chair', 'createTable(): Table', 'createSofa(): Sofa'],
-                    tooltip: I18N.t('abstract-factory.tooltip.factory', null, 'Abstract Factory: declares creation methods for each product in the family')
-                }) +
-                PV.renderClass('af-victorian-factory', 'VictorianFurnitureFactory', {
-                    methods: ['createChair(): Chair', 'createTable(): Table', 'createSofa(): Sofa'],
-                    tooltip: I18N.t('abstract-factory.tooltip.victorian-factory', null, 'Concrete Factory: creates Victorian-style furniture')
-                }) +
-            '</div>' +
-            PV.renderArrowConnector(I18N.t('ui.legend.creates', null, 'creates')) +
-            /* Abstract Products */
-            '<div class="pv-hierarchy-row">' +
-                PV.renderClass('af-chair', 'Chair', {
-                    stereotype: 'interface',
-                    methods: ['sitOn()'],
-                    tooltip: I18N.t('abstract-factory.tooltip.chair', null, 'Abstract Product: interface for chair objects')
-                }) +
-                PV.renderClass('af-table', 'Table', {
-                    stereotype: 'interface',
-                    methods: ['putOn()'],
-                    tooltip: I18N.t('abstract-factory.tooltip.table', null, 'Abstract Product: interface for table objects')
-                }) +
-                PV.renderClass('af-sofa', 'Sofa', {
-                    stereotype: 'interface',
-                    methods: ['lieOn()'],
-                    tooltip: I18N.t('abstract-factory.tooltip.sofa', null, 'Abstract Product: interface for sofa objects')
-                }) +
-            '</div>' +
-            PV.renderArrowConnector(I18N.t('ui.legend.inherit', null, 'implements')) +
-            /* Concrete Products — Modern row */
-            '<div class="pv-hierarchy-row">' +
-                PV.renderClass('af-modern-chair', 'ModernChair', {
-                    methods: ['sitOn()'],
-                    tooltip: I18N.t('abstract-factory.tooltip.modern-chair', null, 'Concrete Product: modern-style chair')
-                }) +
-                PV.renderClass('af-modern-table', 'ModernTable', {
-                    methods: ['putOn()'],
-                    tooltip: I18N.t('abstract-factory.tooltip.modern-table', null, 'Concrete Product: modern-style table')
-                }) +
-                PV.renderClass('af-modern-sofa', 'ModernSofa', {
-                    methods: ['lieOn()'],
-                    tooltip: I18N.t('abstract-factory.tooltip.modern-sofa', null, 'Concrete Product: modern-style sofa')
-                }) +
-            '</div>' +
-            /* Concrete Products — Victorian row (offset for checkerboard) */
-            '<div class="pv-hierarchy-row" style="padding-left: 200px;">' +
-                PV.renderClass('af-victorian-chair', 'VictorianChair', {
-                    methods: ['sitOn()'],
-                    tooltip: I18N.t('abstract-factory.tooltip.victorian-chair', null, 'Concrete Product: Victorian-style chair')
-                }) +
-                PV.renderClass('af-victorian-table', 'VictorianTable', {
-                    methods: ['putOn()'],
-                    tooltip: I18N.t('abstract-factory.tooltip.victorian-table', null, 'Concrete Product: Victorian-style table')
-                }) +
-                PV.renderClass('af-victorian-sofa', 'VictorianSofa', {
-                    methods: ['lieOn()'],
-                    tooltip: I18N.t('abstract-factory.tooltip.victorian-sofa', null, 'Concrete Product: Victorian-style sofa')
-                }) +
-            '</div>' +
-            /* Object Instances — Modern row (hidden) */
-            '<div class="pv-hierarchy-row">' +
-                PV.renderObject('obj-af-mchair', ':ModernChair', { tooltip: I18N.t('abstract-factory.tooltip.obj-mchair', null, 'Instance of ModernChair') }) +
-                PV.renderObject('obj-af-mtable', ':ModernTable', { tooltip: I18N.t('abstract-factory.tooltip.obj-mtable', null, 'Instance of ModernTable') }) +
-                PV.renderObject('obj-af-msofa', ':ModernSofa', { tooltip: I18N.t('abstract-factory.tooltip.obj-msofa', null, 'Instance of ModernSofa') }) +
-            '</div>' +
-            /* Object Instances — Victorian row (hidden, offset for checkerboard) */
-            '<div class="pv-hierarchy-row" style="padding-left: 200px;">' +
-                PV.renderObject('obj-af-vchair', ':VictorianChair', { tooltip: I18N.t('abstract-factory.tooltip.obj-vchair', null, 'Instance of VictorianChair') }) +
-                PV.renderObject('obj-af-vtable', ':VictorianTable', { tooltip: I18N.t('abstract-factory.tooltip.obj-vtable', null, 'Instance of VictorianTable') }) +
-                PV.renderObject('obj-af-vsofa', ':VictorianSofa', { tooltip: I18N.t('abstract-factory.tooltip.obj-vsofa', null, 'Instance of VictorianSofa') }) +
-            '</div>' +
-            '<div class="pv-flow-legend">' +
-                '<div class="legend-item"><span class="legend-line-sync"></span> ' + I18N.t('ui.legend.flow', null, 'Flow') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-create"></span> ' + I18N.t('ui.legend.create', null, 'Create') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-response"></span> ' + I18N.t('ui.legend.response', null, 'Response') + '</div>' +
-                '<div class="legend-item"><span class="legend-line-inherit"></span> ' + I18N.t('ui.legend.inherit', null, 'Inherit') + '</div>' +
-                '<div class="legend-item"><span style="display:inline-block;width:20px;height:14px;border:2px dashed var(--pv-accent);border-radius:2px;background:var(--pv-accent-bg);"></span> ' + I18N.t('ui.legend.object', null, 'Object') + '</div>' +
-                '<div class="legend-item"><span style="color:#10B981;font-weight:bold;font-size:13px;">✓</span> ' + I18N.t('ui.legend.property', null, 'Property') + '</div>' +
-            '</div>' +
-        '</div>';
+PV.registerMode('abstract-factory', 'furniture', {
+    request: 'Client furnishes a room with two factories',
 
-    setTimeout(function() {
-        PV.renderRelation('af-modern-factory', 'af-factory', 'inherit');
-        PV.renderRelation('af-victorian-factory', 'af-factory', 'inherit');
-        PV.renderRelation('af-modern-chair', 'af-chair', 'inherit');
-        PV.renderRelation('af-modern-table', 'af-table', 'inherit');
-        PV.renderRelation('af-modern-sofa', 'af-sofa', 'inherit');
-        PV.renderRelation('af-victorian-chair', 'af-chair', 'inherit');
-        PV.renderRelation('af-victorian-table', 'af-table', 'inherit');
-        PV.renderRelation('af-victorian-sofa', 'af-sofa', 'inherit');
-    }, 100);
-}
-
-PV['abstract-factory'].furniture = {
-    init: function() {
-        renderFurnitureFactory();
+    view: function(v) {
+        var create = ['createChair(): Chair', 'createTable(): Table', 'createSofa(): Sofa'];
+        var declare = create.map(function(text) { return { text: text, abstract: true }; });
+        return v.row([
+            v.cls('af-modern-factory', 'ModernFurnitureFactory', { methods: create, tip: ['modern-factory', 'Concrete Factory: creates modern-style furniture'] }),
+            v.col([
+                v.cls('af-client', 'Client', { methods: ['furnish(factory)'], tip: ['client', 'Works with FurnitureFactory and the product interfaces, never with a concrete style'] }),
+                v.cls('af-factory', 'FurnitureFactory', { stereotype: 'interface', methods: declare, tip: ['factory', 'Abstract Factory: declares creation methods for each product in the family'] })
+            ], { gap: 50 }),
+            v.cls('af-victorian-factory', 'VictorianFurnitureFactory', { methods: create, tip: ['victorian-factory', 'Concrete Factory: creates Victorian-style furniture'] })
+        ], { gap: 80, style: 'align-items:flex-end' }) +
+        v.row([
+            v.col([
+                v.cls('af-chair', 'Chair', { stereotype: 'interface', methods: [{ text: 'sitOn()', abstract: true }], tip: ['chair', 'Abstract Product: interface for chair objects'] }),
+                v.row([
+                    v.col([v.cls('af-modern-chair', 'ModernChair', { methods: ['sitOn()'], tip: ['modern-chair', 'Concrete Product: modern-style chair'] }), v.obj('af-obj-mchair', ':ModernChair', { tip: ['obj-mchair', 'Instance of ModernChair'] })]),
+                    v.col([v.cls('af-victorian-chair', 'VictorianChair', { methods: ['sitOn()'], tip: ['victorian-chair', 'Concrete Product: Victorian-style chair'] }), v.obj('af-obj-vchair', ':VictorianChair', { tip: ['obj-vchair', 'Instance of VictorianChair'] })])
+                ], { gap: 16 })
+            ], { gap: 50 }),
+            v.col([
+                v.cls('af-table', 'Table', { stereotype: 'interface', methods: [{ text: 'putOn()', abstract: true }], tip: ['table', 'Abstract Product: interface for table objects'] }),
+                v.row([
+                    v.col([v.cls('af-modern-table', 'ModernTable', { methods: ['putOn()'], tip: ['modern-table', 'Concrete Product: modern-style table'] }), v.obj('af-obj-mtable', ':ModernTable', { tip: ['obj-mtable', 'Instance of ModernTable'] })]),
+                    v.col([v.cls('af-victorian-table', 'VictorianTable', { methods: ['putOn()'], tip: ['victorian-table', 'Concrete Product: Victorian-style table'] }), v.obj('af-obj-vtable', ':VictorianTable', { tip: ['obj-vtable', 'Instance of VictorianTable'] })])
+                ], { gap: 16 })
+            ], { gap: 50 }),
+            v.col([
+                v.cls('af-sofa', 'Sofa', { stereotype: 'interface', methods: [{ text: 'lieOn()', abstract: true }], tip: ['sofa', 'Abstract Product: interface for sofa objects'] }),
+                v.row([
+                    v.col([v.cls('af-modern-sofa', 'ModernSofa', { methods: ['lieOn()'], tip: ['modern-sofa', 'Concrete Product: modern-style sofa'] }), v.obj('af-obj-msofa', ':ModernSofa', { tip: ['obj-msofa', 'Instance of ModernSofa'] })]),
+                    v.col([v.cls('af-victorian-sofa', 'VictorianSofa', { methods: ['lieOn()'], tip: ['victorian-sofa', 'Concrete Product: Victorian-style sofa'] }), v.obj('af-obj-vsofa', ':VictorianSofa', { tip: ['obj-vsofa', 'Instance of VictorianSofa'] })])
+                ], { gap: 16 })
+            ], { gap: 50 })
+        ], { gap: 24, cls: 'is-compact', style: 'margin-top:20px' });
     },
-    steps: function() {
-        return [
-            { elementId: 'af-factory', label: 'FurnitureFactory', description: 'Client requests a furniture set', descriptionKey: 'abstract-factory.step.furniture.0', logType: 'REQUEST', badgePosition: 'top' },
-            { elementId: 'af-modern-factory', label: 'ModernFurnitureFactory', description: 'Modern factory selected for this order', descriptionKey: 'abstract-factory.step.furniture.1', logType: 'FLOW' },
-            { elementId: 'af-modern-chair', label: 'createChair()', description: 'Factory calls createChair()', descriptionKey: 'abstract-factory.step.furniture.2', logType: 'FLOW', arrowFromId: 'af-modern-factory' },
-            { elementId: 'obj-af-mchair', label: 'ModernChair', description: 'ModernChair instance created', descriptionKey: 'abstract-factory.step.furniture.3', logType: 'CREATE', spawnId: 'obj-af-mchair', spawnLabel: 'ModernChair', arrowFromId: 'af-modern-chair' },
-            { elementId: 'af-modern-table', label: 'createTable()', description: 'Factory calls createTable()', descriptionKey: 'abstract-factory.step.furniture.4', logType: 'FLOW', arrowFromId: 'af-modern-factory' },
-            { elementId: 'obj-af-mtable', label: 'ModernTable', description: 'ModernTable instance created', descriptionKey: 'abstract-factory.step.furniture.5', logType: 'CREATE', spawnId: 'obj-af-mtable', spawnLabel: 'ModernTable', arrowFromId: 'af-modern-table' },
-            { elementId: 'af-modern-sofa', label: 'createSofa()', description: 'Factory calls createSofa()', descriptionKey: 'abstract-factory.step.furniture.6', logType: 'FLOW', arrowFromId: 'af-modern-factory' },
-            { elementId: 'obj-af-msofa', label: 'ModernSofa', description: 'ModernSofa instance created', descriptionKey: 'abstract-factory.step.furniture.7', logType: 'CREATE', spawnId: 'obj-af-msofa', spawnLabel: 'ModernSofa', arrowFromId: 'af-modern-sofa' },
-            { elementId: 'af-factory', label: 'FurnitureFactory', description: 'All modern products delivered to client', descriptionKey: 'abstract-factory.step.furniture.8', logType: 'RESPONSE', arrowFromId: 'obj-af-msofa' }
-        ];
-    },
-    stepOptions: function() {
-        return { requestLabel: I18N.t('abstract-factory.stepLabel.furniture', null, 'Client requests Modern furniture set') };
-    },
-    run: function() {
-        PV.animateFlow(PV['abstract-factory'].furniture.steps(), PV['abstract-factory'].furniture.stepOptions());
-    }
-};
+    relations: [
+        ['af-modern-factory', 'af-factory', 'implement'],
+        ['af-victorian-factory', 'af-factory', 'implement'],
+        ['af-client', 'af-factory', 'depend'],
+        ['af-modern-chair', 'af-chair', 'implement'],
+        ['af-victorian-chair', 'af-chair', 'implement'],
+        ['af-modern-table', 'af-table', 'implement'],
+        ['af-victorian-table', 'af-table', 'implement'],
+        ['af-modern-sofa', 'af-sofa', 'implement'],
+        ['af-victorian-sofa', 'af-sofa', 'implement']
+    ],
+    steps: [
+        { elementId: 'af-modern-factory', label: 'createChair()',
+              description: 'The client was given ModernFurnitureFactory but knows it only as FurnitureFactory', logType: 'REQUEST', arrowFromId: 'af-client' },
+        { elementId: 'af-modern-chair', label: 'new ModernChair()',
+              description: 'ModernChair instance created', logType: 'CREATE', spawnId: 'af-obj-mchair' },
+        { elementId: 'af-modern-table', label: 'new ModernTable()',
+              description: 'createTable() on the same factory gives a table of the same style', logType: 'CREATE', spawnId: 'af-obj-mtable', arrowFromId: 'af-modern-factory' },
+        { elementId: 'af-modern-sofa', label: 'new ModernSofa()',
+              description: 'createSofa() completes the family', logType: 'CREATE', spawnId: 'af-obj-msofa', arrowFromId: 'af-modern-factory' },
+        { elementId: 'af-client', label: 'return Chair, Table, Sofa',
+              description: 'The client gets a matching set: one concrete factory cannot mix styles', logType: 'RESPONSE', arrowFromId: 'af-modern-factory' },
+        { elementId: 'af-victorian-factory', label: 'createChair()',
+              description: 'Now the client is given VictorianFurnitureFactory — its own code stays the same', logType: 'REQUEST', arrowFromId: 'af-client' },
+        { elementId: 'af-victorian-chair', label: 'new VictorianChair()',
+              description: 'VictorianChair instance created', logType: 'CREATE', spawnId: 'af-obj-vchair' },
+        { elementId: 'af-victorian-table', label: 'new VictorianTable()',
+              description: 'VictorianTable instance created', logType: 'CREATE', spawnId: 'af-obj-vtable', arrowFromId: 'af-victorian-factory' },
+        { elementId: 'af-victorian-sofa', label: 'new VictorianSofa()',
+              description: 'VictorianSofa instance created', logType: 'CREATE', spawnId: 'af-obj-vsofa', arrowFromId: 'af-victorian-factory' },
+        { elementId: 'af-client', label: 'return Chair, Table, Sofa',
+              description: 'The whole family changed together, by swapping one object', logType: 'RESPONSE', arrowFromId: 'af-victorian-factory' }
+    ]
+});
 
-PV['abstract-factory'].codeExamples = {
+/* ===== Code Examples ===== */
+
+PV.patterns['abstract-factory'].codeExamples = {
     furniture: {
         php: `<?php
 declare(strict_types=1);

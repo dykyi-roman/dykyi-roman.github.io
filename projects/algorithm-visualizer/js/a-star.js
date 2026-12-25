@@ -1,25 +1,25 @@
 /* ===== A* (A-star) Pathfinding Algorithm ===== */
 
-AV['a-star'] = {};
+AV['a-star'] = { name: 'A*' };
 
 AV['a-star'].modes = [
-    { id: 'standard', label: 'Standard', desc: 'A* finds the lowest-cost path from a start node to a goal node by ordering the frontier by f(n) = g(n) + h(n): the known cost from start plus a heuristic estimate to the goal. With an admissible heuristic, A* is optimal and typically expands fewer nodes than Dijkstra.' }
+    { id: 'standard', label: 'Standard', desc: 'A* finds the lowest-cost path from a start node to a goal node by ordering the frontier by f(n) = g(n) + h(n): the known cost from start plus a heuristic estimate to the goal. With a consistent heuristic, as here, A* is optimal and typically expands fewer nodes than Dijkstra.' }
 ];
 
 AV['a-star'].depRules = [
-    { name: 'Time', role: 'O((V + E) log V) \u2014 with min-heap priority queue', type: 'good' },
-    { name: 'Space', role: 'O(V) \u2014 open set + closed set + parents', type: 'info' },
-    { name: 'Optimality', role: 'Yes \u2014 when the heuristic h(n) is admissible', type: 'good' },
-    { name: 'Completeness', role: 'Yes \u2014 in finite graphs with non-negative weights', type: 'good' },
-    { name: 'Admissibility', role: 'Required \u2014 h(n) must never overestimate true cost', type: 'info' },
-    { name: 'Heuristic Quality', role: 'Better h \u2192 fewer expansions; h\u22610 degrades to Dijkstra', type: 'info' },
+    { name: 'Time', role: 'O((V + E) log V) — with min-heap priority queue', type: 'good' },
+    { name: 'Space', role: 'O(V + E) — open set, which can hold outdated entries, + closed set + parents', type: 'info' },
+    { name: 'Optimality', role: 'Yes — when h(n) is consistent; if it is only admissible, closed nodes have to be re-opened', type: 'good' },
+    { name: 'Completeness', role: 'Yes — in finite graphs with non-negative weights', type: 'good' },
+    { name: 'Admissibility', role: 'Required — h(n) must never overestimate true cost', type: 'info' },
+    { name: 'Heuristic Quality', role: 'Better h → fewer expansions; h≡0 degrades to Dijkstra', type: 'info' },
     { name: 'Data Structure', role: 'Priority Queue keyed by f = g + h', type: 'info' }
 ];
 
 AV['a-star'].details = {
     standard: {
         principles: [
-            'Initialize g(start)=0, g(n)=\u221E otherwise; precompute h(n) for every node',
+            'Initialize g(start)=0, g(n)=∞ otherwise; precompute h(n) for every node',
             'Push start into the open set with f(start) = g(start) + h(start)',
             'Extract the node with minimum f from the open set',
             'If it is the goal, reconstruct the path by walking parent pointers back to start',
@@ -32,282 +32,176 @@ AV['a-star'].details = {
             { term: 'f-score', definition: 'f(n) = g(n) + h(n). The priority key used to order the open set: smaller f means more promising node.' },
             { term: 'Open Set (Frontier)', definition: 'Priority queue of discovered nodes that have not yet been expanded. Ordered by f-score.' },
             { term: 'Closed Set', definition: 'Nodes already expanded with a finalized g-score. With a consistent heuristic, they do not need re-opening.' },
-            { term: 'Admissible Heuristic', definition: 'h(n) \u2264 true cost from n to the goal for every n. Guarantees A* finds an optimal path.' },
-            { term: 'Consistent (Monotone) Heuristic', definition: 'For every edge (u,v): h(u) \u2264 weight(u,v) + h(v). Implies admissibility and allows skipping re-opens.' }
+            { term: 'Admissible Heuristic', definition: 'h(n) ≤ true cost from n to the goal for every n. Guarantees an optimal path as long as closed nodes can be re-opened.' },
+            { term: 'Consistent (Monotone) Heuristic', definition: 'For every edge (u,v): h(u) ≤ weight(u,v) + h(v). Implies admissibility and allows skipping re-opens.' }
         ],
         tradeoffs: {
             pros: [
-                'Optimal path guaranteed when the heuristic is admissible',
+                'Optimal path guaranteed when the heuristic is consistent',
                 'Typically expands far fewer nodes than Dijkstra for single-target queries',
                 'Tunable: heuristic quality directly controls efficiency vs optimality',
                 'Basis for GPS routing, game AI pathfinding, robotics, puzzle solving',
-                'Generalizes Dijkstra (h\u22610) and Greedy Best-First (g\u22610) in one framework'
+                'Generalizes Dijkstra (h≡0) and Greedy Best-First (g≡0) in one framework'
             ],
             cons: [
-                'Requires a domain-specific heuristic \u2014 not always obvious how to design',
+                'Requires a domain-specific heuristic — not always obvious how to design',
                 'Memory-heavy: stores both open and closed sets plus parent pointers',
                 'A non-admissible heuristic breaks optimality (may find suboptimal paths)',
                 'With a poor heuristic, performance collapses toward Dijkstra'
             ],
-            whenToUse: 'Use A* for single-source-single-target shortest paths when a good admissible heuristic is available. For all-pairs or no heuristic, use Dijkstra. For negative weights, use Bellman-Ford.'
+            whenToUse: 'Use A* for single-source-single-target shortest paths when a good admissible heuristic is available. For distances to all nodes or without a heuristic, use Dijkstra. For negative weights, use Bellman-Ford.'
         }
     }
 };
 
-AV['a-star'].legendItems = [
-    { swatch: 'av-legend-node-start', i18nKey: 'av.legend.a-star_start' },
-    { swatch: 'av-legend-node-goal', i18nKey: 'av.legend.a-star_goal' },
-    { swatch: 'av-legend-node-unvisited', i18nKey: 'av.legend.unvisited' },
-    { swatch: 'av-legend-node-queued', i18nKey: 'av.legend.a-star_open' },
-    { swatch: 'av-legend-node-visiting', i18nKey: 'av.legend.visiting' },
-    { swatch: 'av-legend-node-visited', i18nKey: 'av.legend.a-star_closed' },
-    { swatch: 'av-legend-node-path', i18nKey: 'av.legend.a-star_path_node' },
-    { swatch: 'av-legend-edge-path', i18nKey: 'av.legend.a-star_path_edge' }
-];
-
-/* Same 7-node weighted graph as Dijkstra, with start=A, goal=G and admissible heuristics */
-AV['a-star']._graph = {
-    nodes: [
-        { id: 'A', x: 450, y: 55,  h: 10 },
-        { id: 'B', x: 250, y: 160, h: 6 },
-        { id: 'C', x: 650, y: 160, h: 9 },
-        { id: 'D', x: 100, y: 290, h: 7 },
-        { id: 'E', x: 350, y: 290, h: 5 },
-        { id: 'F', x: 550, y: 290, h: 2 },
-        { id: 'G', x: 450, y: 390, h: 0 }
-    ],
-    edges: [
-        ['A', 'B', 4], ['A', 'C', 2],
-        ['B', 'D', 5], ['B', 'E', 1],
-        ['C', 'F', 8],
-        ['D', 'E', 3],
-        ['E', 'G', 6], ['F', 'G', 3]
-    ],
-    adjacency: {
-        A: [{ node: 'B', weight: 4 }, { node: 'C', weight: 2 }],
-        B: [{ node: 'A', weight: 4 }, { node: 'D', weight: 5 }, { node: 'E', weight: 1 }],
-        C: [{ node: 'A', weight: 2 }, { node: 'F', weight: 8 }],
-        D: [{ node: 'B', weight: 5 }, { node: 'E', weight: 3 }],
-        E: [{ node: 'B', weight: 1 }, { node: 'D', weight: 3 }, { node: 'G', weight: 6 }],
-        F: [{ node: 'C', weight: 8 }, { node: 'G', weight: 3 }],
-        G: [{ node: 'E', weight: 6 }, { node: 'F', weight: 3 }]
-    },
-    start: 'A',
-    goal: 'G'
-};
-
-/* ---------- Mode: standard ---------- */
-
-AV['a-star'].standard = {
-    init: function() {
-        var g = AV['a-star']._graph;
-        AV.renderGraph(g.nodes, g.edges);
-        AV['a-star']._markStartNode(g.start);
-        AV['a-star']._markGoalNode(g.goal);
-        AV.renderPriorityQueue([]);
-        AV._setGraphStatLabels();
-
-        /* Show initial heuristics on every node */
-        g.nodes.forEach(function(n) {
-            if (AV._setNodeHeuristic) AV._setNodeHeuristic(n.id, n.h);
-        });
+/* ===== Steps ===== */
+AV.defineSteps({
+    INIT: {
+        silent: true, pace: 0.5,
+        say: ['av.log.heuristic_init', 'Heuristics initialized (goal={goal})']
     },
 
-    steps: function() {
-        var g = AV['a-star']._graph;
-        var adj = g.adjacency;
-        var start = g.start;
-        var goal = g.goal;
-        var steps = [];
+    /* The goal comes out of the queue: the search ends here, its edges are not explored */
+    GOAL: {
+        stat: 'nodes_visited',
+        say: ['av.log.goal_reached', 'Extract-min {node} (f={f}): this is the goal, the cost of the path is {g}'],
+        apply: function(frame, step) {
+            frame.nodes[step.node] = 'visiting';
+            frame.queue = step.queue;
+            frame.order.push(step.node);
+            frame.goalReached = true;
+        }
+    },
 
-        /* Build heuristic map */
-        var h = {};
-        g.nodes.forEach(function(n) { h[n.id] = n.h; });
+    PATH_EDGE: {
+        silent: true, pace: 0.25,
+        apply: function(frame, step) {
+            frame.edges[AV.edgeKey(step.from, step.to)] = 'path';
+        }
+    },
 
-        /* g-scores, parents, open/closed */
-        var gScore = {};
+    PATH: {
+        say: ['av.log.path_reconstruct', 'Path: {path} (cost {cost})'],
+        apply: function(frame, step) {
+            step.nodes.forEach(function(id) { frame.nodes[id] = 'path'; });
+        }
+    }
+});
+
+AV['a-star'].standard = AV.traversing({
+    view: [AV.parts.queue('priority'), AV.parts.graph],
+
+    legend: [
+        { swatch: 'node-start', key: 'start_node', text: 'Start Node' },
+        { swatch: 'node-goal', key: 'goal_node', text: 'Goal Node' },
+        { swatch: 'node-unvisited', key: 'unvisited', text: 'Unvisited' },
+        { swatch: 'node-queued', key: 'open_set', text: 'Open Set' },
+        { swatch: 'node-visiting', key: 'visiting', text: 'Visiting' },
+        { swatch: 'node-visited', key: 'closed_set', text: 'Closed Set' },
+        { swatch: 'edge-active', key: 'edge_exploring', text: 'Edge Exploring' },
+        { swatch: 'edge-relaxed', key: 'edge_relaxed', text: 'Relaxed Edge' },
+        { swatch: 'visit-order', key: 'visit_order', text: 'Visit Order' },
+        { swatch: 'edge-path', key: 'path', text: 'Path' }
+    ],
+
+    say: {
+        ENQUEUE: ['av.log.enqueue_a-star', 'Enqueue {node} (g={g}, h={h}, f={f})'],
+        DEQUEUE: ['av.log.dequeue_a-star', 'Extract-min {node} (f={f}, g={g}, h={h}), neighbors not closed: {count}'],
+        DEQUEUE_AGAIN: ['av.log.dequeue_again_a-star', 'Extract-min {node} (f={f}): an outdated entry, {node} is already closed — skip'],
+        EDGE: AV.sayWeightedEdge(['av.log.edge_closed', 'Edge {from}→{to}: {to} is already closed — skip']),
+        RELAX: ['av.log.relax_a-star', 'Relax {node}: g {oldG}→{newG}, f {oldF}→{newF} via {via}'],
+        VISIT: ['av.log.visit_a-star', '{node} closed (g={g}, f={f})'],
+        COMPLETE: ['av.log.complete_a-star', 'A* complete: path cost {cost}, {expanded} of {total} nodes expanded']
+    },
+
+    data: function() {
+        var data = AV.weightedGraph();
+        data.goal = 'G';
+        data.h = { A: 10, B: 6, C: 9, D: 7, E: 5, F: 2, G: 0 };
+        data.nodes.forEach(function(node) { node.note = 'h=' + data.h[node.id]; });
+        return data;
+    },
+
+    steps: function(data) {
+        var h = data.h;
+        var g = AV.mark(Object.keys(h), Infinity);
         var parent = {};
         var closed = {};
-        g.nodes.forEach(function(n) {
-            gScore[n.id] = n.id === start ? 0 : Infinity;
-            parent[n.id] = null;
-        });
+        var open = [];    /* [{ node, g, f }], the smallest f first */
+        var steps = [];
+        var node;
 
-        /* Priority queue: [{node, g, h, f}], sorted by f */
-        var pq = [];
-
-        function pqCopy() {
-            return pq.map(function(e) { return { node: e.node, g: e.g, h: e.h, f: e.f }; });
+        function put(id, cost) {
+            g[id] = cost;
+            open.push({ node: id, g: cost, f: cost + h[id] });
+            open.sort(function(a, b) { return a.f - b.f; });
         }
 
-        function pqInsert(node, gVal, hVal) {
-            var fVal = gVal + hVal;
-            pq.push({ node: node, g: gVal, h: hVal, f: fVal });
-            pq.sort(function(a, b) { return a.f - b.f; });
-        }
-
-        function pqExtractMin() {
-            return pq.shift();
-        }
-
-        /* Initialization step — broadcast heuristics */
-        steps.push({ type: 'HEURISTIC_INIT', heuristics: h, goal: goal });
-
-        /* Enqueue start */
-        pqInsert(start, 0, h[start]);
-        steps.push({
-            type: 'ENQUEUE', node: start, g: 0, h: h[start], f: 0 + h[start],
-            parent: null, pq: pqCopy()
-        });
-
-        var goalReached = false;
-
-        while (pq.length > 0) {
-            var current = pqExtractMin();
-            var u = current.node;
-
-            /* Stale entry: node already closed with a better g — skip */
-            if (closed[u]) continue;
-
-            var neighbors = adj[u] || [];
-            var openCount = 0;
-            for (var c = 0; c < neighbors.length; c++) {
-                if (!closed[neighbors[c].node]) openCount++;
-            }
-
-            steps.push({
-                type: 'DEQUEUE', node: u, g: current.g, h: current.h, f: current.f,
-                pq: pqCopy(), neighborCount: openCount
+        function queue() {
+            return open.map(function(entry) {
+                return [entry.node, 'f=' + entry.f + ', g=' + entry.g + ', h=' + h[entry.node]];
             });
-
-            /* Goal test on extraction (optimal for admissible h) */
-            if (u === goal) {
-                steps.push({ type: 'GOAL_REACHED', node: u, g: current.g, pq: pqCopy() });
-                closed[u] = true;
-                steps.push({ type: 'VISIT', node: u, g: current.g, h: current.h, f: current.f, pq: pqCopy() });
-                goalReached = true;
-
-                /* Reconstruct path by walking parents back */
-                var path = [];
-                var edgesPath = [];
-                var cur = goal;
-                while (cur !== null) {
-                    path.unshift(cur);
-                    var p = parent[cur];
-                    if (p !== null) edgesPath.unshift([p, cur]);
-                    cur = p;
-                }
-                steps.push({
-                    type: 'PATH_RECONSTRUCT', path: path, edges: edgesPath, totalCost: current.g
-                });
-                break;
-            }
-
-            for (var i = 0; i < neighbors.length; i++) {
-                var neighbor = neighbors[i];
-                var v = neighbor.node;
-                var weight = neighbor.weight;
-
-                if (closed[v]) {
-                    steps.push({
-                        type: 'EXPLORE_EDGE', from: u, to: v, weight: weight,
-                        alreadyClosed: true, alreadyVisited: true
-                    });
-                    continue;
-                }
-
-                var tentativeG = gScore[u] + weight;
-                var willRelax = tentativeG < gScore[v];
-
-                steps.push({
-                    type: 'EXPLORE_EDGE', from: u, to: v, weight: weight,
-                    alreadyClosed: false, alreadyVisited: false,
-                    relaxSkipped: !willRelax,
-                    tentativeG: tentativeG, currentG: gScore[v],
-                    newDist: tentativeG, currentDist: gScore[v] === Infinity ? 'Infinity' : gScore[v]
-                });
-
-                if (willRelax) {
-                    var oldG = gScore[v];
-                    gScore[v] = tentativeG;
-                    parent[v] = u;
-                    var newF = tentativeG + h[v];
-                    var oldF = (oldG === Infinity) ? Infinity : oldG + h[v];
-                    pqInsert(v, tentativeG, h[v]);
-                    steps.push({
-                        type: 'RELAX', node: v, oldG: oldG, newG: tentativeG,
-                        oldF: oldF, newF: newF, hVal: h[v], via: u, pq: pqCopy(),
-                        oldDist: oldG, newDist: tentativeG
-                    });
-                }
-            }
-
-            closed[u] = true;
-            steps.push({ type: 'VISIT', node: u, g: gScore[u], h: h[u], f: gScore[u] + h[u], pq: pqCopy() });
         }
 
-        var expanded = Object.keys(closed).length;
+        function label(id) {
+            return 'g=' + g[id] + ' f=' + (g[id] + h[id]);
+        }
+
+        function isOpen(next) {
+            return !closed[next.node];
+        }
+
+        function explore(next) {
+            var id = next.node;
+            var known = g[id];
+            var sum = g[node] + next.weight;
+            steps.push({
+                type: 'EDGE', from: node, to: id, closed: !isOpen(next),
+                dist: g[node], weight: next.weight, sum: sum, known: known
+            });
+            if (!isOpen(next) || sum >= known) return;
+            put(id, sum);
+            parent[id] = node;
+            steps.push({
+                type: 'RELAX', node: id, via: node, label: label(id), queue: queue(),
+                oldG: known, newG: sum, oldF: known + h[id], newF: sum + h[id]
+            });
+        }
+
+        steps.push({ type: 'INIT', goal: data.goal });
+        put(data.start, 0);
         steps.push({
-            type: 'COMPLETE', isAStar: true,
-            pathFound: goalReached,
-            totalCost: goalReached ? gScore[goal] : null,
-            totalExpanded: expanded,
-            totalNodes: g.nodes.length
+            type: 'ENQUEUE', node: data.start, g: 0, h: h[data.start], f: h[data.start],
+            label: label(data.start), queue: queue()
         });
-        return steps;
-    },
 
-    stepOptions: function() {
-        return { requestLabel: I18N.t('a-star.stepLabel', null, 'A* \u2014 Standard') };
-    },
+        /* There is a way to the goal, so sooner or later it comes out of the queue */
+        for (var entry = open.shift(); entry.node !== data.goal; entry = open.shift()) {
+            node = entry.node;
+            if (closed[node]) {
+                steps.push({ type: 'DEQUEUE_AGAIN', node: node, f: entry.f, queue: queue() });
+                continue;
+            }
 
-    run: function() {
-        AV['a-star'].standard.init();
-        AV.animateFlow(
-            AV['a-star'].standard.steps(),
-            AV['a-star'].standard.stepOptions()
+            var neighbors = AV.neighbors(data, node);
+            steps.push({
+                type: 'DEQUEUE', node: node, f: entry.f, g: entry.g, h: h[node],
+                count: neighbors.filter(isOpen).length, queue: queue()
+            });
+            neighbors.forEach(explore);
+            closed[node] = true;
+            steps.push({ type: 'VISIT', node: node, g: g[node], f: g[node] + h[node] });
+        }
+        steps.push({ type: 'GOAL', node: data.goal, f: entry.f, g: entry.g, queue: queue() });
+
+        var path = [data.goal];
+        while (path[0] !== data.start) path.unshift(parent[path[0]]);
+        path.slice(1).forEach(function(id, i) { steps.push({ type: 'PATH_EDGE', from: path[i], to: id }); });
+        steps.push(
+            { type: 'PATH', nodes: path, path: path.join(' → '), cost: g[data.goal] },
+            { type: 'COMPLETE', cost: g[data.goal], expanded: Object.keys(closed).length, total: data.nodes.length },
+            { type: 'DONE' }
         );
+        return steps;
     }
-};
-
-/* ---------- Visual Helpers ---------- */
-
-AV['a-star']._markStartNode = function(nodeId) {
-    var node = document.querySelector('.av-node[data-node="' + nodeId + '"]');
-    if (!node) return;
-
-    node.className.baseVal = 'av-node av-node-start';
-
-    if (node.querySelector('.av-start-ring')) return;
-
-    var circle = node.querySelector('circle:not(.av-visit-order-bg)');
-    if (!circle) return;
-    var cx = circle.getAttribute('cx');
-    var cy = circle.getAttribute('cy');
-
-    var ring = AV._createSVG('circle', {
-        cx: cx, cy: cy, r: 32,
-        'class': 'av-start-ring'
-    });
-    node.insertBefore(ring, node.firstChild);
-};
-
-AV['a-star']._markGoalNode = function(nodeId) {
-    var node = document.querySelector('.av-node[data-node="' + nodeId + '"]');
-    if (!node) return;
-
-    node.className.baseVal = 'av-node av-node-goal';
-
-    if (node.querySelector('.av-goal-ring')) return;
-
-    var circle = node.querySelector('circle:not(.av-visit-order-bg)');
-    if (!circle) return;
-    var cx = circle.getAttribute('cx');
-    var cy = circle.getAttribute('cy');
-
-    var ring = AV._createSVG('circle', {
-        cx: cx, cy: cy, r: 32,
-        'class': 'av-goal-ring'
-    });
-    node.insertBefore(ring, node.firstChild);
-};
+});

@@ -54,10 +54,31 @@
     --mbv-text-light: #8892a4;
     --mbv-radius: 8px;
     --mbv-shadow: 0 2px 8px rgba(0,0,0,0.3);
-    --mbv-accent: #FF6600;
-    --mbv-accent-bg: #2a1f14;
-    --mbv-accent-light: #3d2a16;
+    --mbv-accent: var(--rmq-color);
+    --mbv-accent-bg: var(--rmq-bg);
+    --mbv-accent-light: var(--rmq-light);
+    --mbv-ok: #6fcf97;
+    --mbv-ok-bg: #1a3d2a;
+    --mbv-fail: #f38ba8;
+    --mbv-fail-bg: #3d1a1a;
+    --mbv-busy: #f9e2af;
+    --mbv-busy-bg: #3d3014;
+    --mbv-group-b: #a29bfe;
+    --mbv-retry: #e67e22;
     --mbv-transition: 0.25s ease;
+}
+
+/* The chosen broker, set by app.js */
+:root[data-broker="kafka"] {
+    --mbv-accent: var(--kafka-color);
+    --mbv-accent-bg: var(--kafka-bg);
+    --mbv-accent-light: var(--kafka-light);
+}
+
+:root[data-broker="redis"] {
+    --mbv-accent: var(--redis-color);
+    --mbv-accent-bg: var(--redis-bg);
+    --mbv-accent-light: var(--redis-light);
 }
 
 .mbv-page {
@@ -67,20 +88,34 @@
     color: var(--mbv-text);
 }
 
-/* Force light theme inside the visualizer to override site dark theme */
 .mbv-page *,
 .mbv-page *::before,
 .mbv-page *::after {
     box-sizing: border-box;
 }
 
-.mbv-page button,
-.mbv-page select,
-.mbv-page input {
+/* :where keeps this below any class of a button, so each keeps its own colour */
+:where(.mbv-page) button,
+:where(.mbv-page) select,
+:where(.mbv-page) input {
     color: var(--mbv-text);
     font-family: inherit;
 }
 
+.mbv-page [hidden] {
+    display: none !important;
+}
+
+.mbv-page :is(button, select, input):focus-visible,
+.confirm-toggle input:focus-visible + .toggle-slider {
+    outline: 2px solid var(--mbv-accent);
+    outline-offset: 2px;
+}
+
+.mbv-page button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
 
 /* Broker Navigation */
 .broker-nav {
@@ -114,22 +149,10 @@
     background: var(--mbv-bg);
 }
 
-.broker-tab.active[data-broker="rabbitmq"] {
-    background: var(--rmq-bg);
-    border-color: var(--rmq-color);
-    color: var(--rmq-color);
-}
-
-.broker-tab.active[data-broker="kafka"] {
-    background: var(--kafka-bg);
-    border-color: var(--kafka-color);
-    color: var(--kafka-color);
-}
-
-.broker-tab.active[data-broker="redis"] {
-    background: var(--redis-bg);
-    border-color: var(--redis-color);
-    color: var(--redis-color);
+.broker-tab.active {
+    background: var(--mbv-accent-bg);
+    border-color: var(--mbv-accent);
+    color: var(--mbv-accent);
 }
 
 .broker-icon {
@@ -196,11 +219,12 @@
 
 .burst-btn { color: var(--mbv-accent); border-color: var(--mbv-accent); }
 .burst-btn:hover { background: var(--mbv-accent); color: #fff; }
-.error-btn { color: #f38ba8; border-color: #f38ba8; }
-.error-btn:hover { background: #f38ba8; color: #1a2030; }
-.pause-btn { color: var(--mbv-text-light); border-color: var(--mbv-border); }
-.pause-btn:hover { border-color: var(--mbv-text-light); background: var(--mbv-text-light); color: var(--mbv-bg); }
-.reset-btn { color: var(--mbv-text-light); border-color: var(--mbv-border); }
+.error-btn { color: var(--mbv-fail); border-color: var(--mbv-fail); }
+.error-btn:hover,
+.error-btn.armed { background: var(--mbv-fail); color: var(--mbv-card-bg); }
+.pause-btn,
+.reset-btn { color: var(--mbv-text-light); }
+.pause-btn:hover,
 .reset-btn:hover { border-color: var(--mbv-text-light); background: var(--mbv-text-light); color: var(--mbv-bg); }
 
 .confirm-toggle {
@@ -211,9 +235,18 @@
     font-weight: 600;
     color: var(--mbv-text);
     cursor: pointer;
+    position: relative;
 }
 
-.confirm-toggle input { display: none; }
+.confirm-toggle input {
+    position: absolute;
+    opacity: 0;
+}
+
+.confirm-toggle input:disabled ~ .toggle-slider {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
 
 .toggle-slider {
     width: 36px;
@@ -278,16 +311,15 @@
 
 /* Mode Tabs */
 .mode-tabs {
+    position: relative;
     display: flex;
     gap: 2px;
     margin-bottom: 8px;
     overflow-x: auto;
-    padding-bottom: 2px;
     background: var(--mbv-card-bg);
     border-radius: var(--mbv-radius);
     padding: 4px 4px 0;
     border: 1px solid var(--mbv-border);
-    border-bottom: none;
 }
 
 .mode-tab {
@@ -497,14 +529,16 @@
     box-shadow: var(--mbv-shadow);
 }
 
-.card:hover {
-    box-shadow: 0 4px 12px rgba(0,0,0,0.3);
-}
+.card.dimmed { opacity: 0.7; }
+.card.disconnected { opacity: 0.45; }
+
+.card.disconnected .port { background: var(--mbv-border); }
 
 .card-header {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 6px;
+    gap: 4px 6px;
     margin-bottom: 6px;
 }
 
@@ -554,7 +588,8 @@
 
 .card-stats {
     display: flex;
-    gap: 8px;
+    flex-wrap: wrap;
+    gap: 2px 8px;
     font-size: 10px;
     color: var(--mbv-text-light);
 }
@@ -578,8 +613,8 @@
     animation: badgeFade 3s forwards;
 }
 
-.badge-ack { background: #1a3d2a; color: #6fcf97; }
-.badge-nack { background: #3d1a1a; color: #f38ba8; }
+.badge-ack { background: var(--mbv-ok-bg); color: var(--mbv-ok); }
+.badge-nack { background: var(--mbv-fail-bg); color: var(--mbv-fail); }
 .badge-reply { background: #1a2a3d; color: #89b4fa; }
 
 @keyframes badgeFade {
@@ -625,7 +660,6 @@
     background: var(--mbv-accent);
     border-radius: 2px;
     width: 0%;
-    transition: width 0.1s linear;
 }
 
 /* Consumer status */
@@ -637,9 +671,9 @@
     display: inline-block;
 }
 
-.card-status.ready { background: #1a3d2a; color: #6fcf97; }
-.card-status.busy { background: #3d3014; color: #f9e2af; }
-.card-status.disconnected { background: #2a2e34; color: #6c757d; }
+.card-status.ready { background: var(--mbv-ok-bg); color: var(--mbv-ok); }
+.card-status.busy { background: var(--mbv-busy-bg); color: var(--mbv-busy); }
+.card-status.error { background: var(--mbv-fail-bg); color: var(--mbv-fail); }
 
 /* Consumer subscriptions */
 .card-subs {
@@ -663,6 +697,12 @@
 }
 
 .sub-tag .remove-sub {
+    border: none;
+    padding: 0 2px;
+    background: transparent;
+    color: inherit;
+    font-size: 12px;
+    line-height: 1;
     cursor: pointer;
     font-weight: 700;
     opacity: 0.6;
@@ -670,29 +710,46 @@
 
 .sub-tag .remove-sub:hover { opacity: 1; }
 
-.sub-tag.matched {
-    background: #1a3d2a;
-    color: #6fcf97;
-    transition: background 0.3s;
+.sub-tag.matched,
+.queue-binding.matched {
+    background: var(--mbv-ok-bg);
+    color: var(--mbv-ok);
 }
 
-.sub-tag.unmatched {
-    background: #2a2e34;
-    color: #6c757d;
-    transition: background 0.3s;
+.add-sub-form,
+.replay-form {
+    display: flex;
+    gap: 3px;
 }
+
+.add-sub-form { margin-bottom: 4px; }
+
+.add-sub-form input,
+.replay-form input {
+    min-width: 0;
+    padding: 2px 5px;
+    border: 1px solid var(--mbv-border);
+    border-radius: 3px;
+    background: var(--mbv-card-bg);
+    font-family: monospace;
+    font-size: 10px;
+}
+
+.add-sub-form input { flex: 1; }
+.replay-form input { width: 44px; }
 
 .add-sub-btn {
-    font-size: 10px;
-    padding: 1px 5px;
+    font-size: 11px;
+    padding: 1px 7px;
     background: transparent;
     border: 1px dashed var(--mbv-border);
     border-radius: 3px;
     cursor: pointer;
-    color: var(--mbv-text-light);
 }
 
 /* Broker Column */
+.viz-broker { gap: 0; }
+
 .broker-header {
     display: flex;
     justify-content: space-between;
@@ -719,20 +776,9 @@
     letter-spacing: 0.5px;
 }
 
-.broker-status.live {
-    background: #1a3d2a;
-    color: #6fcf97;
-}
-
-.broker-status.paused {
-    background: #3d3a1a;
-    color: #f0c674;
-}
-
-.broker-status.error {
-    background: #3d1a1a;
-    color: #f38ba8;
-}
+.broker-status.live { background: var(--mbv-ok-bg); color: var(--mbv-ok); }
+.broker-status.paused { background: var(--mbv-busy-bg); color: var(--mbv-busy); }
+.broker-status.error { background: var(--mbv-fail-bg); color: var(--mbv-fail); }
 
 .broker-body {
     background: var(--mbv-card-bg);
@@ -759,19 +805,12 @@
     position: relative;
 }
 
-.queue-node .port-left {
-    left: -7px;
-}
-
-.queue-node .port-right {
-    right: -7px;
-}
-
 .queue-name {
     font-size: 12px;
     font-weight: 600;
     font-family: monospace;
     color: var(--mbv-text);
+    white-space: nowrap;
 }
 
 .queue-count {
@@ -854,31 +893,41 @@
     color: var(--mbv-text);
 }
 
-/* Kafka Partition */
+/* Kafka topic and its partitions */
+.topic-title {
+    font-size: 11px;
+    color: var(--mbv-text-light);
+    margin-bottom: 8px;
+}
+
 .partition-row {
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: 6px;
     margin-bottom: 6px;
     position: relative;
+    padding: 0 8px;
 }
 
 .partition-label {
     font-size: 11px;
     font-weight: 700;
     color: var(--mbv-accent);
-    min-width: 24px;
+    min-width: 20px;
 }
 
+/* --slots cells of one width; the offset pointers below them are placed in percent of the row */
 .partition-cells {
-    display: flex;
+    display: grid;
+    grid-template-columns: repeat(var(--slots), minmax(0, 1fr));
     gap: 2px;
-    flex: 1;
-    overflow-x: auto;
+    width: calc(var(--slots) * 32px);
+    min-width: 0;
+    padding: 2px 0 9px;
+    position: relative;
 }
 
 .partition-cell {
-    width: 28px;
     height: 24px;
     border: 1px solid var(--mbv-border);
     border-radius: 3px;
@@ -887,10 +936,8 @@
     justify-content: center;
     font-size: 9px;
     font-weight: 600;
-    color: var(--mbv-text-light);
     background: var(--mbv-card-bg);
-    flex-shrink: 0;
-    transition: all 0.3s;
+    transition: background 0.3s, transform 0.3s;
 }
 
 .partition-cell.filled {
@@ -899,24 +946,48 @@
     color: var(--kafka-color);
 }
 
+.partition-cell.duplicate {
+    border-color: var(--mbv-retry);
+    color: var(--mbv-retry);
+}
+
 .partition-cell.highlight {
     background: var(--kafka-color);
-    color: #0d1117;
+    color: var(--mbv-bg);
     transform: scale(1.1);
 }
 
-/* Kafka offset pointer */
+/* Committed offset of a consumer group: points at the next record it will read */
 .offset-pointer {
     position: absolute;
-    bottom: -8px;
-    width: 0;
-    height: 0;
+    bottom: 0;
     border-left: 5px solid transparent;
     border-right: 5px solid transparent;
     border-bottom: 6px solid;
     transition: left 0.4s ease;
-    z-index: 3;
 }
+
+.partition-replicas {
+    display: flex;
+    gap: 3px;
+    margin-left: auto;
+}
+
+.partition-replicas b {
+    font-size: 9px;
+    padding: 1px 4px;
+    border: 1px solid var(--mbv-border);
+    border-radius: 3px;
+    color: var(--mbv-text-light);
+    transition: background 0.3s;
+}
+
+.partition-replicas .leader {
+    border-color: var(--mbv-accent);
+    color: var(--mbv-accent);
+}
+
+.partition-replicas .synced { background: var(--mbv-ok-bg); color: var(--mbv-ok); }
 
 /* Redis channel */
 .channel-row {
@@ -947,20 +1018,20 @@
 /* Redis Stream log */
 .stream-log {
     display: flex;
-    gap: 2px;
-    overflow-x: auto;
-    padding: 4px 0;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    gap: 4px;
+    min-height: 40px;
 }
 
 .stream-entry {
-    min-width: 60px;
     padding: 4px 6px;
     border: 1px solid var(--mbv-border);
     border-radius: 3px;
     background: var(--mbv-card-bg);
     font-size: 9px;
     text-align: center;
-    flex-shrink: 0;
+    transition: background 0.3s;
 }
 
 .stream-entry-id {
@@ -975,9 +1046,11 @@
 }
 
 .stream-entry.pending {
-    border-color: #ffc107;
-    background: #3d3014;
+    border-color: var(--mbv-busy);
+    background: var(--mbv-busy-bg);
 }
+
+.stream-entry.replayed { background: var(--mbv-ok-bg); }
 
 /* Throughput Chart */
 .throughput-chart {
@@ -1045,14 +1118,6 @@
     padding: 0 2px;
     overflow: hidden;
     min-height: 8px;
-}
-
-.exchange-node .queue-dots {
-    flex: none;
-    justify-content: center;
-    margin-top: 6px;
-    flex-wrap: wrap;
-    width: 100%;
 }
 
 .queue-dot {
@@ -1156,29 +1221,28 @@
     margin-bottom: 12px;
 }
 
-/* RPC Reply Queue */
-.reply-queue-item {
+/* RPC calls the client is waiting for */
+.rpc-call {
     display: flex;
-    align-items: center;
-    gap: 8px;
+    gap: 10px;
     padding: 6px 10px;
+    margin-bottom: 4px;
     background: var(--mbv-card-bg);
     border: 1px dashed var(--mbv-accent);
     border-radius: 6px;
-    margin-bottom: 4px;
     font-size: 12px;
+    color: var(--mbv-text-light);
     transition: opacity 0.5s;
 }
 
-.reply-queue-name {
+.rpc-call.closed { opacity: 0; }
+.rpc-call[data-status="replied"] { border-color: var(--mbv-ok); }
+.rpc-call[data-status="timeout"] { border-color: var(--mbv-fail); }
+
+.rpc-call-id {
     font-family: monospace;
     font-weight: 600;
     color: var(--mbv-accent);
-}
-
-.reply-queue-status {
-    color: var(--mbv-text-light);
-    font-size: 11px;
 }
 
 /* Kafka Settings Panel */
@@ -1189,22 +1253,20 @@
     background: var(--mbv-card-bg);
     border: 1px solid var(--mbv-border);
     border-radius: 6px;
-    margin-bottom: 8px;
     flex-wrap: wrap;
     align-items: center;
+    font-size: 12px;
+    color: var(--mbv-text-light);
 }
 
 .kafka-settings label {
-    font-size: 12px;
     font-weight: 600;
-    color: var(--mbv-text-light);
     display: flex;
     align-items: center;
     gap: 6px;
 }
 
-.kafka-settings select,
-.kafka-settings input[type="number"] {
+.kafka-settings select {
     padding: 3px 6px;
     border: 1px solid var(--mbv-border);
     border-radius: 4px;
@@ -1218,16 +1280,16 @@
 .consumer-group {
     border: 2px solid var(--mbv-border);
     border-radius: var(--mbv-radius);
-    padding: 8px;
-    margin-bottom: 8px;
+    padding: 8px 8px 2px;
 }
 
 .consumer-group-header {
     font-size: 12px;
     font-weight: 700;
-    color: var(--mbv-accent);
     margin-bottom: 6px;
     display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
     justify-content: space-between;
     align-items: center;
 }
@@ -1244,7 +1306,13 @@
 }
 
 .lag-indicator.warning {
-    color: #f9e2af;
+    color: var(--mbv-busy);
+}
+
+.key-hint {
+    font-family: monospace;
+    font-size: 9px;
+    color: var(--mbv-text-light);
 }
 
 /* Routing key selector */
@@ -1295,7 +1363,6 @@
     border: 1px solid var(--mbv-border);
     border-radius: var(--mbv-radius);
     padding: 10px;
-    margin-top: 8px;
 }
 
 .state-view h4 {
@@ -1311,10 +1378,11 @@
 
 .state-entry {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
+    gap: 0 8px;
     padding: 3px 0;
     border-bottom: 1px dotted var(--mbv-border);
-    color: var(--mbv-text);
 }
 
 .state-entry:last-child { border-bottom: none; }
@@ -1374,9 +1442,9 @@
 }
 
 .log-type {
+    flex-shrink: 0;
     font-weight: 700;
-    min-width: 55px;
-    text-align: center;
+    min-width: 95px;
     border-radius: 3px;
     padding: 0 4px;
 }
@@ -1385,7 +1453,8 @@
 .log-type.ROUTE { color: #a6e3a1; }
 .log-type.RECV { color: #f9e2af; }
 .log-type.ACK { color: #a6e3a1; }
-.log-type.NACK { color: #f38ba8; }
+.log-type.QUEUE { color: #b4befe; }
+.log-type.DRAIN { color: #fab387; }
 .log-type.ERROR { color: #f38ba8; }
 .log-type.REPLY { color: #cba6f7; }
 .log-type.CONFIRM { color: #94e2d5; }
@@ -1394,6 +1463,7 @@
 
 .log-text {
     color: #cdd6f4;
+    overflow-wrap: anywhere;
 }
 
 /* Shake animation for NACK */
@@ -1412,14 +1482,12 @@
 /* Card flash */
 .card-flash-green {
     box-shadow: 0 0 16px rgba(40, 167, 69, 0.4) !important;
-    border-color: #6fcf97 !important;
-    transition: all 0.15s;
+    border-color: var(--mbv-ok) !important;
 }
 
 .card-flash-red {
     box-shadow: 0 0 16px rgba(243, 139, 168, 0.4) !important;
-    border-color: #f38ba8 !important;
-    transition: all 0.15s;
+    border-color: var(--mbv-fail) !important;
 }
 
 /* Round-robin indicator */
@@ -1441,44 +1509,37 @@
 
 /* Connect/Disconnect button */
 .toggle-connect-btn {
+    margin-left: auto;
     font-size: 10px;
-    padding: 2px 8px;
+    padding: 2px 6px;
     border-radius: 3px;
-    border: 1px solid #1a3d2a;
+    border: none;
     cursor: pointer;
-    background: #1a3d2a;
-    color: #6fcf97;
-    transition: all var(--mbv-transition);
+    background: var(--mbv-ok-bg);
+    color: var(--mbv-ok);
 }
 
 .toggle-connect-btn.disconnected {
-    background: #3d1a1a;
-    color: #f38ba8;
-    border-color: #3d1a1a;
+    background: var(--mbv-fail-bg);
+    color: var(--mbv-fail);
 }
-
-.card.disconnected {
-    opacity: 0.5;
-}
-
-.card.disconnected .port { background: #3a4455; }
 
 /* Kafka/Redis mode buttons */
 .mode-switch {
     display: flex;
+    flex-wrap: wrap;
     gap: 4px;
-    margin-bottom: 8px;
+    margin-bottom: 6px;
 }
 
 .mode-switch-btn {
-    padding: 4px 10px;
-    font-size: 11px;
+    flex: 1 1 auto;
+    padding: 3px 6px;
+    font-size: 10px;
     border: 1px solid var(--mbv-border);
     border-radius: 4px;
     background: var(--mbv-card-bg);
-    color: var(--mbv-text);
     cursor: pointer;
-    transition: all var(--mbv-transition);
 }
 
 .mode-switch-btn.active {
@@ -1498,30 +1559,32 @@
 /* Responsive */
 @media (max-width: 900px) {
     .viz-area {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
         gap: 10px;
     }
 
-    .viz-producers,
-    .viz-consumers {
+    #producers-col,
+    #consumers-col {
         flex-direction: row;
         flex-wrap: wrap;
     }
 
-    .viz-producers .card,
-    .viz-consumers .card {
-        flex: 1;
-        min-width: 140px;
+    #producers-col > *,
+    #consumers-col > * {
+        flex: 1 1 140px;
+        min-width: 0;
     }
 
-    .port-left, .port-right {
+    .port,
+    .rr-indicator {
         display: none;
     }
 }
 
 @media (max-width: 600px) {
-    .broker-nav {
-        flex-direction: column;
+    .broker-tab {
+        padding: 8px 4px;
+        font-size: 12px;
     }
 
     .stats-bar {
@@ -1532,8 +1595,25 @@
         flex: 1 1 45%;
     }
 
-    .global-controls {
+    .viz-area {
+        padding: 10px;
+    }
+
+    .pattern-concept {
         flex-direction: column;
+        gap: 2px;
+    }
+
+    .log-type {
+        min-width: auto;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .queue-dot.visible,
+    .rebalancing,
+    .shake {
+        animation: none;
     }
 }
 
@@ -1545,24 +1625,6 @@
 
 .rebalancing {
     animation: rebalancePulse 0.5s ease 3;
-}
-
-/* Dropdown for routing key selection */
-.inline-dropdown {
-    position: relative;
-    display: inline-block;
-    width: 100%;
-}
-
-.inline-dropdown select {
-    width: 100%;
-    padding: 4px;
-    font-size: 11px;
-    border: 1px solid var(--mbv-accent);
-    border-radius: 4px;
-    font-family: monospace;
-    background: var(--mbv-card-bg);
-    color: var(--mbv-text);
 }
 
 /* XACK button for Redis Streams */
@@ -1577,7 +1639,7 @@
     font-weight: 600;
 }
 
-.xack-btn:hover { background: #218838; }
+.xack-btn:hover:enabled { background: #218838; }
 
 /* Rebuild State button */
 .rebuild-btn {
@@ -1592,33 +1654,17 @@
     transition: all var(--mbv-transition);
 }
 
-.rebuild-btn:hover {
+.rebuild-btn:hover:enabled {
     background: var(--mbv-accent);
     color: white;
 }
 
-/* Replay button */
-.replay-btn {
-    font-size: 10px;
-    padding: 3px 8px;
-    border: 1px solid var(--mbv-accent);
-    border-radius: 4px;
-    background: transparent;
-    color: var(--mbv-accent);
-    cursor: pointer;
-    font-weight: 600;
-}
-
-.replay-btn:hover {
-    background: var(--mbv-accent);
-    color: white;
-}
-
-/* Kafka rebalance button */
+/* Buttons in the header of a consumer group */
+.replay-btn,
 .rebalance-btn {
     font-size: 10px;
     padding: 3px 8px;
-    border: 1px solid var(--mbv-accent);
+    border: 1px solid currentColor;
     border-radius: 4px;
     background: transparent;
     color: var(--mbv-accent);
@@ -1626,18 +1672,12 @@
     font-weight: 600;
 }
 
+.replay-btn:hover,
 .rebalance-btn:hover {
-    background: var(--mbv-accent);
-    color: white;
+    background: var(--mbv-accent-light);
 }
 
 /* Retention buttons */
-.retention-controls {
-    display: flex;
-    gap: 4px;
-    margin-top: 4px;
-}
-
 .retention-btn {
     font-size: 11px;
     padding: 2px 8px;

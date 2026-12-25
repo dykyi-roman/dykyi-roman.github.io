@@ -47,22 +47,13 @@
 
         <!-- Category Bar -->
         <div class="pv-category-bar" role="tablist" aria-label="Pattern category">
-            <button class="pv-category active" data-category="creational" role="tab" aria-selected="true">Creational</button>
-            <button class="pv-category" data-category="structural" role="tab" aria-selected="false">Structural</button>
-            <button class="pv-category" data-category="behavioral" role="tab" aria-selected="false">Behavioral</button>
+            <button class="pv-category active" data-category="creational" role="tab" aria-selected="true" data-i18n="ui.category.creational">Creational</button>
+            <button class="pv-category" data-category="structural" role="tab" aria-selected="false" data-i18n="ui.category.structural">Structural</button>
+            <button class="pv-category" data-category="behavioral" role="tab" aria-selected="false" data-i18n="ui.category.behavioral">Behavioral</button>
         </div>
 
         <!-- Pattern Navigation (Level 1) -->
-        <div class="pv-nav" id="pv-nav" role="tablist" aria-label="Select design pattern">
-            <button class="pv-tab active" data-pattern="simple-factory" role="tab" aria-selected="true" data-i18n="simple-factory.name">Simple Factory</button>
-            <button class="pv-tab" data-pattern="static-factory" role="tab" aria-selected="false" data-i18n="static-factory.name">Static Factory</button>
-            <button class="pv-tab" data-pattern="factory-method" role="tab" aria-selected="false" data-i18n="factory-method.name">Factory Method</button>
-            <button class="pv-tab" data-pattern="abstract-factory" role="tab" aria-selected="false" data-i18n="abstract-factory.name">Abstract Factory</button>
-            <button class="pv-tab" data-pattern="builder" role="tab" aria-selected="false" data-i18n="builder.name">Builder</button>
-            <button class="pv-tab" data-pattern="prototype" role="tab" aria-selected="false" data-i18n="prototype.name">Prototype</button>
-            <button class="pv-tab" data-pattern="singleton" role="tab" aria-selected="false" data-i18n="singleton.name">Singleton</button>
-            <button class="pv-tab" data-pattern="pool" role="tab" aria-selected="false" data-i18n="pool.name">Object Pool</button>
-        </div>
+        <div class="pv-nav" id="pv-nav" role="tablist" aria-label="Select design pattern"></div>
 
         <!-- Mode Tabs (Level 2) -->
         <div class="mode-tabs" id="mode-tabs" role="tablist" aria-label="Select mode"></div>
@@ -72,14 +63,15 @@
         <div class="global-controls" id="global-controls">
             <div class="controls-left">
                 <button class="ctrl-btn run-btn" id="btn-run" title="Run pattern animation" data-i18n-title="ui.btn.run.animate.tooltip">&#x25B6; <span data-i18n="ui.btn.run.animate">Run</span></button>
-                <button class="ctrl-btn pause-btn" id="btn-pause" title="Pause Cnb/ Resume animation" data-i18n-title="ui.btn.pause.tooltip" disabled>&#x23F8; <span data-i18n="ui.btn.pause">Pause</span></button>
+                <button class="ctrl-btn pause-btn" id="btn-pause" title="Pause / Resume animation" data-i18n-title="ui.btn.pause.tooltip" disabled><span class="ctrl-icon">&#x23F8;</span> <span class="ctrl-text">Pause</span></button>
                 <button class="ctrl-btn reset-btn" id="btn-reset" title="Reset all state" data-i18n-title="ui.btn.reset.tooltip">&#x21BA; <span data-i18n="ui.btn.reset">Reset</span></button>
-                <button class="step-btn" id="btn-step-mode" title="Toggle step-by-step mode" data-i18n-title="ui.btn.step_mode.tooltip">&#x23ED; <span data-i18n="ui.btn.step_mode">Step Mode</span></button>
+                <button class="step-btn" id="btn-step-mode" title="Toggle step-by-step mode" data-i18n-title="ui.btn.step_mode.tooltip" aria-pressed="false"><span class="ctrl-icon">&#x23ED;</span> <span class="ctrl-text">Step Mode</span></button>
                 <button class="step-btn" id="btn-step-back" title="Step back" style="display:none" data-i18n-title="ui.btn.step_back.tooltip" disabled>&#x23EE;</button>
                 <button class="step-btn" id="btn-step-fwd" title="Step forward" style="display:none" data-i18n-title="ui.btn.step_fwd.tooltip" disabled>&#x23ED;</button>
-                <label class="speed-label" for="speed-range" data-i18n="ui.speed.label">Speed:</label>
-                <input type="range" class="speed-range" id="speed-range" min="100" max="1200" value="600" step="50">
-                <span class="speed-value" id="speed-value">Normal</span>
+                <span class="speed-group">
+                    <label class="speed-label" for="speed-range" data-i18n="ui.speed.label">Speed:</label>
+                    <input type="range" class="speed-range" id="speed-range" min="100" max="1200" value="600" step="50">
+                </span>
             </div>
             <div class="controls-right">
                 <div class="stat-item"><span class="stat-label" data-i18n="ui.stat.steps">Steps</span><span class="stat-value" id="stat-steps">0</span></div>
@@ -101,8 +93,10 @@
 
         <!-- Main Visualization Area -->
         <div class="viz-area" id="viz-area">
+            <!-- Lines go under the boxes, step numbers and relation names over them -->
+            <svg class="pv-svg-layer" id="pv-svg-layer" aria-hidden="true"></svg>
             <div id="pv-canvas"></div>
-            <svg class="pv-svg-layer" id="pv-svg-layer"></svg>
+            <svg class="pv-svg-layer pv-svg-top" id="pv-svg-top" aria-hidden="true"></svg>
         </div>
 
         <!-- Trade-offs Panel -->
@@ -114,7 +108,7 @@
             <div class="pattern-tradeoffs-body" id="tradeoffs-body"></div>
         </div>
 
-        <!-- UML Legend -->
+        <!-- Pattern Participants -->
         <div class="dep-rules-panel" id="dep-rules-panel">
             <div class="dep-rules-header" data-i18n="ui.participants.title">Pattern Participants</div>
             <div class="dep-rules-body" id="dep-rules-body"></div>
