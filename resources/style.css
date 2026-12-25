@@ -16,6 +16,7 @@
     --color-info: #5b9bd5;
     --color-heading: #f1f5f9;
     --color-border: rgba(255, 255, 255, 0.10);
+    --color-logo-background: #ffffff;
     color-scheme: dark;
 
     /* Typography */
@@ -75,10 +76,6 @@
 .theme-dark .published-card,
 .theme-dark .articles-ring li {
     border-color: rgba(255, 255, 255, 0.10);
-}
-
-.theme-dark .countries-list {
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
 }
 
 .theme-dark .custom-hr {
@@ -753,11 +750,20 @@ a:focus {
     justify-content: center;
     align-items: center;
     margin-right: 20px;
+    background: var(--color-logo-background); /* Dark logos stay readable on the dark theme */
 }
 
 .company-logo img {
     width: 100%; /* Image will take full width of the div */
     height: auto; /* Maintain aspect ratio */
+}
+
+/* The Forex4you file is a wide banner: show the wordmark and crop the anniversary emblem */
+.company-logo img.logo-forex {
+    width: 86%;
+    aspect-ratio: 2130 / 734;
+    object-fit: cover;
+    object-position: left center;
 }
 
 .job-details {
@@ -1181,60 +1187,6 @@ body.has-chat .back-to-top {
     font-weight: bold;
     color: white;
     line-height: 1;
-}
-
-.countries-container {
-    margin: 0 !important;
-    padding: 0 !important;
-    position: relative;
-    display: inline-block;
-    vertical-align: middle;
-    line-height: 1.2;
-}
-
-.countries-container p,
-.countries-container #visited-countries {
-    margin: 0 !important;
-    padding: 0 !important;
-    line-height: inherit;
-}
-
-.countries-list {
-    display: none;
-    position: absolute;
-    z-index: 1000;
-    background-color: var(--color-white);
-    padding: 15px;
-    border-radius: 8px;
-    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
-    min-width: 280px;
-    text-align: center;
-    top: 100%;
-    left: 0;
-    right: 0;
-    margin: 8px auto 0;
-    opacity: 0;
-    transform: translateY(10px);
-    transition: opacity 0.2s ease, transform 0.2s ease;
-}
-
-.countries-list.visible {
-    display: block;
-    opacity: 1;
-    transform: translateY(0);
-}
-
-.countries-count-text {
-    font-size: 0.95em;
-    color: var(--color-text);
-    margin-bottom: 10px;
-    font-weight: 500;
-}
-
-.countries-flags {
-    line-height: 1.8;
-    word-spacing: 5px;
-    letter-spacing: 1px;
 }
 
 .plane-icon {
@@ -1877,7 +1829,6 @@ body.has-chat .back-to-top {
     .social-icons,
     .header-links,
     .plane-icon,
-    .countries-container,
     .site-footer {
         display: none !important;
     }
