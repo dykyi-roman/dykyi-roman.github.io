@@ -425,6 +425,13 @@
     padding: 48px 24px 24px;
 }
 
+/* A tablet held sideways leaves the area 898px: the stage takes that width rather than scroll for two pixels */
+@media (min-width: 1024px) {
+    .viz-stage {
+        min-width: 0;
+    }
+}
+
 /* The canvas makes no stacking context: tooltips and context names come out above the arrows */
 .archv-svg-layer {
     position: absolute;
@@ -437,8 +444,9 @@
 }
 
 /* ===== Step Indicator and Tooltip =====
- * Both hang centred over a component; --archv-shift, set by the engine, moves one back from a side edge
- * of the area and leaves its pointer over the component
+ * Both hang centred over a component; --archv-shift, set by the engine, moves one aside — a tooltip back from
+ * a side edge of the area, a step label off whatever it would cover — and leaves its pointer over the component.
+ * --archv-lift takes a step label a line or two further from its component, past what stands right by it
  */
 .archv-step-indicator,
 .archv-tooltip {
@@ -451,7 +459,7 @@
 }
 
 .archv-step-indicator {
-    top: -38px;
+    top: calc(-38px - var(--archv-lift, 0px));
     z-index: 20;
     padding: 4px 10px;
     background: var(--archv-accent);
@@ -496,12 +504,19 @@
     border-bottom: none;
 }
 
+/* Something is already drawn above the component: the label of the step hangs under it */
+.archv-step-indicator.is-below {
+    top: auto;
+    bottom: calc(-38px - var(--archv-lift, 0px));
+}
+
 /* No room above the component (the first row of a diagram): the tooltip opens below it */
 .archv-tooltip.is-below {
     top: calc(100% + 8px);
     bottom: auto;
 }
 
+.archv-step-indicator.is-below::after,
 .archv-tooltip.is-below::after {
     top: auto;
     bottom: 100%;
@@ -525,12 +540,13 @@
 }
 
 /* ===== Flow Legend ===== */
+/* The room over the legend is for the label of a step: it may hang under the lowest row of the diagram */
 .archv-flow-legend {
     display: flex;
     justify-content: center;
     flex-wrap: wrap;
     gap: 6px 20px;
-    padding-top: 14px;
+    padding-top: 24px;
     color: var(--archv-text-light);
     font-size: 11px;
 }
@@ -665,14 +681,24 @@
     transition: border-color var(--archv-transition), background var(--archv-transition);
 }
 
+/* The name is a plate above the arrows: one that has to come down through it passes behind the words */
 .archv-layer-name {
+    position: relative;
+    z-index: 3;
     align-self: flex-start;  /* in the corner, out of the way of the arrows coming down the middle */
-    margin-bottom: 12px;
+    margin: 0 0 12px -6px;
+    padding: 0 6px;
+    background: var(--archv-bg);
+    transition: background var(--archv-transition);
     color: var(--archv-text-light);
     font-size: 11px;
     font-weight: 700;
     letter-spacing: 1px;
     text-transform: uppercase;
+}
+
+.archv-layer-active > .archv-layer-name {
+    background: var(--archv-accent-bg);
 }
 
 .archv-layer > .archv-components + .archv-components {
@@ -952,11 +978,15 @@
     font-weight: 600;
 }
 
-/* ===== Layout: Event Mesh (EDA) ===== */
+/* ===== Layout: Event Mesh (EDA) =====
+ * The room at the bottom is for the step labels: an event reaches all five consumers at once, and five labels
+ * do not fit in one line under them
+ */
 .layout-event-mesh {
     display: flex;
     flex-direction: column;
     gap: 64px;
+    padding-bottom: 28px;
 }
 
 .archv-mesh-label {
@@ -995,12 +1025,14 @@
     gap: 44px;
 }
 
+/* The side padding leaves the five services their full width on a 898px stage (a tablet held sideways):
+ * with less room the cards shrink and the name of a database wraps under its icon */
 .archv-ms-mesh {
     position: relative;
     display: flex;
     flex-direction: column;
     gap: 64px;
-    padding: 28px 18px 24px;
+    padding: 28px 10px 24px;
     background: color-mix(in srgb, var(--archv-accent) 4%, transparent);
     border: 1px dashed color-mix(in srgb, var(--archv-accent) 30%, transparent);
     border-radius: 12px;
@@ -1010,6 +1042,7 @@
     position: absolute;
     top: -8px;
     left: 20px;
+    z-index: 3;              /* above the arrows, which pass behind the name of the mesh */
     padding: 0 8px;
     background: var(--archv-bg);
     color: color-mix(in srgb, var(--archv-accent) 65%, var(--archv-bg));
@@ -1038,7 +1071,9 @@
     transition: all var(--archv-transition);
 }
 
+/* A database takes a step of its own where the services write to it: the label of that step hangs on it */
 .archv-ms-db {
+    position: relative;
     padding: 3px 8px;
     border: 1px dashed var(--archv-border);
     border-radius: 4px;

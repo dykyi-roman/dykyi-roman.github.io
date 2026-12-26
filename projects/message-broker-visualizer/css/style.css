@@ -1093,13 +1093,15 @@
     box-shadow: 0 0 6px var(--mbv-accent), 0 0 2px rgba(0,0,0,0.3);
 }
 
+/* --lift and --aside are set by the engine: a label that would land on another one moves out of its way */
 .queue-traversal-dot .dot-label {
     position: absolute;
     bottom: 12px;
     left: 50%;
-    transform: translateX(-50%);
+    transform: translate(calc(var(--aside, 0px) - 50%), calc(var(--lift, 0px) * -1));
     font-size: 9px;
     font-weight: 600;
+    line-height: 1.2;
     white-space: nowrap;
     background: rgba(26,32,48,0.95);
     padding: 1px 4px;
@@ -1189,15 +1191,26 @@
     position: absolute;
     bottom: 14px;
     left: 50%;
-    transform: translateX(-50%);
+    transform: translate(calc(var(--aside, 0px) - 50%), calc(var(--lift, 0px) * -1));
     font-size: 9px;
     font-weight: 600;
+    line-height: 1.2;
     white-space: nowrap;
     background: rgba(26,32,48,0.95);
     padding: 1px 4px;
     border-radius: 3px;
     color: #e0e4ea;
     border: 1px solid var(--mbv-border);
+}
+
+/* How many dots in flight a label stands for: the same text close by is shown once */
+.dot-count {
+    margin-left: 3px;
+    color: var(--mbv-accent);
+}
+
+.dot-count:empty {
+    display: none;
 }
 
 .flying-dot.ack-dot {

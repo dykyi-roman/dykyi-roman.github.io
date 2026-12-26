@@ -54,6 +54,7 @@ Interactive visualizer for three message brokers — **RabbitMQ**, **Apache Kafk
 - SVG pipe paths drawn along flight trajectories with flow animation
 - Queue dot accumulation — messages visually stack inside queue nodes
 - Inside-queue traversal animation showing message passing through the queue
+- Labels of the dots in flight never cover one another: dots that fly together with the same text share one label with a count (`#7 ×3`), a label that meets another one moves out of its way, and one with no room left waits for it
 - Real-time throughput chart (canvas-based, last 24 seconds)
 - Color-coded event log with millisecond timestamps (SEND, ROUTE, QUEUE, RECV, ACK, REPLY, CONFIRM, DRAIN, SEEK, PMATCH, ERROR), last 300 entries
 - Live stats bar: Sent, Delivered, In Queue (Lag for Kafka), msg/sec

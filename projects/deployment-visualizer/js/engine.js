@@ -152,6 +152,13 @@ DV._logStep = function(step, n) {
     DV.log(step.log, I18N.t('ui.log.step', { n: n }, 'Step ' + n) + ': ' + I18N.t(step.textKey));
 };
 
+/* The end of a scenario is one picture, whichever way it was reached: the last stage is left behind,
+   and the I/O of the last step is over too. A run and step mode both end here. */
+DV._finish = function() {
+    DV.board.setIo({});
+    DV.board.finish();
+};
+
 /* ===== Flow Runner ===== */
 
 /* Overridden by app.js: called whenever running / paused / step mode changes. */
@@ -223,8 +230,7 @@ DV.run = async function() {
         if (!await DV._sleep(DV.state.stepDelay, runId)) return;
     }
 
-    DV.board.setIo({});                                 /* the last step's I/O is over too */
-    DV.board.finish();
+    DV._finish();
     DV.log('DONE', I18N.t('dv.log.finished', {
         steps: steps.length,
         time: Math.round(performance.now() - startTime - DV.state._pausedMs)
@@ -261,7 +267,7 @@ DV.stepTo = function(index) {
     }
     sm.index = index;
     if (index === sm.steps.length) {
-        DV.board.finish();
+        DV._finish();
         DV.log('DONE', I18N.t('dv.log.finished_steps', { steps: index }));
     }
     DV.onStateChange();

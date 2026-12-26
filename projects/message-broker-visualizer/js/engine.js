@@ -53,6 +53,8 @@
         waiting = [];
         resumeHooks = [];
         activeDots = 0;
+        tweens.clear();
+        flights = [];
         MBV.el('animation-layer').innerHTML = '';
         MBV.armError(false);
         Object.assign(MBV.state, { paused: false, msgId: 0, sent: 0, delivered: 0, queued: 0 });
@@ -303,27 +305,165 @@
     /* ===== Animation ===== */
     let activeDots = 0;
 
+    /* Every running tween is stepped from one frame callback, so what depends on all of them at once,
+       the labels of the dots in flight, is worked out once a frame, after the last dot has moved. */
+    const tweens = new Set();
+    let frameAsked = false;
+
+    function askFrame() {
+        if (frameAsked) return;
+        frameAsked = true;
+        requestAnimationFrame(now => {
+            frameAsked = false;
+            if (!tweens.size) return;
+            askFrame();
+            tweens.forEach(step => step(now));
+            locateLabels();
+            layoutLabels();
+        });
+    }
+
     /* Calls onFrame(0..1) for `duration` ms. A hidden tab gets no frames, so a timer ends the run there. */
     function tween(duration, onFrame, isAlive = () => true) {
         return scoped(done => {
             let start = null;
-            let finished = false;
             const finish = () => {
-                if (finished) return;
-                finished = true;
+                if (!tweens.delete(step)) return;
                 clearTimeout(timer);
                 done();
             };
             const timer = setTimeout(finish, duration + 500);
-            requestAnimationFrame(function step(now) {
-                if (finished) return;
+            const step = now => {
                 if (start === null) start = now;
                 const t = Math.min((now - start) / duration, 1);
                 if (!isAlive()) return finish();
                 onFrame(t);
-                if (t < 1) requestAnimationFrame(step);
-                else finish();
-            });
+                if (!(t < 1)) finish();
+            };
+            tweens.add(step);
+            askFrame();
+        });
+    }
+
+    /* ===== Labels of the dots in flight =====
+       A burst puts several dots on one route, and an exchange sends one message to several queues at once.
+       Drawn each above its own dot, their labels land on each other, so they are laid out together, oldest
+       first: a label that meets its own text is counted into it (#7 ×3), one that meets another text moves
+       out of its way, and one that finds a second label there too stays out until there is room. */
+    const LABEL_GAP = 2;
+    const LABEL_GROUP = 2;      // labels that may stand in one place, one next to another
+    let flights = [];
+    let screenEdge = Infinity;  // the right edge of the screen: a label that moves aside stops short of it
+
+    /* Takes the label of a dot that is on the page into the layout. A label gives way upwards; `sideways`
+       sends it to the right instead: inside a queue there is room along the row and none above it. */
+    function trackLabel(dot, sideways = false) {
+        const label = dot.querySelector('.dot-label');
+        if (!label) return { land() {} };
+        const rect = label.getBoundingClientRect();
+        const flight = {
+            dot,
+            label,
+            sideways,
+            counter: label.appendChild(document.createElement('b')),
+            text: label.textContent,
+            own: rect.width,            // the width of the text alone: what decides whether two labels are one
+            width: rect.width,
+            height: rect.height,
+            above: dot.getBoundingClientRect().top - rect.bottom,       // how far above its dot the label stands
+            x: 0,                       // the middle of the label and its bottom edge where the dot
+            y: 0,                       // puts them, before the label gives way to anything
+            count: 1,
+            shownCount: 1,
+            twin: null,                 // the label this one is counted into
+            out: false,                 // counted into another label, or without room in this frame
+            hidden: false,
+            aside: 0,                   // how far the label stands from its own place, to the right and upwards
+            lift: 0,
+            moved: '0.0 0.0',           // the two as they were last written to the page
+            land() {
+                flights = flights.filter(other => other !== flight);
+                layoutLabels();
+            },
+        };
+        flight.counter.className = 'dot-count';
+        flights.push(flight);
+        locateLabels();
+        layoutLabels();
+        return flight;
+    }
+
+    /* Where the dots are now. Read from the page, not reckoned from the flight: a window resized under
+       a burst moves a queue, and the dots inside it move with it. All are read together, so that the
+       places compared are places of one moment. */
+    function locateLabels() {
+        screenEdge = document.documentElement.clientWidth;
+        flights.forEach(flight => {
+            const dot = flight.dot.getBoundingClientRect();
+            flight.x = dot.left + dot.width / 2;
+            flight.y = dot.top - flight.above;
+        });
+    }
+
+    function layoutLabels() {
+        if (!flights.length) return;
+
+        /* The same text in the same place is one label: the oldest dot carries it with a count. Two labels
+           become one when they cover each other by half, and two again once they are clear of each other:
+           in between they stay as they were, or a pair passing by would blink. */
+        const leaders = [];
+        flights.forEach(flight => {
+            const within = (other, share) => other.text === flight.text &&
+                Math.abs(other.x - flight.x) < flight.own * share + LABEL_GAP &&
+                Math.abs(other.y - flight.y) < flight.height * share + LABEL_GAP;
+            flight.twin = leaders.find(other => within(other, other === flight.twin ? 1 : 0.5)) || null;
+            flight.out = Boolean(flight.twin);
+            if (flight.twin) return flight.twin.count++;
+            flight.count = 1;
+            leaders.push(flight);
+        });
+        const recounted = leaders.filter(flight => flight.count !== flight.shownCount);
+        recounted.forEach(flight => {
+            flight.shownCount = flight.count;
+            flight.counter.textContent = flight.count > 1 ? '\u00D7' + flight.count : '';
+            flight.label.hidden = flight.hidden = false;    // on the page, or it has no width to measure
+        });
+        recounted.forEach(flight => { flight.width = flight.label.getBoundingClientRect().width; });
+
+        /* Different texts in the same place: the younger label moves out of the way of the older one,
+           and stays where it has moved to for as long as that place is free, so that it does not jump back */
+        const placed = [];
+        leaders.forEach(flight => {
+            const { width, height } = flight;
+            const blockerAt = (left, bottom) => placed.find(box => box.left < left + width + LABEL_GAP && left < box.right + LABEL_GAP &&
+                box.top < bottom + LABEL_GAP && bottom - height < box.bottom + LABEL_GAP);
+            const home = flight.x - width / 2;      // where the dot itself puts the label
+            let left = home + flight.aside;
+            let bottom = flight.y - flight.lift;
+            let blocker = blockerAt(left, bottom);
+            if (blocker || left + width > screenEdge) {
+                left = home;
+                bottom = flight.y;
+                for (let moves = 1; (blocker = blockerAt(left, bottom)) && moves < LABEL_GROUP; moves++) {
+                    if (!flight.sideways) bottom = blocker.top - LABEL_GAP;
+                    else if (blocker.sideways && blocker.right + LABEL_GAP + width <= screenEdge) left = blocker.right + LABEL_GAP;
+                    else break;     // a label flying over the queue, or the edge of the screen: no way past along the row
+                }
+            }
+            flight.out = Boolean(blocker);
+            if (flight.out) return;
+            placed.push({ left, right: left + width, top: bottom - height, bottom, sideways: flight.sideways });
+            flight.aside = left - home;
+            flight.lift = flight.y - bottom;
+            const moved = flight.aside.toFixed(1) + ' ' + flight.lift.toFixed(1);
+            if (moved === flight.moved) return;
+            flight.moved = moved;
+            flight.label.style.setProperty('--aside', flight.aside.toFixed(1) + 'px');
+            flight.label.style.setProperty('--lift', flight.lift.toFixed(1) + 'px');
+        });
+
+        flights.forEach(flight => {
+            if (flight.hidden !== flight.out) flight.label.hidden = flight.hidden = flight.out;
         });
     }
 
@@ -407,11 +547,13 @@
         };
         place(0);
         MBV.el('animation-layer').appendChild(dot);
+        const flight = trackLabel(dot);
 
         activeDots++;
         await tween(duration * stopAt, place);
         if (own === session) activeDots--;
         dot.remove();
+        flight.land();
         removePipe();
     };
 
@@ -422,11 +564,15 @@
         node.appendChild(dot);
         const padding = 14;
         const width = node.offsetWidth - padding * 2;
-        await tween(duration, t => {
+        const leftAt = t => {
             const eased = t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t;
-            dot.style.left = padding + width * (reverse ? 1 - eased : eased) + 'px';
-        });
+            return padding + width * (reverse ? 1 - eased : eased);
+        };
+        dot.style.left = leftAt(0) + 'px';
+        const flight = trackLabel(dot, true);
+        await tween(duration, t => { dot.style.left = leftAt(t) + 'px'; });
         dot.remove();
+        flight.land();
     };
 
     /* Fills the progress bar of a card; stops early when `isAlive` says so */

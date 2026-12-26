@@ -33,6 +33,16 @@
     var ARROW_PAD = 2;
     var BADGE_RADIUS = 10;
     var BADGE_CLEARANCE = 22;
+    /* How an arrow may bow, in the order it is tried: its usual curve, the same one on the other side,
+     * then flatter and rounder ones */
+    var BOWS = [1, -1, 0.55, -0.55, 1.6, -1.6, 0.2, -0.2];
+    /* Where an arrow may aim: the middle of each box first, then a spot off it (a share of the width) on the box
+     * it comes to, on the box it leaves, and on both */
+    var AIMS = [[0, 0], [0, 0.3], [0, -0.3], [0.3, 0], [-0.3, 0], [0.3, 0.3], [-0.3, -0.3], [0.3, -0.3], [-0.3, 0.3]];
+    /* Where the bow is at its fullest: halfway, or nearer one end (a share of the way) — a hook round a corner */
+    var SKEWS = [0, 0.3, -0.3];
+    var LABEL_LIFTS = [0, 28, 56]; // a step label hangs by its component, or a line or two of text away from it
+    var CURVE_STEP = 4;      // a curve is checked every so many pixels: nothing on the diagram is narrower
 
     ARCHV.state = {
         arch: 'mvc',
@@ -328,6 +338,7 @@
             el.classList.replace('archv-active', 'archv-visited');
         });
         removeAll('.archv-step-indicator');
+        ARCHV._ink.plates = [];
     };
 
     ARCHV._paintFrame = function(index, silent) {
@@ -344,12 +355,13 @@
             if (step.layerId) byId(step.layerId).classList.add('archv-layer-active');
             Object.keys(step.texts || {}).forEach(function(id) { setText(byId(id), step.texts[id]); });
             ARCHV._drawMark(entry);
-            ARCHV._showIndicator(entry);
             if (!silent) {
                 ARCHV.log(step.logType, ARCHV.text('ui.log.step', 'Step ' + entry.label, { n: entry.label }) +
                     ': ' + step.label + ' — ' + ARCHV.translateLogText(step.description));
             }
         });
+        /* The labels come last: each looks for a place that the badges of the whole frame have left free */
+        flow.frames[index].forEach(ARCHV._showIndicator);
         flow.painted = index + 1;
         ARCHV.updateStats();
         ARCHV._followActive(byId(flow.frames[index][0].step.elementId));
@@ -359,6 +371,7 @@
     function setText(el, text) {
         if (!el.hasAttribute('data-initial-text')) el.setAttribute('data-initial-text', el.textContent);
         el.textContent = text;
+        ARCHV._ink.boxes = null;
     }
 
     ARCHV._showIndicator = function(entry) {
@@ -366,10 +379,71 @@
         indicator.className = 'archv-step-indicator';
         indicator.textContent = entry.label + '. ' + ARCHV._logTypeLabel(entry.step.logType) + ': ' + entry.step.label;
         byId(entry.step.elementId).appendChild(indicator);
-        ARCHV._keepInside(indicator, byId('viz-stage'));
+        ARCHV._placeIndicator(indicator);
     };
 
-    /* A label hangs centred over its component. One that would stick out of a side edge of the box is moved
+    /* The label of a step hangs over its component or under it, slides along it as far as its pointer, which
+     * stays at the label's end by then, still stands on the component, and may step a line or two away from it,
+     * over a caption or the database of a service. Of those places it takes the one that covers the least: a badge
+     * or another label first of all, then a component, a caption, an arrow. Stepping away costs less than
+     * covering any of them; over the component, close to it and centred wins a tie. */
+    ARCHV._placeIndicator = function(indicator) {
+        var ink = ARCHV._obstacles();
+        var host = indicator.parentElement;
+        var stage = byId('viz-stage').getBoundingClientRect();
+        var reach = Math.max(Math.floor((indicator.offsetWidth + host.offsetWidth) / 2) - 20, 0);
+        var best = null;
+
+        indicator.style.removeProperty('--archv-shift');
+        indicator.style.removeProperty('--archv-lift');
+        [false, true].forEach(function(below) {
+            indicator.classList.toggle('is-below', below);
+            var rest = restingRect(indicator);
+            LABEL_LIFTS.forEach(function(lift) {
+                var rise = (below ? lift : -lift) * rest.scale;
+                for (var shift = 0; shift <= reach; shift += 10) {
+                    [shift, -shift].slice(0, shift ? 2 : 1).forEach(function(by) {
+                        var rect = {
+                            left: rest.left - stage.left + by * rest.scale,
+                            right: rest.right - stage.left + by * rest.scale,
+                            top: rest.top - stage.top + rise, bottom: rest.bottom - stage.top + rise
+                        };
+                        var cost = ARCHV._plateCost(rect, host) + (below ? 3 : 0) + lift * 0.6 + shift * 0.02;
+                        if (!best || cost < best.cost) {
+                            best = { below: below, shift: by, lift: lift, rect: rect, cost: cost };
+                        }
+                    });
+                }
+            });
+        });
+        indicator.classList.toggle('is-below', best.below);
+        if (best.shift) indicator.style.setProperty('--archv-shift', best.shift + 'px');
+        if (best.lift) indicator.style.setProperty('--archv-lift', best.lift + 'px');
+        ink.plates.push({ el: indicator, rect: best.rect });
+    };
+
+    /* What a label standing at `rect` would cover. Leaving the stage costs more than anything on it:
+     * the area clips whatever sticks out of it */
+    ARCHV._plateCost = function(rect, host) {
+        var ink = ARCHV._ink;
+        var stage = byId('viz-stage');
+        var cost = 0;
+        if (rect.left < 4 || rect.right > stage.clientWidth - 4) cost += 1000;
+        if (rect.top < 2 || rect.bottom > stage.clientHeight - 2) cost += 500;
+        ink.badges.forEach(function(badge) { if (inside(rect, badge, BADGE_RADIUS + 1)) cost += 100; });
+        ink.plates.forEach(function(plate) { if (overlap(rect, plate.rect, 2)) cost += 100; });
+        ink.boxes.forEach(function(box) {
+            var related = box.el === host || box.el.contains(host) || host.contains(box.el);
+            if (!related && overlap(rect, box, -2)) cost += 70;
+        });
+        ink.captions.forEach(function(caption) { if (overlap(rect, caption, 1)) cost += 60; });
+        ink.curves.forEach(function(curve) {
+            if (curve.some(function(point) { return inside(rect, point, 1); })) cost += 40;
+        });
+        return cost;
+    };
+
+    /* A tooltip hangs centred over its component. One that would stick out of a side edge of the box is moved
      * back inside, its pointer staying over the component: the area clips what leaves it and scrolls sideways
      * for what is wider than the stage. */
     ARCHV._keepInside = function(label, box) {
@@ -395,6 +469,7 @@
             left: cx + (rect.left - cx) * grow,
             right: cx + (rect.right - cx) * grow,
             top: cy + (rect.top - cy) * grow,
+            bottom: cy + (rect.bottom - cy) * grow,
             scale: scale
         };
     }
@@ -416,12 +491,28 @@
         if (area.scrollWidth <= area.clientWidth) return;
         var rect = el.getBoundingClientRect();
         var areaRect = area.getBoundingClientRect();
-        area.scrollLeft += rect.left + rect.width / 2 - areaRect.left - areaRect.width / 2;
+        var label = Array.from(el.children).filter(function(child) {
+            return child.classList.contains('archv-step-indicator');
+        })[0];
+        var left = rect.left;
+        var right = rect.right;
+        if (label) {
+            /* The label may stand to a side of its component. The two are shown together; where the screen
+             * is too narrow for both, the label is the one to read */
+            var plate = restingRect(label);
+            left = Math.min(left, plate.left);
+            right = Math.max(right, plate.right);
+            if (right - left > areaRect.width) {
+                left = plate.left;
+                right = plate.right;
+            }
+        }
+        area.scrollLeft += (left + right) / 2 - areaRect.left - areaRect.width / 2;
     };
 
     ARCHV._clearMarks = function() {
         byId('archv-svg-layer').replaceChildren();
-        ARCHV._ink = { badges: [], lanes: {}, nodes: null };
+        ARCHV._ink = newInk();
     };
 
     ARCHV._clearPaint = function() {
@@ -444,16 +535,66 @@
         ARCHV.updateStats();
     };
 
-    /* Arrows are drawn in pixels, so a resized diagram needs them again */
+    /* The marks are laid out in pixels, so a resized diagram needs them again: arrows, numbers and step labels */
     ARCHV.redrawMarks = function() {
         var flow = ARCHV.state.flow;
         if (!flow) return;
+        var labels = ARCHV._ink.plates.map(function(plate) { return plate.el; });
         ARCHV._clearMarks();
         flow.frames.slice(0, flow.painted).forEach(function(frame) { frame.forEach(ARCHV._drawMark); });
-        document.querySelectorAll('.archv-step-indicator').forEach(function(indicator) {
-            ARCHV._keepInside(indicator, byId('viz-stage'));
-        });
+        /* In the order the frame put them up, so two labels of one frame do not swap places */
+        labels.forEach(ARCHV._placeIndicator);
     };
+
+    /* ===== What Is Drawn, and What It Keeps Clear Of =====
+     * badges, curves and plates are the marks on the canvas: the numbers, the arrows (as points along them) and
+     * the labels of the current frame, each with the place it took. marks is where every arrow and number of
+     * the flow goes, drawn or not yet.
+     * boxes and captions are the diagram itself. The last three are worked out when first asked for.
+     */
+    function newInk() {
+        return { badges: [], curves: [], plates: [], marks: null, boxes: null, captions: null };
+    }
+
+    ARCHV._ink = newInk();
+
+    /* A component is a box. Every other text is a caption and is measured by its letters: the name of a layer
+     * is a line across the whole layer, and only its words are in the way. */
+    ARCHV._obstacles = function() {
+        var ink = ARCHV._ink;
+        if (ink.boxes) return ink;
+        var canvas = byId('archv-canvas');
+        var stage = byId('viz-stage').getBoundingClientRect();
+        var walker = document.createTreeWalker(canvas, NodeFilter.SHOW_TEXT);
+        var range = document.createRange();
+        ink.boxes = Array.from(canvas.querySelectorAll('[data-tooltip]')).map(function(el) {
+            var box = ARCHV._box(el);
+            box.el = el;
+            return box;
+        });
+        ink.captions = [];
+        for (var node = walker.nextNode(); node; node = walker.nextNode()) {
+            if (!node.nodeValue.trim() || node.parentElement.closest('[data-tooltip], .archv-step-indicator')) continue;
+            range.selectNodeContents(node);
+            Array.from(range.getClientRects()).forEach(function(rect) {
+                if (!rect.width || !rect.height) return;
+                ink.captions.push({
+                    left: rect.left - stage.left, right: rect.right - stage.left,
+                    top: rect.top - stage.top, bottom: rect.bottom - stage.top
+                });
+            });
+        }
+        return ink;
+    };
+
+    function inside(rect, point, pad) {
+        return point.x > rect.left - pad && point.x < rect.right + pad &&
+            point.y > rect.top - pad && point.y < rect.bottom + pad;
+    }
+
+    function overlap(a, b, pad) {
+        return a.left < b.right + pad && a.right > b.left - pad && a.top < b.bottom + pad && a.bottom > b.top - pad;
+    }
 
     /* ===== Arrows and Badges ===== */
     function svgNode(name, attrs, parent) {
@@ -491,45 +632,168 @@
         return { x: start.x + dx * t, y: start.y + dy * t };
     };
 
-    ARCHV._drawMark = function(entry) {
-        var step = entry.step;
-        if (entry.fromId) ARCHV._drawArrow(entry);
-        else ARCHV._drawBadge(ARCHV._besideElement(byId(step.elementId), step.badgePosition), entry);
+    /* ===== Laying Out the Marks =====
+     * The marks of a flow are laid out all at once, before the first of them is drawn. The arrows go first,
+     * each keeping clear of the diagram and of the arrows before it; then the numbers on them — and a number
+     * knows every arrow of the flow, those of later steps too, so nothing has to move when the next step comes.
+     */
+    ARCHV._layout = function() {
+        var ink = ARCHV._ink;
+        if (ink.marks) return ink.marks;
+        var entries = ARCHV.state.flow.frames.reduce(function(all, frame) { return all.concat(frame); }, []);
+        var beside = function(entry) {
+            return ARCHV._besideElement(byId(entry.step.elementId), entry.step.badgePosition);
+        };
+        /* A step with no arrow has its number beside its component: a place known before anything is drawn */
+        var plan = {
+            curves: [], lanes: {},
+            badges: entries.filter(function(entry) { return !entry.fromId; }).map(beside)
+        };
+        ink.marks = new Map();
+        entries.forEach(function(entry) {
+            var route = entry.fromId ? ARCHV._route(entry, plan) : null;
+            var mark = { route: route, spot: route && route.dist >= 28 ? null : beside(entry) };
+            if (route) plan.curves.push(route.points);
+            if (route && mark.spot) plan.badges.push(mark.spot);
+            ink.marks.set(entry, mark);
+        });
+        entries.forEach(function(entry) {
+            var mark = ink.marks.get(entry);
+            if (mark.spot) return;
+            mark.spot = ARCHV._freeSpot(mark.route, plan);
+            plan.badges.push(mark.spot);
+        });
+        return ink.marks;
     };
 
-    ARCHV._drawArrow = function(entry) {
+    ARCHV._drawMark = function(entry) {
+        var mark = ARCHV._layout().get(entry);
+        var route = mark.route;
+        if (route) {
+            var attrs = {
+                d: ['M', route.a.x, route.a.y, 'Q', route.control.x, route.control.y, route.b.x, route.b.y].join(' '),
+                'class': 'flow-arrow flow-kind-' + entry.kind,
+                'marker-end': 'url(#' + ARCHV._marker(entry.kind) + ')'
+            };
+            if (entry.step.arrowBoth) attrs['marker-start'] = attrs['marker-end'];
+            svgNode('path', attrs, byId('archv-svg-layer'));
+            ARCHV._ink.curves.push(route.points);
+        }
+        ARCHV._drawBadge(mark.spot, entry);
+    };
+
+    /* The way the arrow of a step takes. `plan` holds what is laid out so far */
+    ARCHV._route = function(entry, plan) {
         var step = entry.step;
         var toId = step.arrowToId || step.elementId;
-        var fromBox = ARCHV._box(byId(entry.fromId));
-        var toBox = ARCHV._box(byId(toId));
+        var ends = [byId(entry.fromId), byId(toId)];
+        var fromBox = ARCHV._box(ends[0]);
+        var toBox = ARCHV._box(ends[1]);
         var align = step.arrowAlignId ? ARCHV._box(byId(step.arrowAlignId)).x : null;
-        var start = ARCHV._anchor(fromBox, align === null ? toBox.x : align, step.arrowFromOffset);
-        var end = ARCHV._anchor(toBox, align === null ? fromBox.x : align, step.arrowToOffset);
-        var a = ARCHV._exitPoint(fromBox, start, end);
-        var b = ARCHV._exitPoint(toBox, end, start);
-        var dx = b.x - a.x;
-        var dy = b.y - a.y;
-        var dist = Math.hypot(dx, dy) || 1;
+        var aimAt = function(fromOffset, toOffset) {
+            return [
+                ARCHV._anchor(fromBox, align === null ? toBox.x : align, fromOffset),
+                ARCHV._anchor(toBox, align === null ? fromBox.x : align, toOffset)
+            ];
+        };
 
         /* Repeated calls along one lane fan out instead of covering each other */
-        var lane = [entry.fromId, toId, Math.round(start.x / 30), Math.round(end.x / 30)].join('>');
-        var repeat = ARCHV._ink.lanes[lane] = (ARCHV._ink.lanes[lane] || 0) + 1;
-        var bend = step.arrowBow !== undefined
-            ? step.arrowBow * 2
-            : Math.min(Math.max(dist * 0.25, 22), 80) * (1 + 0.8 * (repeat - 1));
-        var control = { x: (a.x + b.x) / 2 - dy / dist * bend, y: (a.y + b.y) / 2 + dx / dist * bend };
+        var plain = aimAt(step.arrowFromOffset, step.arrowToOffset);
+        var lane = [entry.fromId, toId, Math.round(plain[0].x / 30), Math.round(plain[1].x / 30)].join('>');
+        var repeat = plan.lanes[lane] = (plan.lanes[lane] || 0) + 1;
+        var written = step.arrowBow !== undefined;
 
-        var attrs = {
-            d: ['M', a.x, a.y, 'Q', control.x, control.y, b.x, b.y].join(' '),
-            'class': 'flow-arrow flow-kind-' + entry.kind,
-            'marker-end': 'url(#' + ARCHV._marker(entry.kind) + ')'
+        /* One way from box to box: the spots on them the arrow aims at, how far it bows and where it bows most */
+        var route = function(aim, skew, bow) {
+            var a = ARCHV._exitPoint(fromBox, aim[0], aim[1]);
+            var b = ARCHV._exitPoint(toBox, aim[1], aim[0]);
+            var dx = b.x - a.x;
+            var dy = b.y - a.y;
+            var dist = Math.hypot(dx, dy) || 1;
+            var bend = written
+                ? step.arrowBow * 2
+                : Math.min(Math.max(dist * 0.25, 22), 80) * (1 + 0.8 * (repeat - 1)) * bow;
+            var control = {
+                x: (a.x + b.x) / 2 - dy / dist * bend + dx * skew,
+                y: (a.y + b.y) / 2 + dx / dist * bend + dy * skew
+            };
+            return { a: a, b: b, control: control, dist: dist, points: curvePoints(a, control, b) };
         };
-        if (step.arrowBoth) attrs['marker-start'] = attrs['marker-end'];
-        svgNode('path', attrs, byId('archv-svg-layer'));
 
-        ARCHV._drawBadge(dist < 28
-            ? ARCHV._besideElement(byId(step.elementId), step.badgePosition)
-            : ARCHV._freeSpot(a, control, b), entry);
+        /* What a step spells out is its author's choice: a bow, or the spots the arrow joins. The rest is tried
+         * in order — the middles of the boxes first, an even bow first, the usual one first — and the arrow takes
+         * the first way that crosses nothing or, where every way crosses something, the one that crosses the least */
+        var aims = written || step.arrowFromOffset !== undefined || step.arrowToOffset !== undefined || align !== null
+            ? [plain]
+            : AIMS.filter(function(aim) {
+                return !(aim[0] && fromBox.width >= BAR_WIDTH) && !(aim[1] && toBox.width >= BAR_WIDTH);
+            }).map(function(aim) { return aimAt(aim[0], aim[1]); });
+        var chosen = null;
+        aims.some(function(aim) {
+            return (written ? [0] : SKEWS).some(function(skew) {
+                return (written ? [1] : BOWS).some(function(bow) {
+                    var next = route(aim, skew, bow);
+                    next.cost = ARCHV._curveCost(next.points, ends, plan, chosen ? chosen.cost : Infinity);
+                    if (!chosen || next.cost < chosen.cost) chosen = next;
+                    return !chosen.cost;
+                });
+            });
+        });
+        return chosen;
+    };
+
+    function curvePoints(a, control, b) {
+        var count = Math.max(Math.ceil((Math.hypot(control.x - a.x, control.y - a.y) +
+            Math.hypot(b.x - control.x, b.y - control.y)) / CURVE_STEP), 8);
+        var points = [];
+        for (var i = 0; i <= count; i++) {
+            var t = i / count;
+            points.push({
+                x: (1 - t) * (1 - t) * a.x + 2 * (1 - t) * t * control.x + t * t * b.x,
+                y: (1 - t) * (1 - t) * a.y + 2 * (1 - t) * t * control.y + t * t * b.y
+            });
+        }
+        return points;
+    }
+
+    /* What a curve runs over. A component weighs the most; a caption, a badge and an arrow it would lie along
+     * weigh the same; leaving the stage is the last thing an arrow does. `ends` are the two elements it joins,
+     * `plan` what is laid out so far; a curve that already costs `limit` is no better than the one in hand,
+     * and is not looked at further */
+    ARCHV._curveCost = function(points, ends, plan, limit) {
+        var ink = ARCHV._obstacles();
+        var stage = byId('viz-stage');
+        var first = points[0];
+        var last = points[points.length - 1];
+        var crossed = function(rects, pad) {
+            return rects.filter(function(rect) {
+                return points.some(function(point) { return inside(rect, point, pad); });
+            }).length;
+        };
+        var boxes = ink.boxes.filter(function(box) {
+            var joined = ends.some(function(el) {
+                return el === box.el || el.contains(box.el) || box.el.contains(el);
+            });
+            return !joined && !inside(box, first, 0) && !inside(box, last, 0);
+        });
+        var badges = plan.badges.filter(function(badge) {
+            return points.some(function(point) {
+                return Math.hypot(point.x - badge.x, point.y - badge.y) < BADGE_RADIUS + 3;
+            });
+        }).length;
+        var outside = points.some(function(point) {
+            return point.x < 4 || point.y < 4 || point.x > stage.clientWidth - 4 || point.y > stage.clientHeight - 4;
+        });
+        var cost = crossed(boxes, 3) * 100 + (crossed(ink.captions, 3) + badges) * 60 + (outside ? 150 : 0);
+        if (cost >= limit) return cost;
+        /* Two arrows that only cross share a point or two; one that lies along another shares half of itself */
+        var probes = points.filter(function(point, i) { return i % 4 === 0; });
+        var along = plan.curves.filter(function(curve) {
+            return probes.filter(function(probe) {
+                return curve.some(function(point) { return Math.hypot(point.x - probe.x, point.y - probe.y) < 5; });
+            }).length > probes.length / 2;
+        }).length;
+        return cost + along * 60;
     };
 
     ARCHV._marker = function(kind) {
@@ -552,26 +816,31 @@
     };
 
     /* Near the arrowhead when there is room, otherwise the spot on the curve furthest from the other badges.
-     * A spot over a component or a title is the last resort
+     * A spot on another arrow is worse than any free one, and a spot over a component or a caption is the last resort
      */
-    ARCHV._freeSpot = function(a, control, b) {
-        var ink = ARCHV._ink;
-        if (!ink.nodes) {
-            ink.nodes = Array.from(document.querySelectorAll('#archv-canvas [data-tooltip], .archv-split-title, .archv-layer-name, .archv-ms-mesh-label, .archv-context-label')).map(ARCHV._box);
-        }
+    ARCHV._freeSpot = function(route, plan) {
+        var ink = ARCHV._obstacles();
+        var a = route.a;
+        var control = route.control;
+        var b = route.b;
         var best = null;
-        [0.7, 0.6, 0.5, 0.4, 0.3, 0.8, 0.2].some(function(t) {
+        [0.7, 0.6, 0.5, 0.4, 0.3, 0.8, 0.2, 0.65, 0.55, 0.45, 0.35, 0.75, 0.25].some(function(t) {
             var spot = {
                 x: (1 - t) * (1 - t) * a.x + 2 * (1 - t) * t * control.x + t * t * b.x,
                 y: (1 - t) * (1 - t) * a.y + 2 * (1 - t) * t * control.y + t * t * b.y
             };
-            spot.room = ink.badges.reduce(function(room, badge) {
+            spot.room = plan.badges.reduce(function(room, badge) {
                 return Math.min(room, Math.hypot(badge.x - spot.x, badge.y - spot.y));
             }, Math.hypot(b.x - spot.x, b.y - spot.y));
-            var covers = ink.nodes.some(function(box) {
-                return spot.x > box.left - 4 && spot.x < box.right + 4 && spot.y > box.top - 4 && spot.y < box.bottom + 4;
+            var covers = ink.boxes.some(function(box) { return inside(box, spot, 4); }) ||
+                ink.captions.some(function(caption) { return inside(caption, spot, BADGE_RADIUS + 1); });
+            var onArrow = plan.curves.some(function(curve) {
+                return curve !== route.points && curve.some(function(point) {
+                    return Math.hypot(point.x - spot.x, point.y - spot.y) < BADGE_RADIUS + 2;
+                });
             });
             if (covers) spot.room = Math.min(spot.room / 10, 1);
+            else if (onArrow) spot.room = Math.min(spot.room / 2, BADGE_CLEARANCE / 2);
             if (!best || spot.room > best.room) best = spot;
             return spot.room >= BADGE_CLEARANCE;
         });

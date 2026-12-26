@@ -30,318 +30,318 @@
   "gfv.rule.no_merge": "jamais de fusion de la branche entière",
 
   "classic.modes.feature.label": "Feature Flow",
-  "classic.modes.feature.desc": "Une branche feature est creee a partir de develop, le travail est effectue de maniere isolee, puis fusionne dans develop via une pull request. Les branches feature ne touchent jamais main directement.",
+  "classic.modes.feature.desc": "Une branche feature est créée à partir de develop, le travail est effectué de manière isolée, puis fusionné dans develop via une pull request. Les branches feature ne touchent jamais main directement.",
   "classic.modes.release.label": "Release Flow",
-  "classic.modes.release.desc": "Une branche release est creee a partir de develop pour la stabilisation. Les corrections de bogues vont dans la branche release, qui est ensuite fusionnee dans main (avec un tag de version) et dans develop.",
+  "classic.modes.release.desc": "Une branche release est créée à partir de develop pour la stabilisation. Les corrections de bogues vont dans la branche release, qui est ensuite fusionnée dans main (avec un tag de version) et dans develop.",
   "classic.modes.hotfix.label": "Hotfix Flow",
-  "classic.modes.hotfix.desc": "Une branche hotfix est creee directement a partir de main pour corriger un bogue critique en production. Apres la correction, elle est fusionnee dans main (avec un tag de patch) et dans develop.",
+  "classic.modes.hotfix.desc": "Une branche hotfix est créée directement à partir de main pour corriger un bogue critique en production. Après la correction, elle est fusionnée dans main (avec un tag de patch) et dans develop.",
   "classic.details.feature.principles": [
-    "Hierarchie stricte des branches : main > develop > branches feature",
-    "Develop est la branche d'integration ou toutes les fonctionnalites convergent",
-    "Les branches feature sont ephemeres et isolees du reste du travail",
+    "Hiérarchie stricte des branches : main > develop > branches feature",
+    "Develop est la branche d'intégration où toutes les fonctionnalités convergent",
+    "Les branches feature sont éphémères et isolées du reste du travail",
     "Les fusions vers develop se font via des pull requests avec revue de code",
     "Les branches feature ne fusionnent jamais directement dans main"
   ],
   "classic.details.feature.concepts": [
-    { "term": "main", "definition": "Branche prete pour la production. Ne recoit des fusions que des branches release et hotfix. Chaque commit sur main est une livraison." },
-    { "term": "develop", "definition": "Branche d'integration pour la prochaine version. Toutes les branches feature y sont fusionnees. Sert de base aux branches release." },
-    { "term": "feature/*", "definition": "Branche ephemere pour le developpement isole d'une fonctionnalite. Creee a partir de develop, fusionnee dans develop une fois terminee." }
+    { "term": "main", "definition": "Branche prête pour la production. Ne reçoit des fusions que des branches release et hotfix. Chaque commit sur main est une livraison." },
+    { "term": "develop", "definition": "Branche d'intégration pour la prochaine version. Toutes les branches feature y sont fusionnées. Sert de base aux branches release." },
+    { "term": "feature/*", "definition": "Branche éphémère pour le développement isolé d'une fonctionnalité. Créée à partir de develop, fusionnée dans develop une fois terminée." }
   ],
   "classic.details.feature.tradeoffs.pros": [
-    "Structure claire avec des roles de branches bien definis",
-    "Developpement parallele de fonctionnalites sans interference",
-    "Revue de code imposee via les pull requests",
-    "Facile de suivre ce qui est en cours par rapport a ce qui est termine"
+    "Structure claire avec des rôles de branches bien définis",
+    "Développement parallèle de fonctionnalités sans interférence",
+    "Revue de code imposée via les pull requests",
+    "Facile de suivre ce qui est en cours par rapport à ce qui est terminé"
   ],
   "classic.details.feature.tradeoffs.cons": [
-    "Peut etre complexe pour les petites equipes ou les projets simples",
+    "Peut être complexe pour les petites équipes ou les projets simples",
     "Les conflits de fusion s'accumulent si les branches feature vivent trop longtemps",
     "Surcharge de gestion des branches pour des changements mineurs"
   ],
-  "classic.details.feature.tradeoffs.whenToUse": "Equipes avec plusieurs developpeurs travaillant sur des fonctionnalites en parallele, projets necessitant une revue de code avant l'integration, et bases de code ou l'isolation du travail en cours est importante.",
+  "classic.details.feature.tradeoffs.whenToUse": "Équipes avec plusieurs développeurs travaillant sur des fonctionnalités en parallèle, projets nécessitant une revue de code avant l'intégration, et bases de code où l'isolation du travail en cours est importante.",
   "classic.details.release.principles": [
-    "Les branches release permettent la stabilisation sans bloquer le travail sur de nouvelles fonctionnalites dans develop",
-    "Seules les corrections de bogues et la preparation de version vont dans une branche release",
-    "La branche release fusionne dans main pour la production et dans develop pour preserver les corrections",
+    "Les branches release permettent la stabilisation sans bloquer le travail sur de nouvelles fonctionnalités dans develop",
+    "Seules les corrections de bogues et la préparation de version vont dans une branche release",
+    "La branche release fusionne dans main pour la production et dans develop pour préserver les corrections",
     "Les tags de version sur main marquent chaque livraison en production",
-    "Aucune nouvelle fonctionnalite n'est ajoutee a une branche release apres sa creation"
+    "Aucune nouvelle fonctionnalité n'est ajoutée à une branche release après sa création"
   ],
   "classic.details.release.concepts": [
-    { "term": "release/*", "definition": "Branche de stabilisation creee a partir de develop. Ne recoit que des corrections de bogues et des mises a jour de version. Fusionnee dans main et develop une fois prete." },
-    { "term": "Version Tag", "definition": "Un tag git (ex. v1.0) applique sur main apres une fusion release. Marque le commit exact deploye en production." },
-    { "term": "Merge Back", "definition": "Apres la fusion de la release dans main, la branche release est aussi fusionnee dans develop pour ne pas perdre les corrections." }
+    { "term": "release/*", "definition": "Branche de stabilisation créée à partir de develop. Ne reçoit que des corrections de bogues et des mises à jour de version. Fusionnée dans main et develop une fois prête." },
+    { "term": "Version Tag", "definition": "Un tag git (ex. v1.0) appliqué sur main après une fusion release. Marque le commit exact déployé en production." },
+    { "term": "Merge Back", "definition": "Après la fusion de la release dans main, la branche release est aussi fusionnée dans develop pour ne pas perdre les corrections." }
   ],
   "classic.details.release.tradeoffs.pros": [
-    "Develop reste ouvert aux nouvelles fonctionnalites pendant la stabilisation de la release",
-    "Separation claire entre le travail de fonctionnalites et la preparation de version",
+    "Develop reste ouvert aux nouvelles fonctionnalités pendant la stabilisation de la release",
+    "Séparation claire entre le travail de fonctionnalités et la préparation de version",
     "L'historique des versions est explicite via les tags sur main",
-    "Les corrections de bogues pendant la stabilisation se propagent a main et develop"
+    "Les corrections de bogues pendant la stabilisation se propagent à main et develop"
   ],
   "classic.details.release.tradeoffs.cons": [
-    "Deux fusions necessaires pour chaque release (main + develop)",
+    "Deux fusions nécessaires pour chaque release (main + develop)",
     "Conflits de fusion possibles lors de la fusion retour vers develop",
-    "Surcharge de gestion des branches pour des releases frequentes"
+    "Surcharge de gestion des branches pour des releases fréquentes"
   ],
-  "classic.details.release.tradeoffs.whenToUse": "Projets avec des cycles de release planifies, equipes ayant besoin d'une periode de stabilisation avant la production, et systemes ou la preparation de version (mises a jour de version, changelog) est une phase distincte.",
+  "classic.details.release.tradeoffs.whenToUse": "Projets avec des cycles de release planifiés, équipes ayant besoin d'une période de stabilisation avant la production, et systèmes où la préparation de version (mises à jour de version, changelog) est une phase distincte.",
   "classic.details.hotfix.principles": [
-    "Les branches hotfix sont creees directement a partir de main pour corriger des problemes critiques en production",
-    "Les hotfixes contournent le cycle normal develop-release pour plus de rapidite",
-    "Apres correction, le hotfix fusionne dans main (avec un tag de patch) et dans develop",
-    "Les branches hotfix sont supprimees immediatement apres la fusion",
-    "Seules les corrections d'urgence passent par le flux hotfix -- pas le travail planifie"
+    "Les branches hotfix sont créées directement à partir de main pour corriger des problèmes critiques en production",
+    "Les hotfixes contournent le cycle normal develop-release pour plus de rapidité",
+    "Après correction, le hotfix fusionne dans main (avec un tag de patch) et dans develop",
+    "Les branches hotfix sont supprimées immédiatement après la fusion",
+    "Seules les corrections d'urgence passent par le flux hotfix -- pas le travail planifié"
   ],
   "classic.details.hotfix.concepts": [
-    { "term": "hotfix/*", "definition": "Branche d'urgence creee a partir de main. Ne contient que la correction critique. Fusionnee dans main et develop, puis supprimee." },
-    { "term": "Patch Tag", "definition": "Un tag de version (ex. v1.0.1) applique sur main apres une fusion hotfix. Indique une version de correctif." },
-    { "term": "Dual Merge", "definition": "Le hotfix fusionne dans main (pour un deploiement immediat) et dans develop (pour que la correction soit incluse dans les futures releases)." }
+    { "term": "hotfix/*", "definition": "Branche d'urgence créée à partir de main. Ne contient que la correction critique. Fusionnée dans main et develop, puis supprimée." },
+    { "term": "Patch Tag", "definition": "Un tag de version (ex. v1.0.1) appliqué sur main après une fusion hotfix. Indique une version de correctif." },
+    { "term": "Dual Merge", "definition": "Le hotfix fusionne dans main (pour un déploiement immédiat) et dans develop (pour que la correction soit incluse dans les futures releases)." }
   ],
   "classic.details.hotfix.tradeoffs.pros": [
     "Chemin rapide vers la production pour les corrections critiques",
-    "Ne perturbe pas le travail en cours sur les fonctionnalites ou les releases",
-    "La correction se propage automatiquement a la branche develop",
+    "Ne perturbe pas le travail en cours sur les fonctionnalités ou les releases",
+    "La correction se propage automatiquement à la branche develop",
     "Piste d'audit claire avec les tags de version de correctif"
   ],
   "classic.details.hotfix.tradeoffs.cons": [
     "Risque de conflits lors de la fusion retour du hotfix dans develop",
-    "Peut etre detourne pour des changements non urgents, erodant la discipline du processus",
-    "Necessite de la discipline pour garder la portee du hotfix minimale"
+    "Peut être détourné pour des changements non urgents, érodant la discipline du processus",
+    "Nécessite de la discipline pour garder la portée du hotfix minimale"
   ],
-  "classic.details.hotfix.tradeoffs.whenToUse": "Bogues critiques en production ne pouvant attendre le prochain cycle de release. Vulnerabilites de securite, problemes de corruption de donnees ou pannes de service necessitant un deploiement de correctif immediat.",
+  "classic.details.hotfix.tradeoffs.whenToUse": "Bogues critiques en production ne pouvant attendre le prochain cycle de release. Vulnérabilités de sécurité, problèmes de corruption de données ou pannes de service nécessitant un déploiement de correctif immédiat.",
 
   "github.modes.feature.label": "Feature + PR",
-  "github.modes.feature.desc": "Creer une branche depuis main, ouvrir une Pull Request, fusionner et deployer -- le cycle standard du GitHub Flow",
+  "github.modes.feature.desc": "Créer une branche depuis main, ouvrir une Pull Request, fusionner et déployer -- le cycle standard du GitHub Flow",
   "github.modes.deploy.label": "Deploy from Main",
-  "github.modes.deploy.desc": "La fusion dans main declenche le pipeline CI/CD -- les tests s'executent, le build se termine, deploiement automatique en production",
+  "github.modes.deploy.desc": "La fusion dans main déclenche le pipeline CI/CD -- les tests s'exécutent, le build se termine, déploiement automatique en production",
   "github.modes.hotfix.label": "Quick Fix",
-  "github.modes.hotfix.desc": "Creer une branche de correction ephemere, corriger le probleme via PR, fusionner et deployer immediatement",
+  "github.modes.hotfix.desc": "Créer une branche de correction éphémère, corriger le problème via PR, fusionner et déployer immédiatement",
   "github.details.feature.principles": [
-    "Tout ce qui est dans <code>main</code> est toujours deployable",
-    "Creer une branche depuis <code>main</code> pour chaque tache",
+    "Tout ce qui est dans <code>main</code> est toujours déployable",
+    "Créer une branche depuis <code>main</code> pour chaque tâche",
     "Ouvrir une Pull Request pour la revue de code avant la fusion",
-    "Deployer immediatement apres la fusion dans <code>main</code>"
+    "Déployer immédiatement après la fusion dans <code>main</code>"
   ],
   "github.details.feature.concepts": [
-    { "term": "main", "definition": "Unique branche a longue duree de vie, toujours dans un etat deployable" },
-    { "term": "Feature branches", "definition": "Branches ephemeres creees depuis main pour chaque tache" },
-    { "term": "Pull Request", "definition": "Point de controle de revue de code avant la fusion dans main" },
-    { "term": "Continuous Deployment", "definition": "Chaque fusion dans main declenche un deploiement automatique" }
+    { "term": "main", "definition": "Unique branche à longue durée de vie, toujours dans un état déployable" },
+    { "term": "Feature branches", "definition": "Branches éphémères créées depuis main pour chaque tâche" },
+    { "term": "Pull Request", "definition": "Point de contrôle de revue de code avant la fusion dans main" },
+    { "term": "Continuous Deployment", "definition": "Chaque fusion dans main déclenche un déploiement automatique" }
   ],
   "github.details.feature.tradeoffs.pros": [
-    "Simple et facile a comprendre",
-    "Iteration rapide avec un minimum de surcharge",
-    "Compatible CI/CD -- deploiement a chaque fusion",
-    "Encourage les pull requests petites et frequentes"
+    "Simple et facile à comprendre",
+    "Itération rapide avec un minimum de surcharge",
+    "Compatible CI/CD -- déploiement à chaque fusion",
+    "Encourage les pull requests petites et fréquentes"
   ],
   "github.details.feature.tradeoffs.cons": [
-    "Pas de branches de staging ou de release dediees",
-    "Risque pour les releases complexes necessitant une coordination",
-    "Le retour en arriere repose sur le revert de commits ou le re-deploiement"
+    "Pas de branches de staging ou de release dédiées",
+    "Risque pour les releases complexes nécessitant une coordination",
+    "Le retour en arrière repose sur le revert de commits ou le re-déploiement"
   ],
-  "github.details.feature.tradeoffs.whenToUse": "Petites equipes, applications web, produits SaaS et projets pratiquant le deploiement continu ou main doit toujours etre pret pour la production.",
+  "github.details.feature.tradeoffs.whenToUse": "Petites équipes, applications web, produits SaaS et projets pratiquant le déploiement continu où main doit toujours être prêt pour la production.",
   "github.details.deploy.principles": [
-    "Chaque fusion dans <code>main</code> declenche un deploiement automatique en production",
-    "Pas de branche de staging -- le pipeline CI/CD est le point de controle qualite",
-    "Tests, builds et deploiements sont des etapes automatisees du pipeline, pas des processus manuels",
-    "Taguer les releases apres un deploiement reussi en production"
+    "Chaque fusion dans <code>main</code> déclenche un déploiement automatique en production",
+    "Pas de branche de staging -- le pipeline CI/CD est le point de contrôle qualité",
+    "Tests, builds et déploiements sont des étapes automatisées du pipeline, pas des processus manuels",
+    "Taguer les releases après un déploiement réussi en production"
   ],
   "github.details.deploy.concepts": [
-    { "term": "main", "definition": "Unique branche a longue duree de vie, toujours dans un etat deployable" },
-    { "term": "CI/CD Pipeline", "definition": "Point de controle automatise qui execute les tests, builds et deploiements a chaque fusion dans main" },
-    { "term": "Auto-deploy", "definition": "Deploiement en production declenche automatiquement -- pas de promotion manuelle ni de branche de staging" },
-    { "term": "Release tagging", "definition": "Les tags git marquent des deploiements specifiques comme des versions identifiees" }
+    { "term": "main", "definition": "Unique branche à longue durée de vie, toujours dans un état déployable" },
+    { "term": "CI/CD Pipeline", "definition": "Point de contrôle automatisé qui exécute les tests, builds et déploiements à chaque fusion dans main" },
+    { "term": "Auto-deploy", "definition": "Déploiement en production déclenche automatiquement -- pas de promotion manuelle ni de branche de staging" },
+    { "term": "Release tagging", "definition": "Les tags git marquent des déploiements spécifiques comme des versions identifiées" }
   ],
   "github.details.deploy.tradeoffs.pros": [
-    "Aucune etape de deploiement manuelle -- pipeline entierement automatise",
+    "Aucune étape de déploiement manuelle -- pipeline entièrement automatisé",
     "Boucle de retour rapide -- le code atteint la production en quelques minutes",
-    "Pas de derive de branche d'environnement -- main est toujours la production",
-    "Retour en arriere simple via un commit de revert + re-deploiement automatique"
+    "Pas de dérive de branche d'environnement -- main est toujours la production",
+    "Retour en arrière simple via un commit de revert + re-déploiement automatique"
   ],
   "github.details.deploy.tradeoffs.cons": [
-    "Necessite une suite de tests robuste -- pas de filet de securite de staging",
-    "Les echecs du pipeline bloquent tous les deploiements",
-    "Des feature flags sont necessaires pour le travail partiellement termine"
+    "Nécessite une suite de tests robuste -- pas de filet de sécurité de staging",
+    "Les échecs du pipeline bloquent tous les déploiements",
+    "Des feature flags sont nécessaires pour le travail partiellement terminé"
   ],
-  "github.details.deploy.tradeoffs.whenToUse": "Equipes avec une forte culture CI/CD, des tests automatises complets, et des applications ou chaque fusion doit etre mise en production immediatement sans validation manuelle.",
+  "github.details.deploy.tradeoffs.whenToUse": "Équipes avec une forte culture CI/CD, des tests automatisés complets, et des applications où chaque fusion doit être mise en production immédiatement sans validation manuelle.",
   "github.details.hotfix.principles": [
-    "Tout ce qui est dans <code>main</code> est toujours deployable",
-    "Creer une branche depuis <code>main</code> pour chaque tache",
+    "Tout ce qui est dans <code>main</code> est toujours déployable",
+    "Créer une branche depuis <code>main</code> pour chaque tâche",
     "Ouvrir une Pull Request pour la revue de code avant la fusion",
-    "Deployer immediatement apres la fusion dans <code>main</code>"
+    "Déployer immédiatement après la fusion dans <code>main</code>"
   ],
   "github.details.hotfix.concepts": [
-    { "term": "main", "definition": "Unique branche a longue duree de vie, toujours dans un etat deployable" },
-    { "term": "Feature branches", "definition": "Branches ephemeres creees depuis main pour chaque tache" },
-    { "term": "Pull Request", "definition": "Point de controle de revue de code avant la fusion dans main" },
-    { "term": "Continuous Deployment", "definition": "Chaque fusion dans main declenche un deploiement automatique" }
+    { "term": "main", "definition": "Unique branche à longue durée de vie, toujours dans un état déployable" },
+    { "term": "Feature branches", "definition": "Branches éphémères créées depuis main pour chaque tâche" },
+    { "term": "Pull Request", "definition": "Point de contrôle de revue de code avant la fusion dans main" },
+    { "term": "Continuous Deployment", "definition": "Chaque fusion dans main déclenche un déploiement automatique" }
   ],
   "github.details.hotfix.tradeoffs.pros": [
-    "Simple et facile a comprendre",
-    "Iteration rapide avec un minimum de surcharge",
-    "Compatible CI/CD -- deploiement a chaque fusion",
-    "Encourage les pull requests petites et frequentes"
+    "Simple et facile à comprendre",
+    "Itération rapide avec un minimum de surcharge",
+    "Compatible CI/CD -- déploiement à chaque fusion",
+    "Encourage les pull requests petites et fréquentes"
   ],
   "github.details.hotfix.tradeoffs.cons": [
-    "Pas de branches de staging ou de release dediees",
-    "Risque pour les releases complexes necessitant une coordination",
-    "Le retour en arriere repose sur le revert de commits ou le re-deploiement"
+    "Pas de branches de staging ou de release dédiées",
+    "Risque pour les releases complexes nécessitant une coordination",
+    "Le retour en arrière repose sur le revert de commits ou le re-déploiement"
   ],
-  "github.details.hotfix.tradeoffs.whenToUse": "Petites equipes, applications web, produits SaaS et projets pratiquant le deploiement continu ou main doit toujours etre pret pour la production.",
+  "github.details.hotfix.tradeoffs.whenToUse": "Petites équipes, applications web, produits SaaS et projets pratiquant le déploiement continu où main doit toujours être prêt pour la production.",
 
   "gitlab.modes.feature.label": "Feature to Main",
-  "gitlab.modes.feature.desc": "Une branche feature est creee depuis main, developpee, revue via une merge request, et fusionnee. La branche feature est supprimee apres la fusion.",
+  "gitlab.modes.feature.desc": "Une branche feature est créée depuis main, développée, revue via une merge request, et fusionnée. La branche feature est supprimée après la fusion.",
   "gitlab.modes.staging.label": "Promote to Staging",
-  "gitlab.modes.staging.desc": "Les commits accumules sur main sont promus vers la branche d'environnement de staging pour les tests d'integration avant la production.",
+  "gitlab.modes.staging.desc": "Les commits accumulés sur main sont promus vers la branche d'environnement de staging pour les tests d'intégration avant la production.",
   "gitlab.modes.production.label": "Promote to Production",
-  "gitlab.modes.production.desc": "Apres validation en staging, la branche staging est promue vers la branche production, taguee et deployee en environnement de production.",
+  "gitlab.modes.production.desc": "Après validation en staging, la branche staging est promue vers la branche production, taguée et déployée en environnement de production.",
   "gitlab.details.feature.principles": [
     "Upstream first -- les corrections atterrissent toujours sur main, puis sont promues en aval",
-    "Les branches d'environnement representent des cibles de deploiement, pas des etapes de developpement",
+    "Les branches d'environnement représentent des cibles de déploiement, pas des étapes de développement",
     "Fusionner uniquement en aval : main \u2192 staging \u2192 production"
   ],
   "gitlab.details.feature.concepts": [
-    { "term": "main", "definition": "Branche principale de developpement ; toutes les fonctionnalites y sont fusionnees en premier" },
-    { "term": "staging", "definition": "Branche d'environnement de pre-production pour les tests d'integration" },
-    { "term": "production", "definition": "Branche d'environnement de production ; represente ce qui est deploye aux utilisateurs" },
-    { "term": "Upstream first policy", "definition": "Les bogues sont corriges sur main et promus en aval -- jamais de correctif direct sur production" }
+    { "term": "main", "definition": "Branche principale de développement ; toutes les fonctionnalités y sont fusionnées en premier" },
+    { "term": "staging", "definition": "Branche d'environnement de pré-production pour les tests d'intégration" },
+    { "term": "production", "definition": "Branche d'environnement de production ; représente ce qui est déployé aux utilisateurs" },
+    { "term": "Upstream first policy", "definition": "Les bogues sont corrigés sur main et promus en aval -- jamais de correctif direct sur production" }
   ],
   "gitlab.details.feature.tradeoffs.pros": [
-    "Suivi clair des environnements -- chaque branche correspond a une cible de deploiement",
+    "Suivi clair des environnements -- chaque branche correspond à une cible de déploiement",
     "Chemin de promotion simple : main \u2192 staging \u2192 production",
-    "La politique upstream first empeche la derive entre les environnements"
+    "La politique upstream first empêche la dérive entre les environnements"
   ],
   "gitlab.details.feature.tradeoffs.cons": [
-    "Plus de branches a longue duree de vie a maintenir",
-    "Surcharge de fusion lors de la promotion a travers plusieurs environnements",
-    "Les branches d'environnement peuvent diverger si la promotion est retardee"
+    "Plus de branches à longue durée de vie à maintenir",
+    "Surcharge de fusion lors de la promotion à travers plusieurs environnements",
+    "Les branches d'environnement peuvent diverger si la promotion est retardée"
   ],
-  "gitlab.details.feature.tradeoffs.whenToUse": "Equipes maintenant plusieurs environnements de deploiement (staging, QA, production) et ayant besoin d'un chemin de promotion clair et auditable avec des deploiements progressifs.",
+  "gitlab.details.feature.tradeoffs.whenToUse": "Équipes maintenant plusieurs environnements de déploiement (staging, QA, production) et ayant besoin d'un chemin de promotion clair et auditable avec des déploiements progressifs.",
   "gitlab.details.staging.principles": [
     "Upstream first -- les corrections atterrissent toujours sur main, puis sont promues en aval",
-    "Les branches d'environnement representent des cibles de deploiement, pas des etapes de developpement",
+    "Les branches d'environnement représentent des cibles de déploiement, pas des étapes de développement",
     "Fusionner uniquement en aval : main \u2192 staging \u2192 production"
   ],
   "gitlab.details.staging.concepts": [
-    { "term": "main", "definition": "Branche principale de developpement ; toutes les fonctionnalites y sont fusionnees en premier" },
-    { "term": "staging", "definition": "Branche d'environnement de pre-production pour les tests d'integration" },
-    { "term": "production", "definition": "Branche d'environnement de production ; represente ce qui est deploye aux utilisateurs" },
-    { "term": "Upstream first policy", "definition": "Les bogues sont corriges sur main et promus en aval -- jamais de correctif direct sur production" }
+    { "term": "main", "definition": "Branche principale de développement ; toutes les fonctionnalités y sont fusionnées en premier" },
+    { "term": "staging", "definition": "Branche d'environnement de pré-production pour les tests d'intégration" },
+    { "term": "production", "definition": "Branche d'environnement de production ; représente ce qui est déployé aux utilisateurs" },
+    { "term": "Upstream first policy", "definition": "Les bogues sont corrigés sur main et promus en aval -- jamais de correctif direct sur production" }
   ],
   "gitlab.details.staging.tradeoffs.pros": [
-    "Suivi clair des environnements -- chaque branche correspond a une cible de deploiement",
+    "Suivi clair des environnements -- chaque branche correspond à une cible de déploiement",
     "Chemin de promotion simple : main \u2192 staging \u2192 production",
-    "La politique upstream first empeche la derive entre les environnements"
+    "La politique upstream first empêche la dérive entre les environnements"
   ],
   "gitlab.details.staging.tradeoffs.cons": [
-    "Plus de branches a longue duree de vie a maintenir",
-    "Surcharge de fusion lors de la promotion a travers plusieurs environnements",
-    "Les branches d'environnement peuvent diverger si la promotion est retardee"
+    "Plus de branches à longue durée de vie à maintenir",
+    "Surcharge de fusion lors de la promotion à travers plusieurs environnements",
+    "Les branches d'environnement peuvent diverger si la promotion est retardée"
   ],
-  "gitlab.details.staging.tradeoffs.whenToUse": "Equipes maintenant plusieurs environnements de deploiement (staging, QA, production) et ayant besoin d'un chemin de promotion clair et auditable avec des deploiements progressifs.",
+  "gitlab.details.staging.tradeoffs.whenToUse": "Équipes maintenant plusieurs environnements de déploiement (staging, QA, production) et ayant besoin d'un chemin de promotion clair et auditable avec des déploiements progressifs.",
   "gitlab.details.production.principles": [
     "Upstream first -- les corrections atterrissent toujours sur main, puis sont promues en aval",
-    "Les branches d'environnement representent des cibles de deploiement, pas des etapes de developpement",
+    "Les branches d'environnement représentent des cibles de déploiement, pas des étapes de développement",
     "Fusionner uniquement en aval : main \u2192 staging \u2192 production"
   ],
   "gitlab.details.production.concepts": [
-    { "term": "main", "definition": "Branche principale de developpement ; toutes les fonctionnalites y sont fusionnees en premier" },
-    { "term": "staging", "definition": "Branche d'environnement de pre-production pour les tests d'integration" },
-    { "term": "production", "definition": "Branche d'environnement de production ; represente ce qui est deploye aux utilisateurs" },
-    { "term": "Upstream first policy", "definition": "Les bogues sont corriges sur main et promus en aval -- jamais de correctif direct sur production" }
+    { "term": "main", "definition": "Branche principale de développement ; toutes les fonctionnalités y sont fusionnées en premier" },
+    { "term": "staging", "definition": "Branche d'environnement de pré-production pour les tests d'intégration" },
+    { "term": "production", "definition": "Branche d'environnement de production ; représente ce qui est déployé aux utilisateurs" },
+    { "term": "Upstream first policy", "definition": "Les bogues sont corrigés sur main et promus en aval -- jamais de correctif direct sur production" }
   ],
   "gitlab.details.production.tradeoffs.pros": [
-    "Suivi clair des environnements -- chaque branche correspond a une cible de deploiement",
+    "Suivi clair des environnements -- chaque branche correspond à une cible de déploiement",
     "Chemin de promotion simple : main \u2192 staging \u2192 production",
-    "La politique upstream first empeche la derive entre les environnements"
+    "La politique upstream first empêche la dérive entre les environnements"
   ],
   "gitlab.details.production.tradeoffs.cons": [
-    "Plus de branches a longue duree de vie a maintenir",
-    "Surcharge de fusion lors de la promotion a travers plusieurs environnements",
-    "Les branches d'environnement peuvent diverger si la promotion est retardee"
+    "Plus de branches à longue durée de vie à maintenir",
+    "Surcharge de fusion lors de la promotion à travers plusieurs environnements",
+    "Les branches d'environnement peuvent diverger si la promotion est retardée"
   ],
-  "gitlab.details.production.tradeoffs.whenToUse": "Equipes maintenant plusieurs environnements de deploiement (staging, QA, production) et ayant besoin d'un chemin de promotion clair et auditable avec des deploiements progressifs.",
+  "gitlab.details.production.tradeoffs.whenToUse": "Équipes maintenant plusieurs environnements de déploiement (staging, QA, production) et ayant besoin d'un chemin de promotion clair et auditable avec des déploiements progressifs.",
 
   "trunk.modes.direct.label": "Direct to Trunk",
-  "trunk.modes.direct.desc": "Tous les developpeurs commitent directement sur main. Pas de branches, pas de PRs -- juste des commits frequents et petits avec la CI executee a chaque push. Les deploiements se font en continu depuis le trunk.",
+  "trunk.modes.direct.desc": "Tous les développeurs commitent directement sur main. Pas de branches, pas de PRs -- juste des commits fréquents et petits avec la CI exécutée à chaque push. Les déploiements se font en continu depuis le trunk.",
   "trunk.modes.short-lived.label": "Short-lived Branch",
-  "trunk.modes.short-lived.desc": "Une branche feature ephemere est creee, travaillee pendant quelques heures, fusionnee rapidement dans main et supprimee. La duree de vie de la branche doit rester inferieure a un jour.",
+  "trunk.modes.short-lived.desc": "Une branche feature éphémère est créée, travaillée pendant quelques heures, fusionnée rapidement dans main et supprimée. La durée de vie de la branche doit rester inférieure à un jour.",
   "trunk.modes.flags.label": "Feature Flags",
-  "trunk.modes.flags.desc": "Les fonctionnalites incompletes sont commitees directement sur le trunk derriere des feature flags. Les flags controlent le deploiement progressif : 0% \u2192 10% \u2192 100%. Une fois entierement active, le code du flag est supprime.",
+  "trunk.modes.flags.desc": "Les fonctionnalités incomplètes sont commitées directement sur le trunk derrière des feature flags. Les flags contrôlent le déploiement progressif : 0% \u2192 10% \u2192 100%. Une fois entièrement activé, le code du flag est supprimé.",
   "trunk.details.direct.principles": [
     "Tout le monde commite directement sur le trunk (main)",
     "Les branches vivent moins d'un jour",
-    "Pas de branches feature a longue duree de vie",
+    "Pas de branches feature à longue durée de vie",
     "Les feature flags masquent le travail incomplet"
   ],
   "trunk.details.direct.concepts": [
-    { "term": "Trunk", "definition": "Source de verite unique ; tout le code passe par main" },
-    { "term": "Short-lived branches", "definition": "Des heures, pas des jours ; fusionner tot et souvent" },
-    { "term": "Feature flags", "definition": "Decoupler le deploiement de la livraison ; activer/desactiver les fonctionnalites a l'execution" },
-    { "term": "Continuous Integration", "definition": "Commiter frequemment, executer les tests a chaque push" }
+    { "term": "Trunk", "definition": "Source de vérité unique ; tout le code passe par main" },
+    { "term": "Short-lived branches", "definition": "Des heures, pas des jours ; fusionner tôt et souvent" },
+    { "term": "Feature flags", "definition": "Découpler le déploiement de la livraison ; activer/désactiver les fonctionnalités à l'exécution" },
+    { "term": "Continuous Integration", "definition": "Commiter fréquemment, exécuter les tests à chaque push" }
   ],
   "trunk.details.direct.tradeoffs.pros": [
-    "Conflits de fusion minimaux grace a l'integration frequente",
-    "Retour CI rapide -- chaque commit est teste immediatement",
-    "Modele de branchement simple -- facile a comprendre et a maintenir"
+    "Conflits de fusion minimaux grâce à l'intégration fréquente",
+    "Retour CI rapide -- chaque commit est testé immédiatement",
+    "Modèle de branchement simple -- facile à comprendre et à maintenir"
   ],
   "trunk.details.direct.tradeoffs.cons": [
-    "Necessite une forte discipline et des commits petits et atomiques",
-    "Les feature flags ajoutent de la complexite au code et a la configuration",
-    "Risque sans couverture de tests complete et pipeline CI"
+    "Nécessite une forte discipline et des commits petits et atomiques",
+    "Les feature flags ajoutent de la complexité au code et à la configuration",
+    "Risque sans couverture de tests complète et pipeline CI"
   ],
-  "trunk.details.direct.tradeoffs.whenToUse": "Equipes experimentees avec des pipelines CI/CD solides, une confiance elevee et des tests automatises rapides. Utilise chez Google, Facebook et d'autres grandes organisations d'ingenierie.",
+  "trunk.details.direct.tradeoffs.whenToUse": "Équipes expérimentées avec des pipelines CI/CD solides, une confiance élevée et des tests automatisés rapides. Utilisé chez Google, Facebook et d'autres grandes organisations d'ingénierie.",
   "trunk.details.short-lived.principles": [
     "Tout le monde commite sur le trunk (main)",
     "Les branches vivent moins d'un jour",
-    "Pas de branches feature a longue duree de vie",
+    "Pas de branches feature à longue durée de vie",
     "Les feature flags masquent le travail incomplet"
   ],
   "trunk.details.short-lived.concepts": [
-    { "term": "Trunk", "definition": "Source de verite unique ; tout le code passe par main" },
-    { "term": "Short-lived branches", "definition": "Des heures, pas des jours ; fusionner tot et souvent" },
-    { "term": "Feature flags", "definition": "Decoupler le deploiement de la livraison ; activer/desactiver les fonctionnalites a l'execution" },
-    { "term": "Continuous Integration", "definition": "Commiter frequemment, executer les tests a chaque push" }
+    { "term": "Trunk", "definition": "Source de vérité unique ; tout le code passe par main" },
+    { "term": "Short-lived branches", "definition": "Des heures, pas des jours ; fusionner tôt et souvent" },
+    { "term": "Feature flags", "definition": "Découpler le déploiement de la livraison ; activer/désactiver les fonctionnalités à l'exécution" },
+    { "term": "Continuous Integration", "definition": "Commiter fréquemment, exécuter les tests à chaque push" }
   ],
   "trunk.details.short-lived.tradeoffs.pros": [
-    "Conflits de fusion minimaux grace a l'integration frequente",
-    "Retour CI rapide -- chaque commit est teste immediatement",
-    "Modele de branchement simple -- facile a comprendre et a maintenir"
+    "Conflits de fusion minimaux grâce à l'intégration fréquente",
+    "Retour CI rapide -- chaque commit est testé immédiatement",
+    "Modèle de branchement simple -- facile à comprendre et à maintenir"
   ],
   "trunk.details.short-lived.tradeoffs.cons": [
-    "Necessite une forte discipline et des commits petits et atomiques",
-    "Les feature flags ajoutent de la complexite au code et a la configuration",
-    "Risque sans couverture de tests complete et pipeline CI"
+    "Nécessite une forte discipline et des commits petits et atomiques",
+    "Les feature flags ajoutent de la complexité au code et à la configuration",
+    "Risque sans couverture de tests complète et pipeline CI"
   ],
-  "trunk.details.short-lived.tradeoffs.whenToUse": "Equipes experimentees avec des pipelines CI/CD solides, une confiance elevee et des tests automatises rapides. Utilise chez Google, Facebook et d'autres grandes organisations d'ingenierie.",
+  "trunk.details.short-lived.tradeoffs.whenToUse": "Équipes expérimentées avec des pipelines CI/CD solides, une confiance élevée et des tests automatisés rapides. Utilisé chez Google, Facebook et d'autres grandes organisations d'ingénierie.",
   "trunk.details.flags.principles": [
     "Tout le monde commite directement sur le trunk (main)",
     "Les branches vivent moins d'un jour",
-    "Pas de branches feature a longue duree de vie",
+    "Pas de branches feature à longue durée de vie",
     "Les feature flags masquent le travail incomplet"
   ],
   "trunk.details.flags.concepts": [
-    { "term": "Trunk", "definition": "Source de verite unique ; tout le code passe par main" },
-    { "term": "Short-lived branches", "definition": "Des heures, pas des jours ; fusionner tot et souvent" },
-    { "term": "Feature flags", "definition": "Decoupler le deploiement de la livraison ; activer/desactiver les fonctionnalites a l'execution" },
-    { "term": "Continuous Integration", "definition": "Commiter frequemment, executer les tests a chaque push" }
+    { "term": "Trunk", "definition": "Source de vérité unique ; tout le code passe par main" },
+    { "term": "Short-lived branches", "definition": "Des heures, pas des jours ; fusionner tôt et souvent" },
+    { "term": "Feature flags", "definition": "Découpler le déploiement de la livraison ; activer/désactiver les fonctionnalités à l'exécution" },
+    { "term": "Continuous Integration", "definition": "Commiter fréquemment, exécuter les tests à chaque push" }
   ],
   "trunk.details.flags.tradeoffs.pros": [
-    "Conflits de fusion minimaux grace a l'integration frequente",
-    "Retour CI rapide -- chaque commit est teste immediatement",
-    "Modele de branchement simple -- facile a comprendre et a maintenir"
+    "Conflits de fusion minimaux grâce à l'intégration fréquente",
+    "Retour CI rapide -- chaque commit est testé immédiatement",
+    "Modèle de branchement simple -- facile à comprendre et à maintenir"
   ],
   "trunk.details.flags.tradeoffs.cons": [
-    "Necessite une forte discipline et des commits petits et atomiques",
-    "Les feature flags ajoutent de la complexite au code et a la configuration",
-    "Risque sans couverture de tests complete et pipeline CI"
+    "Nécessite une forte discipline et des commits petits et atomiques",
+    "Les feature flags ajoutent de la complexité au code et à la configuration",
+    "Risque sans couverture de tests complète et pipeline CI"
   ],
-  "trunk.details.flags.tradeoffs.whenToUse": "Equipes experimentees avec des pipelines CI/CD solides, une confiance elevee et des tests automatises rapides. Utilise chez Google, Facebook et d'autres grandes organisations d'ingenierie.",
+  "trunk.details.flags.tradeoffs.whenToUse": "Équipes expérimentées avec des pipelines CI/CD solides, une confiance élevée et des tests automatisés rapides. Utilisé chez Google, Facebook et d'autres grandes organisations d'ingénierie.",
 
   "oneflow.modes.release.label": "Release Branch",
   "oneflow.modes.release.desc": "Une branche release est créée depuis main et stabilisée pendant que main continue d'avancer. Le tag est posé au sommet de la branche, puis elle est fusionnée dans main et supprimée. C'est le tag, et non une seconde branche permanente, qui garde la trace de ce qui a été publié.",
   "oneflow.modes.hotfix.label": "Hotfix from Tag",
   "oneflow.modes.hotfix.desc": "Une branche hotfix est créée depuis le dernier tag de release, ainsi le travail non publié de main n'entre pas dans le correctif. La correction est taguée sur la branche, fusionnée dans main, puis la branche est supprimée.",
   "oneflow.modes.feature.label": "Feature Rebase",
-  "oneflow.modes.feature.desc": "Une branche feature est creee depuis main, developpee de maniere isolee, puis rebasee sur main et fusionnee en fast-forward. Cela garde l'historique des commits lineaire et evite les commits de fusion.",
+  "oneflow.modes.feature.desc": "Une branche feature est créée depuis main, développée de manière isolée, puis rebasée sur main et fusionnée en fast-forward. Cela garde l'historique des commits linéaire et évite les commits de fusion.",
   "oneflow.details.release.principles": [
     "Une seule branche main — la seule branche permanente",
     "Pas de branche develop — la simplicité avant la cérémonie",
@@ -391,494 +391,494 @@
   ],
   "oneflow.details.hotfix.tradeoffs.whenToUse": "Les équipes qui ont une seule version en production et doivent la corriger sans publier tout ce qui est arrivé sur main depuis.",
   "oneflow.details.feature.principles": [
-    "Branche main unique -- la seule branche a longue duree de vie",
-    "Pas de branche develop -- la simplicite avant la ceremonie",
-    "Les branches feature sont rebasees sur main avant la fusion fast-forward",
-    "Rebase au lieu de commits de fusion -- garder l'historique lineaire",
-    "L'historique lineaire est l'objectif principal"
+    "Branche main unique -- la seule branche à longue durée de vie",
+    "Pas de branche develop -- la simplicité avant la cérémonie",
+    "Les branches feature sont rebasées sur main avant la fusion fast-forward",
+    "Rebase au lieu de commits de fusion -- garder l'historique linéaire",
+    "L'historique linéaire est l'objectif principal"
   ],
   "oneflow.details.feature.concepts": [
-    { "term": "main", "definition": "La seule branche a longue duree de vie ; toujours deployable" },
-    { "term": "feature/*", "definition": "Branche ephemere pour le developpement isole de fonctionnalites ; rebasee sur main une fois terminee" },
-    { "term": "rebase", "definition": "Rejouer les commits au-dessus d'un autre sommet de branche pour maintenir un historique lineaire" },
-    { "term": "fast-forward merge", "definition": "Avance le pointeur de branche sans commit de fusion -- preserve l'historique lineaire" }
+    { "term": "main", "definition": "La seule branche à longue durée de vie ; toujours déployable" },
+    { "term": "feature/*", "definition": "Branche éphémère pour le développement isolé de fonctionnalités ; rebasée sur main une fois terminée" },
+    { "term": "rebase", "definition": "Rejouer les commits au-dessus d'un autre sommet de branche pour maintenir un historique linéaire" },
+    { "term": "fast-forward merge", "definition": "Avance le pointeur de branche sans commit de fusion -- préserve l'historique linéaire" }
   ],
   "oneflow.details.feature.tradeoffs.pros": [
-    "Historique de commits propre et lineaire sans commits de fusion",
-    "Modele mental simple -- uniquement main et des branches feature ephemeres",
-    "Facile a bissecter et a revoir l'historique"
+    "Historique de commits propre et linéaire sans commits de fusion",
+    "Modèle mental simple -- uniquement main et des branches feature éphémères",
+    "Facile à bissecter et à revoir l'historique"
   ],
   "oneflow.details.feature.tradeoffs.cons": [
-    "Le rebase necessite de la discipline et de la comprehension",
-    "Le force-push est necessaire apres un rebase si la branche feature etait partagee",
-    "Plus difficile pour les debutants par rapport aux flux bases sur le merge"
+    "Le rebase nécessite de la discipline et de la compréhension",
+    "Le force-push est nécessaire après un rebase si la branche feature était partagée",
+    "Plus difficile pour les débutants par rapport aux flux basés sur le merge"
   ],
-  "oneflow.details.feature.tradeoffs.whenToUse": "Petites et moyennes equipes qui valorisent un historique de commits lineaire et sont a l'aise avec les workflows de rebase interactif.",
+  "oneflow.details.feature.tradeoffs.whenToUse": "Petites et moyennes équipes qui valorisent un historique de commits linéaire et sont à l'aise avec les workflows de rebase interactif.",
 
   "environment.modes.promote.label": "Full Promotion",
-  "environment.modes.promote.desc": "Le code est promu a travers les branches d'environnement : develop vers qa vers staging vers production. Chaque environnement a sa propre branche a longue duree de vie. Les deploiements se font quand le code est fusionne dans une branche d'environnement.",
+  "environment.modes.promote.desc": "Le code est promu à travers les branches d'environnement : develop vers qa vers staging vers production. Chaque environnement a sa propre branche à longue durée de vie. Les déploiements se font quand le code est fusionné dans une branche d'environnement.",
   "environment.modes.hotfix.label": "Production Hotfix",
-  "environment.modes.hotfix.desc": "Une correction d'urgence est commitee directement sur la branche production, deployee immediatement, puis synchronisee vers develop pour que les futures promotions incluent la correction.",
+  "environment.modes.hotfix.desc": "Une correction d'urgence est commitée directement sur la branche production, déployée immédiatement, puis synchronisée vers develop pour que les futures promotions incluent la correction.",
   "environment.modes.rollback.label": "Rollback",
-  "environment.modes.rollback.desc": "Un deploiement defaillant en production est annule en appliquant un commit de revert sur la branche production, re-deployant l'etat stable precedent, et en taguant le rollback.",
+  "environment.modes.rollback.desc": "Un déploiement défaillant en production est annulé en appliquant un commit de revert sur la branche production, re-déployant l'état stable précédent, et en taguant le rollback.",
   "environment.details.promote.principles": [
-    "Chaque environnement a sa propre branche a longue duree de vie",
+    "Chaque environnement a sa propre branche à longue durée de vie",
     "Le code est promu uniquement vers l'avant : develop \u2192 qa \u2192 staging \u2192 production",
     "Tous les changements entrent par develop -- jamais de commit direct sur les branches d'environnement",
-    "Jamais de fusion en arriere (sauf la synchronisation hotfix de production vers develop)",
-    "Deployer signifie fusionner dans la branche d'environnement cible",
+    "Jamais de fusion en arrière (sauf la synchronisation hotfix de production vers develop)",
+    "Déployer signifie fusionner dans la branche d'environnement cible",
     "Chaque promotion est un commit de fusion auditable"
   ],
   "environment.details.promote.concepts": [
-    { "term": "develop", "definition": "Branche de developpement actif ou les nouvelles fonctionnalites atterrissent. Point de depart du pipeline de promotion. Toutes les corrections et changements doivent etre commites ici en premier." },
-    { "term": "qa", "definition": "Branche d'assurance qualite. Ne recoit des fusions que de develop -- jamais de commits directs. Si un probleme est trouve en QA, la correction passe par develop et est re-promue." },
-    { "term": "staging", "definition": "Environnement de pre-production. Ne recoit des fusions que de qa -- jamais de commits directs. Les changements de configuration doivent passer par develop a travers le pipeline." },
-    { "term": "production", "definition": "Branche d'environnement de production. Ne recoit des fusions que de staging (ou des commits hotfix en cas d'urgence)." },
-    { "term": "Promotion", "definition": "Fusion vers l'avant d'une branche d'environnement a la suivante. Le mecanisme par lequel le code avance vers la production." }
+    { "term": "develop", "definition": "Branche de développement actif où les nouvelles fonctionnalités atterrissent. Point de départ du pipeline de promotion. Toutes les corrections et changements doivent être commités ici en premier." },
+    { "term": "qa", "definition": "Branche d'assurance qualité. Ne reçoit des fusions que de develop -- jamais de commits directs. Si un problème est trouvé en QA, la correction passe par develop et est re-promue." },
+    { "term": "staging", "definition": "Environnement de pré-production. Ne reçoit des fusions que de qa -- jamais de commits directs. Les changements de configuration doivent passer par develop à travers le pipeline." },
+    { "term": "production", "definition": "Branche d'environnement de production. Ne reçoit des fusions que de staging (ou des commits hotfix en cas d'urgence)." },
+    { "term": "Promotion", "definition": "Fusion vers l'avant d'une branche d'environnement à la suivante. Le mécanisme par lequel le code avance vers la production." }
   ],
   "environment.details.promote.tradeoffs.pros": [
     "Correspondance claire entre les branches et les environnements",
-    "Piste d'audit complete de ce qui a ete deploye et quand",
-    "Chaque environnement peut etre inspecte independamment",
-    "Modele de deploiement simple : fusion = deploiement"
+    "Piste d'audit complète de ce qui a été déployé et quand",
+    "Chaque environnement peut être inspecté indépendamment",
+    "Modèle de déploiement simple : fusion = déploiement"
   ],
   "environment.details.promote.tradeoffs.cons": [
-    "De nombreuses branches a longue duree de vie a maintenir",
+    "De nombreuses branches à longue durée de vie à maintenir",
     "Fusions complexes quand les environnements divergent",
-    "Risque de derive d'environnement si les promotions sont rares",
+    "Risque de dérive d'environnement si les promotions sont rares",
     "Surcharge de gestion du pipeline de promotion"
   ],
-  "environment.details.promote.tradeoffs.whenToUse": "Industries reglementees, organisations avec plusieurs environnements de deploiement, equipes necessitant des pistes d'audit et de conformite pour chaque promotion.",
+  "environment.details.promote.tradeoffs.whenToUse": "Industries réglementées, organisations avec plusieurs environnements de déploiement, équipes nécessitant des pistes d'audit et de conformité pour chaque promotion.",
   "environment.details.hotfix.principles": [
     "Les corrections d'urgence vont directement sur la branche production",
-    "Le hotfix est deploye immediatement apres le commit",
-    "La production est synchronisee vers develop pour propager la correction",
-    "La synchronisation hotfix est la seule fusion en arriere autorisee",
-    "Les tags de patch marquent chaque deploiement de hotfix"
+    "Le hotfix est déployé immédiatement après le commit",
+    "La production est synchronisée vers develop pour propager la correction",
+    "La synchronisation hotfix est la seule fusion en arrière autorisée",
+    "Les tags de patch marquent chaque déploiement de hotfix"
   ],
   "environment.details.hotfix.concepts": [
-    { "term": "production", "definition": "Branche de production qui recoit la correction d'urgence directement, contournant le pipeline de promotion normal." },
-    { "term": "develop", "definition": "Recoit une fusion de synchronisation depuis production apres le hotfix pour garder les futures promotions coherentes." },
-    { "term": "Hotfix Sync", "definition": "Une fusion en arriere de production vers develop. La seule exception a la regle de promotion vers l'avant uniquement." }
+    { "term": "production", "definition": "Branche de production qui reçoit la correction d'urgence directement, contournant le pipeline de promotion normal." },
+    { "term": "develop", "definition": "Reçoit une fusion de synchronisation depuis production après le hotfix pour garder les futures promotions cohérentes." },
+    { "term": "Hotfix Sync", "definition": "Une fusion en arrière de production vers develop. La seule exception à la règle de promotion vers l'avant uniquement." }
   ],
   "environment.details.hotfix.tradeoffs.pros": [
-    "Chemin le plus rapide pour corriger un probleme en production",
-    "La correction est immediatement refletee dans la branche de production",
-    "La fusion de synchronisation maintient develop coherent",
+    "Chemin le plus rapide pour corriger un problème en production",
+    "La correction est immédiatement reflétée dans la branche de production",
+    "La fusion de synchronisation maintient develop cohérent",
     "Versionnement clair des correctifs via les tags"
   ],
   "environment.details.hotfix.tradeoffs.cons": [
     "Contourne la validation qa et staging",
-    "Risque d'introduire des regressions sans test complet",
-    "La fusion en arriere peut causer des conflits sur develop",
-    "Necessite de la discipline pour limiter la portee aux vraies urgences"
+    "Risque d'introduire des régressions sans test complet",
+    "La fusion en arrière peut causer des conflits sur develop",
+    "Nécessite de la discipline pour limiter la portée aux vraies urgences"
   ],
-  "environment.details.hotfix.tradeoffs.whenToUse": "Pannes critiques en production, vulnerabilites de securite ou problemes d'integrite des donnees qui ne peuvent pas attendre un cycle de promotion complet.",
+  "environment.details.hotfix.tradeoffs.whenToUse": "Pannes critiques en production, vulnérabilités de sécurité ou problèmes d'intégrité des données qui ne peuvent pas attendre un cycle de promotion complet.",
   "environment.details.rollback.principles": [
     "Le rollback est un commit de revert sur la branche production, pas un reset de branche",
-    "Le mauvais deploiement est enregistre dans l'historique, puis annule",
-    "Un nouveau deploiement restaure l'etat stable precedent",
-    "Les tags de rollback marquent le point de recuperation",
-    "Pas de reecriture d'historique -- la piste d'audit est preservee"
+    "Le mauvais déploiement est enregistré dans l'historique, puis annulé",
+    "Un nouveau déploiement restaure l'état stable précédent",
+    "Les tags de rollback marquent le point de récupération",
+    "Pas de réécriture d'historique -- la piste d'audit est préservée"
   ],
   "environment.details.rollback.concepts": [
-    { "term": "staging", "definition": "Source de la mauvaise fusion qui a ete promue en production." },
-    { "term": "production", "definition": "Branche de production ou le commit de revert est applique pour annuler le mauvais deploiement." },
-    { "term": "Revert Commit", "definition": "Un commit qui annule les changements d'une fusion precedente. Preserve l'historique complet tout en restaurant l'etat anterieur." }
+    { "term": "staging", "definition": "Source de la mauvaise fusion qui a été promue en production." },
+    { "term": "production", "definition": "Branche de production où le commit de revert est appliqué pour annuler le mauvais déploiement." },
+    { "term": "Revert Commit", "definition": "Un commit qui annule les changements d'une fusion précédente. Préserve l'historique complet tout en restaurant l'état antérieur." }
   ],
   "environment.details.rollback.tradeoffs.pros": [
-    "Recuperation rapide sans reecriture d'historique",
-    "Piste d'audit complete de l'incident et du rollback",
+    "Récupération rapide sans réécriture d'historique",
+    "Piste d'audit complète de l'incident et du rollback",
     "L'historique de production est conservé : le rollback est un nouveau commit, pas une réécriture",
-    "Facile de re-promouvoir une fois le probleme corrige"
+    "Facile de re-promouvoir une fois le problème corrigé"
   ],
   "environment.details.rollback.tradeoffs.cons": [
     "Le commit de revert ajoute du bruit au log git",
-    "Re-promouvoir le meme code plus tard necessite de reverter le revert",
-    "Ne traite pas la cause premiere -- restaure uniquement l'etat",
+    "Re-promouvoir le même code plus tard nécessite de reverter le revert",
+    "Ne traite pas la cause première -- restaure uniquement l'état",
     "Les branches staging et qa peuvent encore contenir le mauvais code"
   ],
-  "environment.details.rollback.tradeoffs.whenToUse": "Deploiements echoues causant des problemes visibles pour les utilisateurs, regressions de performance detectees apres la mise en production, ou toute situation necessitant un retour immediat a un etat stable connu.",
+  "environment.details.rollback.tradeoffs.whenToUse": "Déploiements échoués causant des problèmes visibles pour les utilisateurs, régressions de performance détectées après la mise en production, ou toute situation nécessitant un retour immédiat à un état stable connu.",
 
   "release.modes.create.label": "Create Release",
   "release.modes.create.desc": "Développer sur main, créer une branche release/1.0 pour la stabilisation, corriger les bogues, taguer la release, fusionner et nettoyer. La branche release isole la stabilisation du travail en cours sur les fonctionnalités.",
   "release.modes.patch.label": "Patch Release",
   "release.modes.patch.desc": "Partir d'une version taguée, créer une branche release pour une correction ciblée, taguer la version corrective, fusionner dans main et nettoyer.",
   "release.modes.parallel.label": "Parallel Releases",
-  "release.modes.parallel.desc": "Maintenir deux branches release simultanement depuis main. Chaque release se stabilise independamment, fusionne et est taguee selon son propre calendrier.",
+  "release.modes.parallel.desc": "Maintenir deux branches release simultanément depuis main. Chaque release se stabilise indépendamment, fusionne et est taguée selon son propre calendrier.",
   "release.details.create.principles": [
-    "Les branches release isolent le travail de stabilisation du developpement en cours",
-    "<code>main</code> continue de recevoir de nouvelles fonctionnalites pendant qu'une release se stabilise",
+    "Les branches release isolent le travail de stabilisation du développement en cours",
+    "<code>main</code> continue de recevoir de nouvelles fonctionnalités pendant qu'une release se stabilise",
     "Les corrections de bogues pendant la stabilisation vont dans la branche release, pas directement dans <code>main</code>",
-    "Apres la fusion, la branche release est supprimee pour garder le depot propre"
+    "Après la fusion, la branche release est supprimée pour garder le dépôt propre"
   ],
   "release.details.create.concepts": [
-    { "term": "Release branch", "definition": "Une branche creee depuis main pour stabiliser une version specifique avant la livraison. Seules les corrections de bogues et les commits de stabilisation sont autorises." },
-    { "term": "Stabilization", "definition": "Le processus de renforcement d'un candidat a la release en corrigeant les bogues et en executant l'assurance qualite finale, sans travail sur de nouvelles fonctionnalites." },
+    { "term": "Release branch", "definition": "Une branche créée depuis main pour stabiliser une version spécifique avant la livraison. Seules les corrections de bogues et les commits de stabilisation sont autorisés." },
+    { "term": "Stabilization", "definition": "Le processus de renforcement d'un candidat à la release en corrigeant les bogues et en exécutant l'assurance qualité finale, sans travail sur de nouvelles fonctionnalités." },
     { "term": "Version tag", "definition": "Un tag git (ex. v1.0) posé au sommet de la branche release avant sa fusion dans main. Marque le commit exact prêt pour la production." },
-    { "term": "Merge back", "definition": "Apres la release, la branche release est fusionnee dans main pour que les corrections de stabilisation soient incluses dans le developpement futur." }
+    { "term": "Merge back", "definition": "Après la release, la branche release est fusionnée dans main pour que les corrections de stabilisation soient incluses dans le développement futur." }
   ],
   "release.details.create.tradeoffs.pros": [
-    "Isole la stabilisation sans bloquer le nouveau developpement sur main",
+    "Isole la stabilisation sans bloquer le nouveau développement sur main",
     "Cycle de vie de release clair : branche, stabilisation, tag, suppression",
-    "Facile d'identifier quels commits appartiennent a une release specifique",
-    "Supporte le workflow standard de versionnement semantique"
+    "Facile d'identifier quels commits appartiennent à une release spécifique",
+    "Supporte le workflow standard de versionnement sémantique"
   ],
   "release.details.create.tradeoffs.cons": [
     "Des conflits de fusion peuvent survenir lors de la fusion retour de la release dans main",
-    "Necessite de la discipline pour eviter d'ajouter des fonctionnalites a la branche release",
-    "Ephemere mais ajoute une surcharge de branchement par rapport au developpement base sur le trunk"
+    "Nécessite de la discipline pour éviter d'ajouter des fonctionnalités à la branche release",
+    "Éphémère mais ajoute une surcharge de branchement par rapport au développement basé sur le trunk"
   ],
-  "release.details.create.tradeoffs.whenToUse": "Projets livrant des releases distinctes avec une phase de stabilisation -- applications mobiles, bibliotheques, logiciels de bureau, et toute equipe ayant besoin d'une periode dediee de renforcement pre-release.",
+  "release.details.create.tradeoffs.whenToUse": "Projets livrant des releases distinctes avec une phase de stabilisation -- applications mobiles, bibliothèques, logiciels de bureau, et toute équipe ayant besoin d'une période dédiée de renforcement pré-release.",
   "release.details.patch.principles": [
-    "Les correctifs sont appliques a une branche release creee depuis la version taguee",
-    "Seules les corrections de bogues ciblees vont dans le patch -- pas de nouvelles fonctionnalites",
+    "Les correctifs sont appliqués à une branche release créée depuis la version taguée",
+    "Seules les corrections de bogues ciblées vont dans le patch -- pas de nouvelles fonctionnalités",
     "Le tag de la version corrective (ex. v1.0.1) est posé sur la branche release, puis le correctif est fusionné dans main",
     "La branche release est supprimée une fois le correctif tagué et fusionné"
   ],
   "release.details.patch.concepts": [
-    { "term": "Patch", "definition": "Une correction de bogue appliquee a une release existante apres la livraison de la version initiale. Resulte en un nouveau tag de version de correctif." },
-    { "term": "Cherry-pick", "definition": "Application selective de commits specifiques d'une branche a une autre, souvent utilisee pour porter des corrections entre les branches release." },
-    { "term": "Patch tag", "definition": "Un tag de version (ex. v1.0.1) applique apres une correction de correctif. Suit le versionnement semantique pour le segment de patch." },
-    { "term": "Release branch (patch)", "definition": "Une branche recreeee depuis le tag de la release originale specifiquement pour appliquer et tester une correction de correctif de maniere isolee." }
+    { "term": "Patch", "definition": "Une correction de bogue appliquée à une release existante après la livraison de la version initiale. Résulte en un nouveau tag de version de correctif." },
+    { "term": "Cherry-pick", "definition": "Application sélective de commits spécifiques d'une branche à une autre, souvent utilisée pour porter des corrections entre les branches release." },
+    { "term": "Patch tag", "definition": "Un tag de version (ex. v1.0.1) appliqué après une correction de correctif. Suit le versionnement sémantique pour le segment de patch." },
+    { "term": "Release branch (patch)", "definition": "Une branche recréée depuis le tag de la release originale spécifiquement pour appliquer et tester une correction de correctif de manière isolée." }
   ],
   "release.details.patch.tradeoffs.pros": [
-    "Corrections ciblees sans perturber le developpement en cours",
-    "Piste d'audit claire de ce qui a change dans chaque patch",
-    "Le versionnement semantique facilite le suivi des releases de correctif",
-    "Risque minimal -- seule la correction specifique est appliquee"
+    "Corrections ciblées sans perturber le développement en cours",
+    "Piste d'audit claire de ce qui a changé dans chaque patch",
+    "Le versionnement sémantique facilite le suivi des releases de correctif",
+    "Risque minimal -- seule la correction spécifique est appliquée"
   ],
   "release.details.patch.tradeoffs.cons": [
-    "Necessite un cherry-picking ou une fusion selective soigneuse",
+    "Nécessite un cherry-picking ou une fusion sélective soigneuse",
     "Les anciennes releases peuvent diverger significativement du main actuel",
-    "De multiples patches peuvent creer des historiques de fusion complexes"
+    "De multiples patches peuvent créer des historiques de fusion complexes"
   ],
-  "release.details.patch.tradeoffs.whenToUse": "Tout logiciel versionne devant livrer des corrections de bogues urgentes pour des versions deja publiees -- correctifs de securite, corrections de bogues critiques, mises a jour de conformite.",
+  "release.details.patch.tradeoffs.whenToUse": "Tout logiciel versionné devant livrer des corrections de bogues urgentes pour des versions déjà publiées -- correctifs de sécurité, corrections de bogues critiques, mises à jour de conformité.",
   "release.details.parallel.principles": [
-    "Plusieurs branches release peuvent coexister pour un support de versions paralleles",
-    "Chaque branche release se stabilise et livre independamment",
-    "Main continue de recevoir de nouvelles fonctionnalites pendant la maintenance des releases",
-    "La fusion croisee entre branches release n'est pas autorisee -- les corrections passent par main"
+    "Plusieurs branches release peuvent coexister pour un support de versions parallèles",
+    "Chaque branche release se stabilise et livre indépendamment",
+    "Main continue de recevoir de nouvelles fonctionnalités pendant la maintenance des releases",
+    "La fusion croisée entre branches release n'est pas autorisée -- les corrections passent par main"
   ],
   "release.details.parallel.concepts": [
-    { "term": "Parallel releases", "definition": "Plusieurs branches release maintenues simultanement pour differentes versions, chacune avec son propre cycle de stabilisation et de livraison." },
-    { "term": "Version isolation", "definition": "Chaque branche release est isolee des autres, garantissant que les changements dans une version n'affectent pas une autre." },
-    { "term": "Independent tagging", "definition": "Chaque branche release fusionne et est taguee independamment -- v1.0 et v2.0 peuvent etre livrees selon des calendriers differents." },
-    { "term": "Long-term support (LTS)", "definition": "Une branche release maintenue en vie pour une maintenance etendue, ne recevant que des corrections critiques pendant que de nouvelles versions sont developpees." }
+    { "term": "Parallel releases", "definition": "Plusieurs branches release maintenues simultanément pour différentes versions, chacune avec son propre cycle de stabilisation et de livraison." },
+    { "term": "Version isolation", "definition": "Chaque branche release est isolée des autres, garantissant que les changements dans une version n'affectent pas une autre." },
+    { "term": "Independent tagging", "definition": "Chaque branche release fusionne et est taguée indépendamment -- v1.0 et v2.0 peuvent être livrées selon des calendriers différents." },
+    { "term": "Long-term support (LTS)", "definition": "Une branche release maintenue en vie pour une maintenance étendue, ne recevant que des corrections critiques pendant que de nouvelles versions sont développées." }
   ],
   "release.details.parallel.tradeoffs.pros": [
-    "Supporte la maintenance de versions paralleles pour differents clients ou plateformes",
+    "Supporte la maintenance de versions parallèles pour différents clients ou plateformes",
     "Chaque release a son propre calendrier de stabilisation",
-    "Bien adapte aux bibliotheques et frameworks avec plusieurs versions supportees",
-    "Separation claire entre les lignes de versions majeures"
+    "Bien adapté aux bibliothèques et frameworks avec plusieurs versions supportées",
+    "Séparation claire entre les lignes de versions majeures"
   ],
   "release.details.parallel.tradeoffs.cons": [
-    "Complexite de fusion accrue avec de multiples branches a longue duree de vie",
+    "Complexité de fusion accrue avec de multiples branches à longue durée de vie",
     "Risque de branches divergentes au fil du temps",
-    "Necessite de la discipline et des outils pour garder les releases synchronisees avec main",
-    "Charge de maintenance plus elevee pour l'equipe"
+    "Nécessite de la discipline et des outils pour garder les releases synchronisées avec main",
+    "Charge de maintenance plus élevée pour l'équipe"
   ],
-  "release.details.parallel.tradeoffs.whenToUse": "Bibliotheques, frameworks et logiciels d'entreprise devant maintenir plusieurs versions majeures simultanement -- par exemple, supporter les clients v1.x et v2.x en parallele.",
+  "release.details.parallel.tradeoffs.whenToUse": "Bibliothèques, frameworks et logiciels d'entreprise devant maintenir plusieurs versions majeures simultanément -- par exemple, supporter les clients v1.x et v2.x en parallèle.",
 
   "forking.modes.contribute.label": "Fork + PR",
-  "forking.modes.contribute.desc": "Forker le upstream, synchroniser origin, creer une branche feature, commiter, ouvrir une PR vers upstream, fusionner, synchroniser et nettoyer.",
+  "forking.modes.contribute.desc": "Forker le upstream, synchroniser origin, créer une branche feature, commiter, ouvrir une PR vers upstream, fusionner, synchroniser et nettoyer.",
   "forking.modes.sync.label": "Sync Fork",
-  "forking.modes.sync.desc": "Le upstream avance tandis que le fork est obsolete, puis le contributeur synchronise son fork avec le upstream.",
+  "forking.modes.sync.desc": "Le upstream avance tandis que le fork est obsolète, puis le contributeur synchronise son fork avec le upstream.",
   "forking.modes.review.label": "Maintainer Review",
-  "forking.modes.review.desc": "Le contributeur ouvre une PR depuis le fork, le mainteneur revise avec des commentaires, le contributeur met a jour, le mainteneur fusionne, le contributeur synchronise.",
+  "forking.modes.review.desc": "Le contributeur ouvre une PR depuis le fork, le mainteneur révise avec des commentaires, le contributeur met à jour, le mainteneur fusionne, le contributeur synchronise.",
   "forking.details.contribute.principles": [
-    "Les contributeurs n'ont pas d'acces en ecriture au depot upstream",
-    "Tous les changements sont proposes via fork + Pull Request",
-    "Les mainteneurs revisent et fusionnent les contributions dans le upstream",
-    "Les contributeurs doivent garder leur fork synchronise avec le upstream"
+    "Les contributeurs n'ont pas d'accès en écriture au dépôt upstream",
+    "Tous les changements sont proposés via fork + Pull Request",
+    "Les mainteneurs révisent et fusionnent les contributions dans le upstream",
+    "Les contributeurs doivent garder leur fork synchronisé avec le upstream"
   ],
   "forking.details.contribute.concepts": [
-    { "term": "upstream", "definition": "Le depot original detenu par les mainteneurs du projet" },
-    { "term": "origin", "definition": "Le fork personnel du contributeur (copie complete du depot)" },
-    { "term": "fork", "definition": "Une copie complete d'un depot sous un proprietaire different" },
-    { "term": "Pull Request", "definition": "Une demande de fusion inter-depot du fork vers le upstream" },
-    { "term": "sync", "definition": "Recuperer les changements upstream dans le fork pour rester a jour" }
+    { "term": "upstream", "definition": "Le dépôt original détenu par les mainteneurs du projet" },
+    { "term": "origin", "definition": "Le fork personnel du contributeur (copie complète du dépôt)" },
+    { "term": "fork", "definition": "Une copie complète d'un dépôt sous un propriétaire différent" },
+    { "term": "Pull Request", "definition": "Une demande de fusion inter-dépôt du fork vers le upstream" },
+    { "term": "sync", "definition": "Récupérer les changements upstream dans le fork pour rester à jour" }
   ],
   "forking.details.contribute.tradeoffs.pros": [
-    "Pas besoin d'acces en ecriture au depot upstream",
-    "Sur pour l'open source -- les contributeurs travaillent de maniere isolee",
-    "Propriete et paternite claires des changements"
+    "Pas besoin d'accès en écriture au dépôt upstream",
+    "Sûr pour l'open source -- les contributeurs travaillent de manière isolée",
+    "Propriété et paternité claires des changements"
   ],
   "forking.details.contribute.tradeoffs.cons": [
-    "Surcharge de synchronisation -- le fork peut devenir obsolete",
-    "Goulot d'etranglement de revue des PR pour les mainteneurs",
-    "Workflow plus complexe par rapport aux modeles de depot partage"
+    "Surcharge de synchronisation -- le fork peut devenir obsolète",
+    "Goulot d'étranglement de revue des PR pour les mainteneurs",
+    "Workflow plus complexe par rapport aux modèles de dépôt partagé"
   ],
-  "forking.details.contribute.tradeoffs.whenToUse": "Projets open source, contributeurs externes, environnements avec des contributeurs non fiables ou l'acces en ecriture au upstream doit etre restreint.",
+  "forking.details.contribute.tradeoffs.whenToUse": "Projets open source, contributeurs externes, environnements avec des contributeurs non fiables où l'accès en écriture au upstream doit être restreint.",
   "forking.details.sync.principles": [
-    "Les forks doivent etre regulierement synchronises avec le upstream pour eviter la derive",
+    "Les forks doivent être régulièrement synchronisés avec le upstream pour éviter la dérive",
     "Utiliser git fetch upstream + merge ou rebase pour incorporer les changements",
-    "Resoudre les conflits localement avant de pousser vers origin",
+    "Résoudre les conflits localement avant de pousser vers origin",
     "Synchroniser avant de commencer toute nouvelle branche feature"
   ],
   "forking.details.sync.concepts": [
-    { "term": "upstream remote", "definition": "Un remote git pointant vers le depot original" },
-    { "term": "fetch", "definition": "Telecharger les commits du upstream sans les fusionner" },
-    { "term": "merge upstream", "definition": "Integrer les changements upstream dans la branche locale du fork" },
+    { "term": "upstream remote", "definition": "Un remote git pointant vers le dépôt original" },
+    { "term": "fetch", "definition": "Télécharger les commits du upstream sans les fusionner" },
+    { "term": "merge upstream", "definition": "Intégrer les changements upstream dans la branche locale du fork" },
     { "term": "drift", "definition": "Divergence entre le fork et le upstream au fil du temps" }
   ],
   "forking.details.sync.tradeoffs.pros": [
-    "Garde le fork a jour et reduit les conflits de fusion",
-    "Garantit que les branches feature partent du dernier etat upstream",
-    "Empeche les fusions volumineuses et penibles plus tard"
+    "Garde le fork à jour et réduit les conflits de fusion",
+    "Garantit que les branches feature partent du dernier état upstream",
+    "Empêche les fusions volumineuses et pénibles plus tard"
   ],
   "forking.details.sync.tradeoffs.cons": [
-    "Necessite un effort manuel pour synchroniser regulierement",
+    "Nécessite un effort manuel pour synchroniser régulièrement",
     "Des conflits de fusion peuvent survenir pendant la synchronisation",
     "Les contributeurs doivent comprendre les multiples remotes"
   ],
-  "forking.details.sync.tradeoffs.whenToUse": "A chaque contribution a un depot upstream actif ou de nouveaux commits arrivent frequemment.",
+  "forking.details.sync.tradeoffs.whenToUse": "À chaque contribution à un dépôt upstream actif où de nouveaux commits arrivent fréquemment.",
   "forking.details.review.principles": [
     "Les mainteneurs filtrent tous les changements via la revue de code avant la fusion",
     "Les contributeurs traitent les retours de revue en poussant de nouveaux commits sur la PR",
-    "Les PRs sont le point d'entree unique pour les changements dans le upstream",
-    "Apres la fusion, les contributeurs synchronisent leur fork pour rester a jour"
+    "Les PRs sont le point d'entrée unique pour les changements dans le upstream",
+    "Après la fusion, les contributeurs synchronisent leur fork pour rester à jour"
   ],
   "forking.details.review.concepts": [
-    { "term": "code review", "definition": "Inspection par le mainteneur des changements proposes avant la fusion" },
-    { "term": "review comments", "definition": "Retours laisses sur des lignes specifiques ou sur l'ensemble de la PR par les relecteurs" },
-    { "term": "PR update", "definition": "Pousser des commits supplementaires sur une PR ouverte pour repondre aux retours" },
-    { "term": "approval", "definition": "Approbation du mainteneur indiquant que la PR est prete a etre fusionnee" }
+    { "term": "code review", "definition": "Inspection par le mainteneur des changements proposés avant la fusion" },
+    { "term": "review comments", "definition": "Retours laissés sur des lignes spécifiques ou sur l'ensemble de la PR par les relecteurs" },
+    { "term": "PR update", "definition": "Pousser des commits supplémentaires sur une PR ouverte pour répondre aux retours" },
+    { "term": "approval", "definition": "Approbation du mainteneur indiquant que la PR est prête à être fusionnée" }
   ],
   "forking.details.review.tradeoffs.pros": [
-    "Assure la qualite du code grace a la supervision du mainteneur",
+    "Assure la qualité du code grâce à la supervision du mainteneur",
     "Partage des connaissances entre le contributeur et le mainteneur",
-    "Detecte les bogues et les problemes de conception avant qu'ils n'atteignent le upstream"
+    "Détecte les bogues et les problèmes de conception avant qu'ils n'atteignent le upstream"
   ],
   "forking.details.review.tradeoffs.cons": [
-    "Le delai de revue peut ralentir la velocite des contributions",
-    "La bande passante des mainteneurs devient un goulot d'etranglement",
-    "Les allers-retours peuvent etre frustrants pour les contributeurs"
+    "Le délai de revue peut ralentir la vélocité des contributions",
+    "La bande passante des mainteneurs devient un goulot d'étranglement",
+    "Les allers-retours peuvent être frustrants pour les contributeurs"
   ],
-  "forking.details.review.tradeoffs.whenToUse": "Tous les projets open source et toute equipe ou des portes de qualite de code et l'approbation du mainteneur sont requises avant la fusion.",
+  "forking.details.review.tradeoffs.whenToUse": "Tous les projets open source et toute équipe où des portes de qualité de code et l'approbation du mainteneur sont requises avant la fusion.",
 
   "ship-show-ask.modes.ship.label": "Ship (Direct to Main)",
   "ship-show-ask.modes.ship.desc": "Changement à faible risque : commit direct sur main (ni branche ni PR), CI au vert, déploiement.",
   "ship-show-ask.modes.show.label": "Show (PR, No Block)",
-  "ship-show-ask.modes.show.desc": "Changement a risque moyen : creer une branche depuis main, travailler sur la fonctionnalite, ouvrir une PR non-bloquante pour la visibilite, fusionner, deployer.",
+  "ship-show-ask.modes.show.desc": "Changement à risque moyen : créer une branche depuis main, travailler sur la fonctionnalité, ouvrir une PR non-bloquante pour la visibilité, fusionner, déployer.",
   "ship-show-ask.modes.ask.label": "Ask (PR + Review)",
-  "ship-show-ask.modes.ask.desc": "Changement a haut risque : creer une branche depuis main, travailler sur la fonctionnalite, ouvrir une PR bloquante, traiter les retours de revue, fusionner, deployer.",
+  "ship-show-ask.modes.ask.desc": "Changement à haut risque : créer une branche depuis main, travailler sur la fonctionnalité, ouvrir une PR bloquante, traiter les retours de revue, fusionner, déployer.",
   "ship-show-ask.details.ship.principles": [
     "Les changements triviaux à faible risque sont commités directement sur main",
-    "Pas de PR requise -- faire confiance au jugement du developpeur",
-    "Chemin le plus rapide vers la production pour les changements surs"
+    "Pas de PR requise -- faire confiance au jugement du développeur",
+    "Chemin le plus rapide vers la production pour les changements sûrs"
   ],
   "ship-show-ask.details.ship.concepts": [
     { "term": "Ship", "definition": "Changements triviaux ou à faible risque commités directement sur main sans PR" },
     { "term": "Direct commit", "definition": "Commit poussé sur main sans branche ni pull request" },
-    { "term": "Trust-based workflow", "definition": "Les ingenieurs classifient leurs propres changements ; l'equipe fait confiance au jugement individuel" }
+    { "term": "Trust-based workflow", "definition": "Les ingénieurs classifient leurs propres changements ; l'équipe fait confiance au jugement individuel" }
   ],
   "ship-show-ask.details.ship.tradeoffs.pros": [
     "Livraison la plus rapide -- pas de surcharge de revue pour les changements triviaux",
-    "Reduit les goulots d'etranglement et maintient la velocite elevee",
-    "Donne de l'autonomie aux developpeurs"
+    "Réduit les goulots d'étranglement et maintient la vélocité élevée",
+    "Donne de l'autonomie aux développeurs"
   ],
   "ship-show-ask.details.ship.tradeoffs.cons": [
-    "Pas de filet de securite de revue pour les changements livres",
-    "Risque si un changement est mal classifie comme a faible risque",
+    "Pas de filet de sécurité de revue pour les changements livrés",
+    "Risque si un changement est mal classifié comme à faible risque",
     "Piste d'audit moins formelle"
   ],
-  "ship-show-ask.details.ship.tradeoffs.whenToUse": "Changements triviaux comme les corrections de fautes de frappe, ajustements de configuration ou mises a jour mineures de documentation ou le risque de casse est negligeable.",
+  "ship-show-ask.details.ship.tradeoffs.whenToUse": "Changements triviaux comme les corrections de fautes de frappe, ajustements de configuration ou mises à jour mineures de documentation où le risque de casse est négligeable.",
   "ship-show-ask.details.show.principles": [
-    "Les changements a risque moyen sont ouverts comme PR non-bloquante pour la visibilite de l'equipe",
+    "Les changements à risque moyen sont ouverts comme PR non-bloquante pour la visibilité de l'équipe",
     "La fusion se fait sans attendre l'approbation de la revue",
-    "L'equipe reste informee sans ralentir la livraison"
+    "L'équipe reste informée sans ralentir la livraison"
   ],
   "ship-show-ask.details.show.concepts": [
-    { "term": "Show", "definition": "PR informationnelle ouverte pour la visibilite ; la fusion se fait sans attendre la revue" },
-    { "term": "Non-blocking PR", "definition": "Une pull request qui sert de notification, pas de porte -- la fusion est autorisee sans approbation" },
-    { "term": "Visibility", "definition": "Garder l'equipe au courant des changements sans necessiter de validation formelle" }
+    { "term": "Show", "definition": "PR informationnelle ouverte pour la visibilité ; la fusion se fait sans attendre la revue" },
+    { "term": "Non-blocking PR", "definition": "Une pull request qui sert de notification, pas de porte -- la fusion est autorisée sans approbation" },
+    { "term": "Visibility", "definition": "Garder l'équipe au courant des changements sans nécessiter de validation formelle" }
   ],
   "ship-show-ask.details.show.tradeoffs.pros": [
-    "Sensibilisation de l'equipe sans delais de livraison",
-    "Cree un historique des changements pour reference future",
-    "Encourage le partage des connaissances au sein de l'equipe"
+    "Sensibilisation de l'équipe sans délais de livraison",
+    "Crée un historique des changements pour référence future",
+    "Encourage le partage des connaissances au sein de l'équipe"
   ],
   "ship-show-ask.details.show.tradeoffs.cons": [
-    "Les revues peuvent ne jamais avoir lieu si elles ne sont pas priorisees",
-    "Les problemes decouverts apres la fusion necessitent un travail de suivi",
-    "Necessite de la discipline pour effectivement relire les PRs 'show'"
+    "Les revues peuvent ne jamais avoir lieu si elles ne sont pas priorisées",
+    "Les problèmes découverts après la fusion nécessitent un travail de suivi",
+    "Nécessite de la discipline pour effectivement relire les PRs 'show'"
   ],
-  "ship-show-ask.details.show.tradeoffs.whenToUse": "Refactorisations a risque moyen, changements de modules internes ou ameliorations ou la sensibilisation de l'equipe est precieuse mais une revue bloquante ralentirait inutilement la livraison.",
+  "ship-show-ask.details.show.tradeoffs.whenToUse": "Refactorisations à risque moyen, changements de modules internes ou améliorations où la sensibilisation de l'équipe est précieuse mais une revue bloquante ralentirait inutilement la livraison.",
   "ship-show-ask.details.ask.principles": [
-    "Les changements a haut risque ou complexes necessitent une PR bloquante avec revue",
-    "La fusion est conditionnee a l'approbation explicite des relecteurs",
-    "Assure la qualite et la comprehension partagee pour les changements critiques"
+    "Les changements à haut risque ou complexes nécessitent une PR bloquante avec revue",
+    "La fusion est conditionnée à l'approbation explicite des relecteurs",
+    "Assure la qualité et la compréhension partagée pour les changements critiques"
   ],
   "ship-show-ask.details.ask.concepts": [
-    { "term": "Ask", "definition": "PR avec une revue bloquante requise avant que le changement puisse etre fusionne" },
-    { "term": "Blocking review", "definition": "La fusion n'est pas autorisee tant qu'un ou plusieurs relecteurs n'ont pas approuve le changement" },
-    { "term": "Review feedback", "definition": "Les relecteurs peuvent demander des modifications qui doivent etre traitees avant l'approbation" }
+    { "term": "Ask", "definition": "PR avec une revue bloquante requise avant que le changement puisse être fusionné" },
+    { "term": "Blocking review", "definition": "La fusion n'est pas autorisée tant qu'un ou plusieurs relecteurs n'ont pas approuvé le changement" },
+    { "term": "Review feedback", "definition": "Les relecteurs peuvent demander des modifications qui doivent être traitées avant l'approbation" }
   ],
   "ship-show-ask.details.ask.tradeoffs.pros": [
-    "Detecte les problemes avant qu'ils n'atteignent la production",
-    "Construit une comprehension partagee des changements complexes",
+    "Détecte les problèmes avant qu'ils n'atteignent la production",
+    "Construit une compréhension partagée des changements complexes",
     "Fournit une piste d'audit solide pour le travail critique"
   ],
   "ship-show-ask.details.ask.tradeoffs.cons": [
-    "Livraison plus lente en raison des delais de revue",
-    "Peut devenir un goulot d'etranglement si les relecteurs ne sont pas disponibles",
-    "Peut decourager les petits changements iteratifs"
+    "Livraison plus lente en raison des délais de revue",
+    "Peut devenir un goulot d'étranglement si les relecteurs ne sont pas disponibles",
+    "Peut décourager les petits changements itératifs"
   ],
-  "ship-show-ask.details.ask.tradeoffs.whenToUse": "Changements a haut risque comme les reecritures d'authentification, les migrations de base de donnees, les modifications de contrats d'API, ou tout travail pouvant impacter significativement les utilisateurs ou la stabilite du systeme.",
+  "ship-show-ask.details.ask.tradeoffs.whenToUse": "Changements à haut risque comme les réécritures d'authentification, les migrations de base de données, les modifications de contrats d'API, ou tout travail pouvant impacter significativement les utilisateurs ou la stabilité du système.",
 
   "scaled.modes.team.label": "Team Branch Flow",
-  "scaled.modes.team.desc": "Une branche d'equipe est creee depuis develop pour le travail isole au niveau de l'equipe. Plusieurs commits sont effectues sur la branche d'equipe, puis elle est fusionnee dans develop. Develop est finalement fusionne dans main et tague pour la release.",
+  "scaled.modes.team.desc": "Une branche d'équipe est créée depuis develop pour le travail isolé au niveau de l'équipe. Plusieurs commits sont effectués sur la branche d'équipe, puis elle est fusionnée dans develop. Develop est finalement fusionné dans main et tagué pour la release.",
   "scaled.modes.program.label": "Program Integration",
-  "scaled.modes.program.desc": "Plusieurs branches d'equipe sont creees depuis develop pour le travail parallele des equipes. Chaque equipe fusionne dans develop independamment. Une fois toutes les equipes integrees, develop est fusionne dans main, tague et deploye comme increment de programme.",
+  "scaled.modes.program.desc": "Plusieurs branches d'équipe sont créées depuis develop pour le travail parallèle des équipes. Chaque équipe fusionne dans develop indépendamment. Une fois toutes les équipes intégrées, develop est fusionné dans main, tagué et déployé comme incrément de programme.",
   "scaled.modes.release.label": "Scaled Release",
-  "scaled.modes.release.desc": "Une branche release (increment de programme) est creee depuis develop pour la stabilisation. Les corrections de bogues vont dans la branche release, qui est ensuite fusionnee dans main avec un tag de version et dans develop pour preserver les corrections.",
+  "scaled.modes.release.desc": "Une branche release (incrément de programme) est créée depuis develop pour la stabilisation. Les corrections de bogues vont dans la branche release, qui est ensuite fusionnée dans main avec un tag de version et dans develop pour préserver les corrections.",
   "scaled.details.team.principles": [
-    "Les branches d'equipe fournissent l'isolation pour le travail au niveau de l'equipe sans affecter les autres equipes",
-    "L'integration de l'increment de programme se fait via la branche develop partagee",
-    "Les trains de release coordonnent la livraison entre plusieurs equipes selon un calendrier",
-    "Plusieurs equipes contribuent a une branche develop partagee comme point d'integration"
+    "Les branches d'équipe fournissent l'isolation pour le travail au niveau de l'équipe sans affecter les autres équipes",
+    "L'intégration de l'incrément de programme se fait via la branche develop partagée",
+    "Les trains de release coordonnent la livraison entre plusieurs équipes selon un calendrier",
+    "Plusieurs équipes contribuent à une branche develop partagée comme point d'intégration"
   ],
   "scaled.details.team.concepts": [
-    { "term": "team/*", "definition": "Branche d'isolation au niveau de l'equipe. Creee depuis develop, utilisee pour le travail d'une seule equipe pendant un increment de programme. Fusionnee dans develop une fois terminee." },
-    { "term": "Program Increment (PI)", "definition": "Un cycle d'integration planifie (typiquement 8-12 semaines) ou toutes les equipes planifient, developpent et integrent leur travail dans une base de code partagee." },
-    { "term": "Release Train", "definition": "Un mecanisme de release coordonne qui aligne plusieurs equipes pour livrer selon une cadence fixe, independamment de l'achevement individuel des equipes." },
-    { "term": "develop", "definition": "Le point d'integration ou toutes les branches d'equipe convergent. Sert de source de verite pour la prochaine release." }
+    { "term": "team/*", "definition": "Branche d'isolation au niveau de l'équipe. Créée depuis develop, utilisée pour le travail d'une seule équipe pendant un incrément de programme. Fusionnée dans develop une fois terminée." },
+    { "term": "Program Increment (PI)", "definition": "Un cycle d'intégration planifié (typiquement 8-12 semaines) où toutes les équipes planifient, développent et intègrent leur travail dans une base de code partagée." },
+    { "term": "Release Train", "definition": "Un mécanisme de release coordonné qui aligne plusieurs équipes pour livrer selon une cadence fixe, indépendamment de l'achèvement individuel des équipes." },
+    { "term": "develop", "definition": "Le point d'intégration où toutes les branches d'équipe convergent. Sert de source de vérité pour la prochaine release." }
   ],
   "scaled.details.team.tradeoffs.pros": [
-    "Passe a l'echelle pour les grandes organisations avec de nombreuses equipes",
-    "L'isolation des equipes empeche les interferences inter-equipes",
-    "Les releases coordonnees assurent une livraison previsible",
-    "Des points d'integration clairs reduisent les surprises de derniere minute"
+    "Passe à l'échelle pour les grandes organisations avec de nombreuses équipes",
+    "L'isolation des équipes empêche les interférences inter-équipes",
+    "Les releases coordonnées assurent une livraison prévisible",
+    "Des points d'intégration clairs réduisent les surprises de dernière minute"
   ],
   "scaled.details.team.tradeoffs.cons": [
-    "Haute complexite dans la gestion des branches et la coordination des fusions",
-    "Les conflits de fusion s'aggravent quand de nombreuses equipes integrent simultanement",
-    "Necessite un outillage et une discipline de processus significatifs"
+    "Haute complexité dans la gestion des branches et la coordination des fusions",
+    "Les conflits de fusion s'aggravent quand de nombreuses équipes intègrent simultanément",
+    "Nécessite un outillage et une discipline de processus significatifs"
   ],
-  "scaled.details.team.tradeoffs.whenToUse": "Grandes entreprises adoptant SAFe ou des frameworks agiles a l'echelle, organisations avec plus de 5 equipes contribuant au meme produit, et systemes necessitant des trains de release coordonnes.",
+  "scaled.details.team.tradeoffs.whenToUse": "Grandes entreprises adoptant SAFe ou des frameworks agiles à l'échelle, organisations avec plus de 5 équipes contribuant au même produit, et systèmes nécessitant des trains de release coordonnés.",
   "scaled.details.program.principles": [
-    "Les branches d'equipe fournissent l'isolation pour le travail au niveau de l'equipe sans affecter les autres equipes",
-    "L'integration de l'increment de programme se fait via la branche develop partagee",
-    "Les trains de release coordonnent la livraison entre plusieurs equipes selon un calendrier",
-    "Plusieurs equipes contribuent a une branche develop partagee comme point d'integration"
+    "Les branches d'équipe fournissent l'isolation pour le travail au niveau de l'équipe sans affecter les autres équipes",
+    "L'intégration de l'incrément de programme se fait via la branche develop partagée",
+    "Les trains de release coordonnent la livraison entre plusieurs équipes selon un calendrier",
+    "Plusieurs équipes contribuent à une branche develop partagée comme point d'intégration"
   ],
   "scaled.details.program.concepts": [
-    { "term": "team/*", "definition": "Branche d'isolation au niveau de l'equipe. Creee depuis develop, utilisee pour le travail d'une seule equipe pendant un increment de programme. Fusionnee dans develop une fois terminee." },
-    { "term": "Program Increment (PI)", "definition": "Un cycle d'integration planifie (typiquement 8-12 semaines) ou toutes les equipes planifient, developpent et integrent leur travail dans une base de code partagee." },
-    { "term": "Release Train", "definition": "Un mecanisme de release coordonne qui aligne plusieurs equipes pour livrer selon une cadence fixe, independamment de l'achevement individuel des equipes." },
-    { "term": "develop", "definition": "Le point d'integration ou toutes les branches d'equipe convergent. Sert de source de verite pour la prochaine release." }
+    { "term": "team/*", "definition": "Branche d'isolation au niveau de l'équipe. Créée depuis develop, utilisée pour le travail d'une seule équipe pendant un incrément de programme. Fusionnée dans develop une fois terminée." },
+    { "term": "Program Increment (PI)", "definition": "Un cycle d'intégration planifié (typiquement 8-12 semaines) où toutes les équipes planifient, développent et intègrent leur travail dans une base de code partagée." },
+    { "term": "Release Train", "definition": "Un mécanisme de release coordonné qui aligne plusieurs équipes pour livrer selon une cadence fixe, indépendamment de l'achèvement individuel des équipes." },
+    { "term": "develop", "definition": "Le point d'intégration où toutes les branches d'équipe convergent. Sert de source de vérité pour la prochaine release." }
   ],
   "scaled.details.program.tradeoffs.pros": [
-    "Passe a l'echelle pour les grandes organisations avec de nombreuses equipes",
-    "L'isolation des equipes empeche les interferences inter-equipes",
-    "Les releases coordonnees assurent une livraison previsible",
-    "Des points d'integration clairs reduisent les surprises de derniere minute"
+    "Passe à l'échelle pour les grandes organisations avec de nombreuses équipes",
+    "L'isolation des équipes empêche les interférences inter-équipes",
+    "Les releases coordonnées assurent une livraison prévisible",
+    "Des points d'intégration clairs réduisent les surprises de dernière minute"
   ],
   "scaled.details.program.tradeoffs.cons": [
-    "Haute complexite dans la gestion des branches et la coordination des fusions",
-    "Les conflits de fusion s'aggravent quand de nombreuses equipes integrent simultanement",
-    "Necessite un outillage et une discipline de processus significatifs"
+    "Haute complexité dans la gestion des branches et la coordination des fusions",
+    "Les conflits de fusion s'aggravent quand de nombreuses équipes intègrent simultanément",
+    "Nécessite un outillage et une discipline de processus significatifs"
   ],
-  "scaled.details.program.tradeoffs.whenToUse": "Grandes entreprises adoptant SAFe ou des frameworks agiles a l'echelle, organisations avec plus de 5 equipes contribuant au meme produit, et systemes necessitant des trains de release coordonnes.",
+  "scaled.details.program.tradeoffs.whenToUse": "Grandes entreprises adoptant SAFe ou des frameworks agiles à l'échelle, organisations avec plus de 5 équipes contribuant au même produit, et systèmes nécessitant des trains de release coordonnés.",
   "scaled.details.release.principles": [
-    "Les branches d'equipe fournissent l'isolation pour le travail au niveau de l'equipe sans affecter les autres equipes",
-    "L'integration de l'increment de programme se fait via la branche develop partagee",
-    "Les trains de release coordonnent la livraison entre plusieurs equipes selon un calendrier",
-    "Plusieurs equipes contribuent a une branche develop partagee comme point d'integration"
+    "Les branches d'équipe fournissent l'isolation pour le travail au niveau de l'équipe sans affecter les autres équipes",
+    "L'intégration de l'incrément de programme se fait via la branche develop partagée",
+    "Les trains de release coordonnent la livraison entre plusieurs équipes selon un calendrier",
+    "Plusieurs équipes contribuent à une branche develop partagée comme point d'intégration"
   ],
   "scaled.details.release.concepts": [
-    { "term": "team/*", "definition": "Branche d'isolation au niveau de l'equipe. Creee depuis develop, utilisee pour le travail d'une seule equipe pendant un increment de programme. Fusionnee dans develop une fois terminee." },
-    { "term": "Program Increment (PI)", "definition": "Un cycle d'integration planifie (typiquement 8-12 semaines) ou toutes les equipes planifient, developpent et integrent leur travail dans une base de code partagee." },
-    { "term": "Release Train", "definition": "Un mecanisme de release coordonne qui aligne plusieurs equipes pour livrer selon une cadence fixe, independamment de l'achevement individuel des equipes." },
-    { "term": "develop", "definition": "Le point d'integration ou toutes les branches d'equipe convergent. Sert de source de verite pour la prochaine release." }
+    { "term": "team/*", "definition": "Branche d'isolation au niveau de l'équipe. Créée depuis develop, utilisée pour le travail d'une seule équipe pendant un incrément de programme. Fusionnée dans develop une fois terminée." },
+    { "term": "Program Increment (PI)", "definition": "Un cycle d'intégration planifié (typiquement 8-12 semaines) où toutes les équipes planifient, développent et intègrent leur travail dans une base de code partagée." },
+    { "term": "Release Train", "definition": "Un mécanisme de release coordonné qui aligne plusieurs équipes pour livrer selon une cadence fixe, indépendamment de l'achèvement individuel des équipes." },
+    { "term": "develop", "definition": "Le point d'intégration où toutes les branches d'équipe convergent. Sert de source de vérité pour la prochaine release." }
   ],
   "scaled.details.release.tradeoffs.pros": [
-    "Passe a l'echelle pour les grandes organisations avec de nombreuses equipes",
-    "L'isolation des equipes empeche les interferences inter-equipes",
-    "Les releases coordonnees assurent une livraison previsible",
-    "Des points d'integration clairs reduisent les surprises de derniere minute"
+    "Passe à l'échelle pour les grandes organisations avec de nombreuses équipes",
+    "L'isolation des équipes empêche les interférences inter-équipes",
+    "Les releases coordonnées assurent une livraison prévisible",
+    "Des points d'intégration clairs réduisent les surprises de dernière minute"
   ],
   "scaled.details.release.tradeoffs.cons": [
-    "Haute complexite dans la gestion des branches et la coordination des fusions",
-    "Les conflits de fusion s'aggravent quand de nombreuses equipes integrent simultanement",
-    "Necessite un outillage et une discipline de processus significatifs"
+    "Haute complexité dans la gestion des branches et la coordination des fusions",
+    "Les conflits de fusion s'aggravent quand de nombreuses équipes intègrent simultanément",
+    "Nécessite un outillage et une discipline de processus significatifs"
   ],
-  "scaled.details.release.tradeoffs.whenToUse": "Grandes entreprises adoptant SAFe ou des frameworks agiles a l'echelle, organisations avec plus de 5 equipes contribuant au meme produit, et systemes necessitant des trains de release coordonnes.",
+  "scaled.details.release.tradeoffs.whenToUse": "Grandes entreprises adoptant SAFe ou des frameworks agiles à l'échelle, organisations avec plus de 5 équipes contribuant au même produit, et systèmes nécessitant des trains de release coordonnés.",
 
   "cherrypick.modes.backport.label": "Backport Fix",
-  "cherrypick.modes.backport.desc": "Une correction de bogue est commitee sur main et cherry-pickee vers les anciennes branches release. Chaque release recoit un tag de patch. Cela maintient toutes les versions supportees synchronisees sans fusionner des branches entieres.",
+  "cherrypick.modes.backport.desc": "Une correction de bogue est commitée sur main et cherry-pickée vers les anciennes branches release. Chaque release reçoit un tag de patch. Cela maintient toutes les versions supportées synchronisées sans fusionner des branches entières.",
   "cherrypick.modes.forward.label": "Forward Port",
-  "cherrypick.modes.forward.desc": "Une correction est commitee sur une ancienne branche release et cherry-pickee vers main. Cela garantit que les corrections urgentes arrivent dans la release actuelle tout en preservant la correction dans l'ancienne version.",
+  "cherrypick.modes.forward.desc": "Une correction est commitée sur une ancienne branche release et cherry-pickée vers main. Cela garantit que les corrections urgentes arrivent dans la release actuelle tout en préservant la correction dans l'ancienne version.",
   "cherrypick.modes.multi.label": "Multi-version",
-  "cherrypick.modes.multi.desc": "Une correction de securite est commitee sur main et cherry-pickee vers toutes les branches release supportees. Chaque release est taguee independamment, permettant la maintenance de versions en parallele.",
+  "cherrypick.modes.multi.desc": "Une correction de sécurité est commitée sur main et cherry-pickée vers toutes les branches release supportées. Chaque release est taguée indépendamment, permettant la maintenance de versions en parallèle.",
   "cherrypick.details.backport.principles": [
-    "Corriger une fois dans main, cherry-picker vers toutes les branches release supportees",
-    "Retro-porter les corrections critiques vers les anciennes versions encore en production",
-    "Maintenir plusieurs versions de release independamment",
-    "Chaque branche release recoit son propre tag de patch apres le cherry-pick"
+    "Corriger une fois dans main, cherry-picker vers toutes les branches release supportées",
+    "Rétro-porter les corrections critiques vers les anciennes versions encore en production",
+    "Maintenir plusieurs versions de release indépendamment",
+    "Chaque branche release reçoit son propre tag de patch après le cherry-pick"
   ],
   "cherrypick.details.backport.concepts": [
-    { "term": "Cherry-pick", "definition": "Appliquer un commit specifique d'une branche a une autre sans fusionner l'historique complet de la branche. Cree un nouveau commit avec les memes changements." },
-    { "term": "Backport", "definition": "Porter une correction d'une version plus recente (main) vers une branche release plus ancienne supportee. Garantit que les anciennes versions recoivent les correctifs critiques." },
-    { "term": "Patch Tag", "definition": "Un tag de version (ex. v1.0.1) applique a une branche release apres une correction cherry-pickee. Marque une version ponctuelle pour cette version." }
+    { "term": "Cherry-pick", "definition": "Appliquer un commit spécifique d'une branche à une autre sans fusionner l'historique complet de la branche. Crée un nouveau commit avec les mêmes changements." },
+    { "term": "Backport", "definition": "Porter une correction d'une version plus récente (main) vers une branche release plus ancienne supportée. Garantit que les anciennes versions reçoivent les correctifs critiques." },
+    { "term": "Patch Tag", "definition": "Un tag de version (ex. v1.0.1) appliqué à une branche release après une correction cherry-pickée. Marque une version ponctuelle pour cette version." }
   ],
   "cherrypick.details.backport.tradeoffs.pros": [
-    "Corrections ciblees avec un risque minimal pour chaque release",
-    "Chaque version reste isolee -- pas de changements non intentionnels qui fuient",
+    "Corrections ciblées avec un risque minimal pour chaque release",
+    "Chaque version reste isolée -- pas de changements non intentionnels qui fuient",
     "Historique de patch clair par release via les tags",
-    "La correction est ecrite et testee une seule fois sur main"
+    "La correction est écrite et testée une seule fois sur main"
   ],
   "cherrypick.details.backport.tradeoffs.cons": [
     "Facile de manquer un cherry-pick vers l'une des branches release",
-    "Les commits cherry-pickes creent un historique divergent entre les branches",
-    "Un suivi manuel est necessaire pour savoir quelles corrections ont atteint quelles releases"
+    "Les commits cherry-pickés créent un historique divergent entre les branches",
+    "Un suivi manuel est nécessaire pour savoir quelles corrections ont atteint quelles releases"
   ],
-  "cherrypick.details.backport.tradeoffs.whenToUse": "Bibliotheques et frameworks avec plusieurs versions supportees, releases de support a long terme (LTS), et produits executant differentes versions en production simultanement.",
+  "cherrypick.details.backport.tradeoffs.whenToUse": "Bibliothèques et frameworks avec plusieurs versions supportées, releases de support à long terme (LTS), et produits exécutant différentes versions en production simultanément.",
   "cherrypick.details.forward.principles": [
-    "Corriger les problemes urgents directement sur la branche release concernee",
+    "Corriger les problèmes urgents directement sur la branche release concernée",
     "Porter la correction vers main pour qu'elle soit incluse dans les futures releases",
-    "Taguer la branche release immediatement pour un deploiement rapide",
-    "Garder main a jour avec toutes les corrections de production"
+    "Taguer la branche release immédiatement pour un déploiement rapide",
+    "Garder main à jour avec toutes les corrections de production"
   ],
   "cherrypick.details.forward.concepts": [
-    { "term": "Forward Port", "definition": "Cherry-picker une correction d'une ancienne branche release vers main ou une branche plus recente. Garantit que la correction n'est pas perdue dans les futures versions." },
-    { "term": "Release Tag", "definition": "Un tag applique a la branche release apres la correction, permettant un deploiement immediat de la version corrigee." },
-    { "term": "Cherry-pick to main", "definition": "Appliquer le commit de correction de la release a main pour que la prochaine version majeure inclue la meme correction." }
+    { "term": "Forward Port", "definition": "Cherry-picker une correction d'une ancienne branche release vers main ou une branche plus récente. Garantit que la correction n'est pas perdue dans les futures versions." },
+    { "term": "Release Tag", "definition": "Un tag appliqué à la branche release après la correction, permettant un déploiement immédiat de la version corrigée." },
+    { "term": "Cherry-pick to main", "definition": "Appliquer le commit de correction de la release à main pour que la prochaine version majeure inclue la même correction." }
   ],
   "cherrypick.details.forward.tradeoffs.pros": [
-    "La correction urgente atterrit immediatement sur la version concernee",
-    "Main reste synchronise avec les corrections de production",
+    "La correction urgente atterrit immédiatement sur la version concernée",
+    "Main reste synchronisé avec les corrections de production",
     "Pas besoin d'attendre un cycle de release complet pour corriger les anciennes versions",
-    "Isolation des versions -- la correction n'integre pas de fonctionnalites non publiees"
+    "Isolation des versions -- la correction n'intègre pas de fonctionnalités non publiées"
   ],
   "cherrypick.details.forward.tradeoffs.cons": [
     "Risque d'oublier de porter la correction vers main",
-    "Le cherry-pick peut entrer en conflit avec du code plus recent sur main",
+    "Le cherry-pick peut entrer en conflit avec du code plus récent sur main",
     "Historique de commits divergent entre la release et main"
   ],
-  "cherrypick.details.forward.tradeoffs.whenToUse": "Quand un bogue critique est trouve dans une release deployee et que la correction doit etre livree immediatement, tout en s'assurant que main ne regresse pas dans les futures releases.",
+  "cherrypick.details.forward.tradeoffs.whenToUse": "Quand un bogue critique est trouvé dans une release déployée et que la correction doit être livrée immédiatement, tout en s'assurant que main ne régresse pas dans les futures releases.",
   "cherrypick.details.multi.principles": [
-    "Corriger les problemes de securite une fois sur main, propager a toutes les versions supportees",
-    "Cherry-picker vers chaque branche release active de maniere systematique",
-    "Taguer chaque release independamment apres application de la correction",
-    "Maintenir un suivi clair des versions ayant recu le correctif"
+    "Corriger les problèmes de sécurité une fois sur main, propager à toutes les versions supportées",
+    "Cherry-picker vers chaque branche release active de manière systématique",
+    "Taguer chaque release indépendamment après application de la correction",
+    "Maintenir un suivi clair des versions ayant reçu le correctif"
   ],
   "cherrypick.details.multi.concepts": [
-    { "term": "Multi-version Support", "definition": "Maintenir plusieurs branches release en parallele, chacune recevant les corrections critiques independamment via cherry-pick." },
-    { "term": "Security Fix Propagation", "definition": "Cherry-picker systematiquement un correctif de securite de main vers toutes les branches release supportees pour combler les vulnerabilites sur toutes les versions." },
-    { "term": "Release Matrix", "definition": "L'ensemble des branches release actuellement supportees. Chacune doit etre evaluee pour l'applicabilite du cherry-pick quand une correction arrive sur main." }
+    { "term": "Multi-version Support", "definition": "Maintenir plusieurs branches release en parallèle, chacune recevant les corrections critiques indépendamment via cherry-pick." },
+    { "term": "Security Fix Propagation", "definition": "Cherry-picker systématiquement un correctif de sécurité de main vers toutes les branches release supportées pour combler les vulnérabilités sur toutes les versions." },
+    { "term": "Release Matrix", "definition": "L'ensemble des branches release actuellement supportées. Chacune doit être évaluée pour l'applicabilité du cherry-pick quand une correction arrive sur main." }
   ],
   "cherrypick.details.multi.tradeoffs.pros": [
-    "Toutes les versions supportees corrigees de maniere coherente",
-    "Chaque version taguee et deployable independamment",
-    "Risque minimal -- seule la correction specifique est appliquee",
-    "Piste d'audit claire des correctifs de securite par version"
+    "Toutes les versions supportées corrigées de manière cohérente",
+    "Chaque version taguée et déployable indépendamment",
+    "Risque minimal -- seule la correction spécifique est appliquée",
+    "Piste d'audit claire des correctifs de sécurité par version"
   ],
   "cherrypick.details.multi.tradeoffs.cons": [
-    "Passe mal a l'echelle quand le nombre de versions supportees augmente",
+    "Passe mal à l'échelle quand le nombre de versions supportées augmente",
     "Les conflits de cherry-pick augmentent avec la divergence des versions",
-    "Necessite de l'outillage ou de la discipline pour suivre l'etat de propagation"
+    "Nécessite de l'outillage ou de la discipline pour suivre l'état de propagation"
   ],
-  "cherrypick.details.multi.tradeoffs.whenToUse": "Bibliotheques open source avec plusieurs versions majeures actives, logiciels d'entreprise avec des obligations contractuelles de LTS, et tout systeme ou plusieurs versions en production doivent etre corrigees simultanement."
+  "cherrypick.details.multi.tradeoffs.whenToUse": "Bibliothèques open source avec plusieurs versions majeures actives, logiciels d'entreprise avec des obligations contractuelles de LTS, et tout système où plusieurs versions en production doivent être corrigées simultanément."
 }

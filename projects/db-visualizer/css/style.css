@@ -635,6 +635,7 @@
     justify-content: center;
     position: relative;
     overflow: hidden;
+    container-type: inline-size;
 }
 
 /* ===== B-Tree / Tree Structures ===== */
@@ -708,6 +709,31 @@
 .tree-key.compared {
     background: var(--dbiv-accent-bg);
     color: var(--dbiv-accent);
+}
+
+/* A leaf level is four nodes in a row. A node that is squeezed hides its last keys, so the keys get narrower
+ * with the column the tree stands in: a phone, and the middle column of three on a small laptop */
+@container (max-width: 384px) {
+    .tree-level {
+        gap: 4px;
+    }
+
+    .tree-key {
+        padding: 4px 2px;
+        min-width: 22px;
+        font-size: 10px;
+    }
+
+    .tree-pointer {
+        padding: 4px 1px;
+        font-size: 8px;
+    }
+}
+
+@container (max-width: 299px) {
+    .tree-key {
+        min-width: 16px;
+    }
 }
 
 .tree-pointer {
@@ -1453,5 +1479,10 @@
 
     .comparison-panel {
         flex-direction: column;
+    }
+
+    .viz-area,
+    .index-body {
+        padding: 8px;
     }
 }

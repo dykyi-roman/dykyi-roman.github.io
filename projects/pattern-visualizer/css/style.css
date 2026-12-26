@@ -53,6 +53,8 @@
     --pv-response: #94e2d5;
     --pv-relation: #6b7689;
     --pv-transition: 0.25s ease;
+    /* How much the box of the current step grows; the engine reads it to put the step plate beside the box */
+    --pv-active-scale: 1.04;
 }
 
 /* ===== Page Container ===== */
@@ -528,7 +530,7 @@
 
 /* Three layers: the lines, the boxes, the step numbers. The boxes are opaque, so a line that has to
    cross one goes behind it and the text stays readable. The canvas has no z-index of its own, so the
-   highlighted box and its label rise above the numbers. */
+   highlighted box rises above the numbers; the plate of the step lies between the two. */
 #pv-canvas {
     position: relative;
     display: flex;
@@ -685,7 +687,7 @@
 .pv-object.pv-active {
     border-color: var(--pv-accent);
     box-shadow: 0 0 12px var(--pv-accent), 0 0 28px var(--pv-accent-light);
-    transform: scale(1.04);
+    transform: scale(var(--pv-active-scale));
     z-index: 10;
 }
 
@@ -718,33 +720,50 @@
 }
 
 /* ===== Step Indicator ===== */
+
+/* The plate of the current step is a child of the area and not of its box: the engine gives it a place
+   beside the box where it covers no step number, relation name or neighbouring box (PV._placePlate).
+   It lies over the numbers and under the highlighted box, so a tooltip of that box stays on top. */
 .pv-step-indicator {
     position: absolute;
-    bottom: calc(100% + 10px);
-    left: 50%;
-    transform: translateX(-50%);
+    top: 0;
+    left: 0;
     background: var(--pv-accent);
     color: var(--pv-on-accent);
     font-size: 11px;
     font-weight: 700;
+    line-height: 18px;
     padding: 4px 10px;
     border-radius: 4px;
     white-space: nowrap;
-    z-index: 20;
+    z-index: 5;
     pointer-events: none;
     animation: pvFadeIn 0.2s ease;
     box-shadow: var(--pv-shadow);
 }
 
+/* The pointer stays over the box when the plate has moved aside */
 .pv-step-indicator::after {
     content: '';
     position: absolute;
     bottom: -5px;
-    left: 50%;
+    left: var(--pv-pointer, 50%);
     transform: translateX(-50%);
     border-left: 5px solid transparent;
     border-right: 5px solid transparent;
     border-top: 5px solid var(--pv-accent);
+}
+
+.pv-step-indicator.is-below::after {
+    top: -5px;
+    bottom: auto;
+    border-top: none;
+    border-bottom: 5px solid var(--pv-accent);
+}
+
+/* A plate with no free place for one line is folded in two */
+.pv-step-indicator.is-folded span {
+    display: block;
 }
 
 @keyframes pvFadeIn {
@@ -1299,11 +1318,13 @@
 }
 
 /* ===== Tooltip ===== */
+
+/* --pv-shift moves a tooltip that would leave the area at its side; the pointer moves back by as much */
 .pv-tooltip {
     position: absolute;
     bottom: calc(100% + 8px);
     left: 50%;
-    transform: translateX(-50%);
+    transform: translateX(calc(-50% + var(--pv-shift, 0px)));
     background: var(--pv-card-bg);
     border: 1px solid var(--pv-accent);
     border-radius: 6px;
@@ -1324,7 +1345,7 @@
     content: '';
     position: absolute;
     top: 100%;
-    left: 50%;
+    left: clamp(10px, calc(50% - var(--pv-shift, 0px)), calc(100% - 10px));
     transform: translateX(-50%);
     border-left: 5px solid transparent;
     border-right: 5px solid transparent;

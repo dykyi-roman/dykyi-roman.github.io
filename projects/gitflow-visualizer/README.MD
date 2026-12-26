@@ -88,7 +88,9 @@ A lane that no step creates has a history before step 1 and starts with a small 
 | `delete-branch` | `branch` | Cross; the lane ends |
 | `badge` | `branch`, `label`, `color` | Event that is not a git object: a review, a flag change |
 
-`node verify.js` replays every scenario on a small model of a git repository (is the fast-forward possible, is there anything to merge, does the tag exist) and compares the translations with the flow files.
+Where a curve leaves a lane and where a label stands is worked out by the engine, not written into the scenario. A curve that goes up starts where what stands over the lane ends — the label of the head, a tag, a deployment, the badge of an open pull request; a label under a curve that comes down on its commit begins past the curve; a cherry-pick from above puts the label, and a tag added later, to the left of its path. So a longer label or one more tag moves the columns apart instead of running into a curve.
+
+`node verify.js` replays every scenario on a small model of a git repository (is the fast-forward possible, is there anything to merge, does the tag exist) and compares the translations with the flow files. It does not look at the picture: a change to the drawing is checked in a browser.
 
 ## Controls
 

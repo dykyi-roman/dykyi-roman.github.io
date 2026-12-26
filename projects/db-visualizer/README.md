@@ -174,6 +174,8 @@ The project uses its own `--dbiv-*` CSS variable namespace (separate from the si
 - **900px** — visualization grid collapses from 3-column to single column, port connectors hidden
 - **600px** — DB tabs stack vertically, stats bar wraps to 2x2, controls stack, comparison panel stacks
 
+The keys of a B-tree follow the width of the column the tree stands in, not of the screen (container queries on `.index-body`): below 384px of column they get narrower, below 299px narrower still, so a leaf node keeps all of its keys in sight on a phone and in the middle column of three on a small laptop.
+
 ## Tech Stack
 
 - **HTML5** — semantic markup with ARIA attributes (`role="tablist"`, `aria-selected`, `aria-label`)

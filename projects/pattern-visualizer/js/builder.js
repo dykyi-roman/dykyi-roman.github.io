@@ -77,7 +77,7 @@ PV.registerMode('builder', 'house', {
             v.col([
                 v.cls('bd-wooden-builder', 'WoodenHouseBuilder', { fields: ['house: House'], methods: build, tip: ['wooden-builder', 'Builds a wooden house with log foundation, timber walls, shingle roof'] }),
                 v.obj('bd-obj-builder', ':WoodenHouseBuilder', { tip: ['obj-builder', 'Instance of WoodenHouseBuilder created by the client'] })
-            ]),
+            ], { gap: 48 }),    /* room for the plate of a step: the numbers of the director's calls stand over the builder */
             v.cls('bd-stone-builder', 'StoneHouseBuilder', { fields: ['house: House'], methods: build, tip: ['stone-builder', 'Builds a stone house with concrete foundation, stone walls, tile roof'] })
         ], { gap: 90 });
     },

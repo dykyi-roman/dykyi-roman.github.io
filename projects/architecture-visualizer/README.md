@@ -163,7 +163,9 @@ A step is data: `{ elementId, label, description, logType, layerId }` plus what 
 | `arrowFromId`, `arrowToId` | Ends of the arrow. By default it runs from the previous step to this one |
 | `noArrowFromPrev` | No arrow at all |
 | `arrowKind` | Colour and line of the arrow, by default derived from `logType` |
-| `arrowBoth`, `arrowBow`, `arrowAlignId`, `arrowFromOffset`, `arrowToOffset`, `badgePosition` | Fine placement, for arrows that would otherwise run over each other |
+| `arrowBoth` | An arrowhead at both ends |
+| `arrowBow`, `arrowAlignId`, `arrowFromOffset`, `arrowToOffset` | The author's own route for the arrow: how far it bows and the spots it joins. An arrow that carries one of them is drawn as written and is not routed by the engine |
+| `badgePosition` | `'top'` or `'right'`: the side of the component where the number stands when the step has no arrow to carry it (by default on the left) |
 
 ### Application Lifecycle
 
@@ -181,6 +183,17 @@ The steps are grouped into frames. Painting frame `n` is one function, and Run, 
 
 Whatever changes the canvas — a mode switch, Reset, a second Run — bumps `ARCHV.state.runToken`; a loop that wakes up with an older token retires.
 
+### Where the Marks Go
+
+A step does not say where its arrow, its number and its label are drawn — the engine works that out, so a translation with longer words or a narrower screen gets a layout of its own.
+
+- **Arrows and numbers** are laid out for the whole flow at once, before the first of them is drawn (`ARCHV._layout`). An arrow tries the spots it may aim at, where it bows most and how far, in that order, and takes the first way that crosses nothing — or the one that crosses the least: a component weighs more than a caption, a number or lying along another arrow (`ARCHV._route`, `ARCHV._curveCost`). A number then takes a spot on its arrow that no arrow of the flow runs over, those of later steps included (`ARCHV._freeSpot`), so nothing has to move when the next step is painted.
+- **The label of the current step** hangs over its component or under it, slid along it or lifted a line or two off it — wherever it covers the least (`ARCHV._placeIndicator`, `ARCHV._plateCost`).
+- **A layer name and the name of the service mesh** are plates above the arrows: an arrow that has to come down through one passes behind the words.
+- **An element that takes a step of its own** has to be positioned, or its label is laid out against a far ancestor and leaves the diagram. `[data-tooltip]` is positioned; the database of a service, which has no tooltip, is made so in `style.css`.
+
+`verify.js` does not paint, so a change to this part is checked in a browser: in the five languages, on a desktop, a tablet and a phone width.
+
 ### Key Engine Components
 
 | Component | Description |
@@ -193,7 +206,7 @@ Whatever changes the canvas — a mode switch, Reset, a second Run — bumps `AR
 | `ARCHV.switchToStepMode()` | Goes on by steps from where the paused run stands |
 | `ARCHV.pause()`, `ARCHV.resume()`, `ARCHV.sleep()` | Pause support |
 | `ARCHV.renderComponent()`, `renderComponents()`, `renderCard()`, `renderLayer()`, `renderContext()`, `renderBar()`, `renderArrowConnector()`, `renderLegend()` | HTML of the diagram |
-| `ARCHV.redrawMarks()` | Redraws arrows and badges, after a resize as well |
+| `ARCHV.redrawMarks()` | Lays the arrows, the numbers and the step labels out again, after a resize as well |
 | `ARCHV.updateStats()` | Counts zones and steps from the painted frames |
 | `ARCHV.syncControls()` | Draws the buttons from the state |
 | `ARCHV.showDetails()`, `showDependencyRules()` | Text panels |
@@ -261,8 +274,9 @@ The project uses its own `--archv-*` CSS variable namespace (separate from the s
 
 ### Responsive Breakpoints
 
-- **> 900px** — full layout
-- **< 900px** — architecture tabs in three columns, controls wrap; a diagram wider than the screen scrolls sideways and follows the active step
+- **≥ 1024px** — full layout, the diagram takes the width of its column
+- **< 1024px** — the diagram keeps a width of 900px, scrolls sideways and follows the active step together with its label
+- **< 900px** — architecture tabs in three columns, controls wrap
 - **< 600px** — smaller title, trade-offs in one column, log entries on two lines
 
 ## Tech Stack

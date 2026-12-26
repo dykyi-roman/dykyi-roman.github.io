@@ -9,14 +9,20 @@
     'use strict';
 
     var RADIUS = 26;
+    var RING = 38;       /* the ring of the start and the goal at its widest; the number of a visit reaches as far */
+    var UNDER = 44;      /* the line of the label under a node */
+    var BESIDE = 42;     /* where a text beside the middle of a node begins: the ring ends before it */
+    var CLEAR = 4;       /* a label keeps this far from the edges and from the other texts */
+    var NARROW = 600;    /* a host that is not as wide gets the narrow picture */
 
     /* The picture has no arrows: A-B and B-A are one edge */
     AV.edgeKey = function(a, b) {
         return [a, b].sort().join('-');
     };
 
-    /* nodes and edges are states (by id and by AV.edgeKey), labels — the text under a node, values — the second line
-       in it, order — the nodes that wear a number, queue — what the panel of AV.parts.queue holds */
+    /* nodes and edges are states (by id and by AV.edgeKey), labels — the text under a node (beside it, where the edges
+       leave no room under it), values — the second line in it, order — the nodes that wear a number,
+       queue — what the panel of AV.parts.queue holds */
     AV.graphFrame = function(data, nodeState, edgeState) {
         var ids = data.nodes.map(function(node) { return node.id; });
         var keys = data.edges.map(function(edge) { return AV.edgeKey(edge.from, edge.to); });
@@ -29,6 +35,99 @@
             queue: []
         };
     };
+
+    /* ===== Room for a Text =====
+     * A box is { left, top, right, bottom } in the units of the picture */
+    function boxOf(text) {
+        var box = text.getBBox();
+        return { left: box.x, top: box.y, right: box.x + box.width, bottom: box.y + box.height };
+    }
+
+    function moved(box, dx, dy) {
+        return { left: box.left + dx, top: box.top + dy, right: box.right + dx, bottom: box.bottom + dy };
+    }
+
+    function grown(box, by) {
+        return { left: box.left - by, top: box.top - by, right: box.right + by, bottom: box.bottom + by };
+    }
+
+    function overlap(a, b) {
+        return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+    }
+
+    function within(box, area) {
+        return box.left >= area.left && box.top >= area.top && box.right <= area.right && box.bottom <= area.bottom;
+    }
+
+    /* Does the line from a to b pass through the box? */
+    function crosses(box, a, b) {
+        var from = 0, to = 1;
+        /* Every side of the box cuts the line: what is left of it is the part from..to, 0 at a and 1 at b */
+        return [
+            [a.x - b.x, a.x - box.left], [b.x - a.x, box.right - a.x],
+            [a.y - b.y, a.y - box.top], [b.y - a.y, box.bottom - a.y]
+        ].every(function(side) {
+            if (side[0] < 0) from = Math.max(from, side[1] / side[0]);
+            else if (side[0] > 0) to = Math.min(to, side[1] / side[0]);
+            else return side[1] >= 0;
+            return from <= to;
+        });
+    }
+
+    /* Does the node, as large as its ring, reach into the box? */
+    function reaches(node, box) {
+        var dx = Math.max(box.left - node.x, node.x - box.right, 0);
+        var dy = Math.max(box.top - node.y, node.y - box.bottom, 0);
+        return Math.hypot(dx, dy) < RING;
+    }
+
+    /* ===== Labels ===== */
+
+    /* Every text that the run puts under a node, { id: [text, ...] }. The run is played here without the screen:
+       a label does not move during the run, so its place has to do for everything the label will say */
+    function labelTexts(data, mode) {
+        var texts = {};
+        var frame = AV.firstFrame(mode, data);
+
+        function collect() {
+            Object.keys(frame.labels).forEach(function(id) {
+                var text = String(frame.labels[id]);
+                texts[id] = texts[id] || [];
+                if (texts[id].indexOf(text) === -1) texts[id].push(text);
+            });
+        }
+
+        collect();
+        mode.steps(data).forEach(function(step) {
+            AV.applyStep(frame, step, data);
+            collect();
+        });
+        return texts;
+    }
+
+    /* The box of the widest of the texts, in the place where the label is now */
+    function widest(label, texts) {
+        var shown = label.textContent;
+        var boxes = texts.map(function(text) {
+            label.textContent = text;
+            return boxOf(label);
+        });
+        label.textContent = shown;
+        return boxes.reduce(function(a, b) { return b.right - b.left > a.right - a.left ? b : a; });
+    }
+
+    function put(label, x, y) {
+        label.setAttribute('x', x);
+        label.setAttribute('y', y);
+    }
+
+    /* How far from its place under the node a label may stand, the nearest first: aside, as long as it is
+       still under the node, then beside the node */
+    function labelShifts(width) {
+        var shifts = [[0, 0]];
+        for (var dx = 2; dx <= width / 2; dx += 2) shifts.push([dx, 0], [-dx, 0]);
+        return shifts.concat([[BESIDE + width / 2, 4 - UNDER], [-BESIDE - width / 2, 4 - UNDER]]);
+    }
 
     /* ===== Parts of the Picture ===== */
     function drawLevels(svg, levels, left) {
@@ -60,11 +159,12 @@
         var above = others.filter(function(other) { return other.y < node.y; });
         var toLeft = above.some(function(other) { return other.x < node.x; });
         var toRight = above.some(function(other) { return other.x > node.x; });
-        if (toLeft && toRight) return { x: node.x + 42, y: node.y + 4 };
+        if (toLeft && toRight) return { x: node.x + BESIDE, y: node.y + 4 };
         if (toRight) return { x: node.x - 34, y: node.y - 20, 'text-anchor': 'end' };
         return { x: node.x + 34, y: node.y - 20 };
     }
 
+    /* { label, show(state, value, under, order) } */
     function drawNode(svg, node, data, at) {
         var x = node.x, y = node.y;
         var group = AV.svg('g');
@@ -79,19 +179,22 @@
         }
 
         /* These are not in the group: their colours do not depend on the state of the node */
-        var label = AV.svg('text', { 'class': 'av-node-label', x: x, y: y + 44 });
+        var label = AV.svg('text', { 'class': 'av-node-label', x: x, y: y + UNDER });
         var number = AV.svg('text', { x: x + 20, y: y - 16.5 });
         var badge = AV.svg('g', { 'class': 'av-visit-order' }, [AV.svg('circle', { cx: x + 20, cy: y - 20, r: 9 }), number]);
         svg.append(group, label, badge);
 
-        return function(state, value, under, order) {
-            group.setAttribute('class', 'av-node av-node-' + state);
-            text.setAttribute('y', value === undefined ? y + 5.5 : y - 1);
-            text.replaceChildren(node.text || node.id);
-            if (value !== undefined) text.append(AV.svg('tspan', { 'class': 'av-node-value', x: x, dy: 14 }, '=' + value));
-            label.textContent = under === undefined ? '' : under;
-            badge.toggleAttribute('hidden', !order);
-            number.textContent = order || '';
+        return {
+            label: label,
+            show: function(state, value, under, order) {
+                group.setAttribute('class', 'av-node av-node-' + state);
+                text.setAttribute('y', value === undefined ? y + 5.5 : y - 1);
+                text.replaceChildren(node.text || node.id);
+                if (value !== undefined) text.append(AV.svg('tspan', { 'class': 'av-node-value', x: x, dy: 14 }, '=' + value));
+                label.textContent = under === undefined ? '' : under;
+                badge.toggleAttribute('hidden', !order);
+                number.textContent = order || '';
+            }
         };
     }
 
@@ -118,27 +221,51 @@
         });
     }
 
-    AV.parts.graph = function(host, data) {
-        var places = host.clientWidth < 600 ? narrow(data.nodes) : data.nodes;
+    /* Fills the svg, which is on the page, with the graph whose nodes stand at the places: { show(frame), place() } */
+    function picture(svg, data, places, texts) {
         var at = {};
         places.forEach(function(node) { at[node.id] = node; });
 
         /* The margins are for the nodes themselves, their rings and labels */
         var x = ends(places, 'x'), y = ends(places, 'y');
-        var left = x[0] - 60, top = y[0] - 55;
-        var width = x[1] + 60 - left, height = y[1] + 50 - top;
-        var svg = AV.svg('svg', {
-            'class': 'av-graph-svg',
-            viewBox: [left, top, width, height].join(' '),
-            style: 'max-height: ' + height + 'px'    /* a wide screen does not make the nodes larger */
-        });
-        host.append(svg);
+        var area = { left: x[0] - 60, top: y[0] - 55, right: x[1] + 60, bottom: y[1] + 50 };
+        var height = area.bottom - area.top;
+        svg.setAttribute('viewBox', [area.left, area.top, area.right - area.left, height].join(' '));
+        svg.style.maxHeight = height + 'px';    /* a wide screen does not make the nodes larger */
 
-        drawLevels(svg, data.levels || [], left);
+        drawLevels(svg, data.levels || [], area.left);
         var lines = data.edges.map(function(edge) { return drawEdge(svg, edge, at[edge.from], at[edge.to]); });
         var nodes = places.map(function(node) { return drawNode(svg, node, data, at); });
+        var fixed = Array.from(svg.querySelectorAll('.av-edge-weight, .av-node-note'));    /* the texts that stay where they are */
 
-        return function(frame) {
+        /* Gives every label its place: under its node, where nothing else is. It is called again when the picture
+           becomes larger or smaller: the same text is then a little wider or narrower against the picture */
+        function place() {
+            var taken = fixed.map(boxOf);
+
+            function isFree(box, owner) {
+                var around = grown(box, CLEAR);
+                return within(box, area) &&
+                    !data.edges.some(function(edge) { return crosses(around, at[edge.from], at[edge.to]); }) &&
+                    !places.some(function(node) { return node !== owner && reaches(node, box); }) &&
+                    !taken.some(function(other) { return overlap(around, other); });
+            }
+
+            places.forEach(function(node, i) {
+                if (!texts[node.id]) return;
+                var label = nodes[i].label;
+                put(label, node.x, node.y + UNDER);
+                var home = widest(label, texts[node.id]);
+                /* A label that has nowhere to go stays under its node */
+                var shift = labelShifts(home.right - home.left).find(function(shift) {
+                    return isFree(moved(home, shift[0], shift[1]), node);
+                }) || [0, 0];
+                put(label, node.x + shift[0], node.y + UNDER + shift[1]);
+                taken.push(moved(home, shift[0], shift[1]));
+            });
+        }
+
+        function show(frame) {
             data.edges.forEach(function(edge, i) {
                 var key = AV.edgeKey(edge.from, edge.to);
                 var state = (frame.now.edges || {})[key] || frame.edges[key];
@@ -146,9 +273,50 @@
             });
             data.nodes.forEach(function(node, i) {
                 var id = node.id;
-                nodes[i]((frame.now.nodes || {})[id] || frame.nodes[id], frame.values[id], frame.labels[id], frame.order.indexOf(id) + 1);
+                nodes[i].show((frame.now.nodes || {})[id] || frame.nodes[id], frame.values[id], frame.labels[id], frame.order.indexOf(id) + 1);
             });
             svg.classList.toggle('is-goal-reached', Boolean(frame.goalReached));
+        }
+
+        place();
+        return { place: place, show: show };
+    }
+
+    AV.parts.graph = function(host, data, mode) {
+        var texts = labelTexts(data, mode);
+        var svg = AV.svg('svg', { 'class': 'av-graph-svg' });
+        var isNarrow, drawn, frame;
+
+        /* The picture is the one for the width the host has now. When the host becomes narrow or wide,
+           the picture is drawn again and shows the frame it has shown; otherwise only the labels find their places */
+        function fit() {
+            var narrowNow = host.clientWidth < NARROW;
+            if (narrowNow === isNarrow) {
+                drawn.place();
+                return;
+            }
+            isNarrow = narrowNow;
+            svg.replaceChildren();
+            drawn = picture(svg, data, isNarrow ? narrow(data.nodes) : data.nodes, texts);
+            if (frame) drawn.show(frame);
+        }
+
+        host.append(svg);
+        fit();
+
+        /* A phone is turned, a window is resized, the page moves its margins: the picture follows its own size.
+           Not at once: an observer may not change the size it observes. A picture that has left the page retires */
+        var watch = new ResizeObserver(function() {
+            requestAnimationFrame(function() {
+                if (svg.isConnected) fit();
+                else watch.disconnect();
+            });
+        });
+        watch.observe(svg);
+
+        return function(next) {
+            frame = next;
+            drawn.show(frame);
         };
     };
 

@@ -25,7 +25,7 @@ Each mode has a diagram with its flow, the principles and key concepts, pros and
 | **Run** | Start the pattern animation |
 | **Pause / Resume** | Freeze or resume mid-animation |
 | **Reset** | Clear state, log, and re-initialize current mode |
-| **Step Mode** | Toggle step-by-step execution with Back / Next navigation. Can also be entered from a paused animation |
+| **Step Mode** | Toggle step-by-step execution with Back / Next navigation: Back takes the step off the diagram and its line out of the log. Can also be entered from a paused animation |
 | **Speed** | Pause between two steps, from 1200 ms (Slow) to 100 ms (Ultra). Persisted in `localStorage` |
 
 The URL hash holds the active pattern and mode (`#builder/house`), so a link opens the same diagram. An unknown mode opens the first one of the pattern.
@@ -80,7 +80,7 @@ PV.registerMode('adapter', 'payment', {
 | `arrowFromId` | Another source of the arrow |
 | `noArrowFromPrev` | No arrow: the step stays inside its box |
 
-Everything on the canvas follows from `PV.scene.index`, the number of steps played. Run, step mode, stepping back and a resize use the same three functions, `_applyStep()`, `_rewindTo()` and `_paint()`, so they cannot show different pictures. The arrows choose their own route around the boxes, the legend is worked out from what the diagram holds, and on a narrow screen the area scrolls to the box of the current step.
+Everything on the canvas follows from `PV.scene.index`, the number of steps played. Run, step mode, stepping back and a resize use the same three functions, `_applyStep()`, `_rewindTo()` and `_paint()`, so they cannot show different pictures. The arrows choose their own route: a bend between the two boxes, or, when every bend would hide behind a box in the way, a detour round it (`PV._route`, `PV._detour`). The plate of the current step is placed after the lines of the step, above or below its box, moved sideways or folded in two, where it covers no step number and no neighbouring box (`PV._placePlate`). The legend is worked out from what the diagram holds, and on a narrow screen the area scrolls to the box of the current step and its plate (`PV._follow`).
 
 A pattern lives in `PV.patterns['{pattern}']`, apart from the engine: the pattern `state` would otherwise overwrite `PV.state`. It holds `modes`, `depRules` (the participants), `details` (principles, concepts and trade-offs per mode) and `codeExamples`. The accent colours of all patterns are in one table, `PV.themes` in `engine.js`.
 
