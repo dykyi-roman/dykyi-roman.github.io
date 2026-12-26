@@ -1,7 +1,9 @@
-/* ===== Graph: nodes and edges as SVG. The common parts of traversals, search trees and recursion trees =====
+/* ===== Graph: nodes and edges as SVG. The common parts of traversals, shortest paths, spanning trees,
+ *       search trees and recursion trees =====
  *
  * data.nodes    [{ id, x, y, text (the id by default), note (a small text beside the node) }]
- * data.edges    [{ from, to, weight, dashed }]
+ * data.edges    [{ from, to, weight, dashed }], one edge at most between two nodes
+ * data.directed the edges go from → to and wear a head
  * data.levels   [y, ...]: a band behind the nodes of each level
  * data.start, data.goal   the nodes with a ring */
 
@@ -12,10 +14,12 @@
     var RING = 38;       /* the ring of the start and the goal at its widest; the number of a visit reaches as far */
     var UNDER = 44;      /* the line of the label under a node */
     var BESIDE = 42;     /* where a text beside the middle of a node begins: the ring ends before it */
+    var CORNER = { x: 34, y: -20 };    /* the same beside the top of a node, where the number of the visit ends */
     var CLEAR = 4;       /* a label keeps this far from the edges and from the other texts */
+    var HEAD = 11;       /* how long the head of a directed edge is */
     var NARROW = 600;    /* a host that is not as wide gets the narrow picture */
 
-    /* The picture has no arrows: A-B and B-A are one edge */
+    /* Two nodes have one edge between them, whichever way it goes: A-B and B-A are one key */
     AV.edgeKey = function(a, b) {
         return [a, b].sort().join('-');
     };
@@ -122,11 +126,14 @@
     }
 
     /* How far from its place under the node a label may stand, the nearest first: aside, as long as it is
-       still under the node, then beside the node */
+       still under the node, then beside the node, then beside its top */
     function labelShifts(width) {
         var shifts = [[0, 0]];
         for (var dx = 2; dx <= width / 2; dx += 2) shifts.push([dx, 0], [-dx, 0]);
-        return shifts.concat([[BESIDE + width / 2, 4 - UNDER], [-BESIDE - width / 2, 4 - UNDER]]);
+        return shifts.concat([
+            [BESIDE + width / 2, 4 - UNDER], [-BESIDE - width / 2, 4 - UNDER],
+            [-CORNER.x - width / 2, CORNER.y - UNDER], [CORNER.x + width / 2, CORNER.y - UNDER]
+        ]);
     }
 
     /* ===== Parts of the Picture ===== */
@@ -139,19 +146,34 @@
         });
     }
 
-    function drawEdge(svg, edge, a, b) {
+    /* Two short strokes that meet at the border of the node the edge comes to; along is the direction of the edge */
+    function drawHead(node, along) {
+        var tip = { x: node.x - along.x * (RADIUS + 2), y: node.y - along.y * (RADIUS + 2) };
+        var back = { x: tip.x - along.x * HEAD, y: tip.y - along.y * HEAD };
+        var wing = HEAD / 2;
+        return AV.svg('path', {
+            'class': 'av-edge-head',
+            d: 'M' + [back.x - along.y * wing, back.y + along.x * wing] + 'L' + [tip.x, tip.y] +
+                'L' + [back.x + along.y * wing, back.y - along.x * wing]
+        });
+    }
+
+    /* What gets the state of the edge: its line, or the line together with the head */
+    function drawEdge(svg, edge, a, b, directed) {
+        var length = Math.hypot(b.x - a.x, b.y - a.y);
+        var along = { x: (b.x - a.x) / length, y: (b.y - a.y) / length };
         var line = AV.svg('line', { x1: a.x, y1: a.y, x2: b.x, y2: b.y });
-        svg.append(line);
+        var shape = directed ? AV.svg('g', null, [line, drawHead(b, along)]) : line;
+        svg.append(shape);
         if (edge.weight !== undefined) {
             /* Beside the middle of the line, 14px to its side */
-            var length = Math.hypot(b.x - a.x, b.y - a.y);
             svg.append(AV.svg('text', {
                 'class': 'av-edge-weight',
-                x: (a.x + b.x) / 2 - 14 * (b.y - a.y) / length,
-                y: (a.y + b.y) / 2 + 14 * (b.x - a.x) / length + 4
-            }, String(edge.weight)));
+                x: (a.x + b.x) / 2 - 14 * along.y,
+                y: (a.y + b.y) / 2 + 14 * along.x + 4
+            }, AV.number(edge.weight)));
         }
-        return line;
+        return shape;
     }
 
     /* Beside the top of the node, on the side with no edge; beside the middle if the edges go up on both sides */
@@ -160,8 +182,8 @@
         var toLeft = above.some(function(other) { return other.x < node.x; });
         var toRight = above.some(function(other) { return other.x > node.x; });
         if (toLeft && toRight) return { x: node.x + BESIDE, y: node.y + 4 };
-        if (toRight) return { x: node.x - 34, y: node.y - 20, 'text-anchor': 'end' };
-        return { x: node.x + 34, y: node.y - 20 };
+        if (toRight) return { x: node.x - CORNER.x, y: node.y + CORNER.y, 'text-anchor': 'end' };
+        return { x: node.x + CORNER.x, y: node.y + CORNER.y };
     }
 
     /* { label, show(state, value, under, order) } */
@@ -234,7 +256,9 @@
         svg.style.maxHeight = height + 'px';    /* a wide screen does not make the nodes larger */
 
         drawLevels(svg, data.levels || [], area.left);
-        var lines = data.edges.map(function(edge) { return drawEdge(svg, edge, at[edge.from], at[edge.to]); });
+        var lines = data.edges.map(function(edge) {
+            return drawEdge(svg, edge, at[edge.from], at[edge.to], data.directed);
+        });
         var nodes = places.map(function(node) { return drawNode(svg, node, data, at); });
         var fixed = Array.from(svg.querySelectorAll('.av-edge-weight, .av-node-note'));    /* the texts that stay where they are */
 
@@ -344,6 +368,32 @@
                     ]);
                 }));
                 if (!frame.queue.length) items.append(empty);
+            };
+        };
+    };
+
+    /* The edges as a row of chips, each in the state that it has in the picture (frame.edges, frame.now.edges).
+       order(data): the edges in the order of the chips, data.edges by default */
+    AV.parts.edgeList = function(key, english, order) {
+        return function(host, data) {
+            var edges = order ? order(data) : data.edges;
+            var chips = edges.map(function(edge) {
+                return AV.el('span', null, [
+                    edge.from + (data.directed ? '→' : '–') + edge.to,
+                    AV.el('span', { 'class': 'av-queue-key' }, AV.number(edge.weight))
+                ]);
+            });
+            host.append(AV.el('div', { 'class': 'av-queue-panel' }, [
+                AV.el('span', { 'class': 'av-queue-label' }, AV.tr(key, null, english)),
+                AV.el('div', { 'class': 'av-queue-items' }, chips)
+            ]));
+
+            return function(frame) {
+                edges.forEach(function(edge, i) {
+                    var id = AV.edgeKey(edge.from, edge.to);
+                    var state = (frame.now.edges || {})[id] || frame.edges[id];
+                    chips[i].className = 'av-chip' + (state ? ' av-chip-' + state : '');
+                });
             };
         };
     };
@@ -462,4 +512,51 @@
             }
         }, mode);
     };
+
+    /* ===== Minimum Spanning Trees: an edge joins the tree or is rejected ===== */
+
+    /* The graph of the traversals with two more edges. All the weights differ, so the tree is the only one;
+       Reset deals them anew */
+    AV.mstGraph = function(old) {
+        var weights = old ? AV.shuffle(AV.range(1, 10)) : [6, 2, 7, 5, 1, 10, 4, 8, 9, 3];
+        var data = AV.exampleGraph();
+        data.edges = ['AB', 'AC', 'BC', 'BD', 'BE', 'CF', 'DE', 'EF', 'EG', 'FG'].map(function(ends, i) {
+            return { from: ends[0], to: ends[1], weight: weights[i] };
+        });
+        return data;
+    };
+
+    /* How many edges the tree has and what they weigh is counted here; each algorithm words the lines itself */
+    AV.defineSteps({
+        /* step.labels: the texts under the nodes that the step changes; step.queue: what the queue holds after it */
+        MST_ADD: {
+            label: 'ADD', stat: 'tree_edges',
+            apply: function(frame, step) {
+                frame.edges[AV.edgeKey(step.from, step.to)] = 'tree';
+                frame.nodes[step.from] = frame.nodes[step.to] = 'visited';
+                frame.stats.tree_weight += step.weight;
+                Object.assign(frame.labels, step.labels);
+            }
+        },
+
+        MST_SKIP: {
+            label: 'SKIP', pace: 0.7,
+            apply: function(frame, step) {
+                frame.edges[AV.edgeKey(step.from, step.to)] = 'rejected';
+            }
+        },
+
+        /* What is not in the tree is not needed any more: the edges nobody has looked at, the entries left in the queue */
+        MST_COMPLETE: {
+            label: 'COMPLETE', pace: 0.3,
+            say: ['av.log.mst_complete', 'Minimum spanning tree: {edges} edges, total weight {weight}'],
+            apply: function(frame, step, data) {
+                data.edges.forEach(function(edge) {
+                    var key = AV.edgeKey(edge.from, edge.to);
+                    if (frame.edges[key] !== 'tree') frame.edges[key] = 'rejected';
+                });
+                frame.queue = [];
+            }
+        }
+    });
 })();

@@ -68,90 +68,14 @@ AV['levenshtein'].details = {
     /* Where the value of a cell comes from */
     var ARROWS = { match: '↖', replace: '↖', delete: '↑', insert: '←' };
 
-    /* ===== Parts of the Picture ===== */
-    var FIELDS = [
-        { name: 's1', key: 'av.lev.s1_label', text: 'String 1:', type: 'text', max: 20 },
-        { name: 's2', key: 'av.lev.s2_label', text: 'String 2:', type: 'text', max: 20 }
-    ];
-
-    function readStrings(values) {
-        var s1 = values.s1.trim(), s2 = values.s2.trim();
-        return s1 && s2 ? { s1: s1, s2: s2, typed: true } : null;
-    }
-
-    function cellId(i, j) {
-        return i + ',' + j;
-    }
-
-    /* dp[i][j] in the row of s1[i - 1] and the column of s2[j - 1]; ε is the empty string before both */
-    function matrix(host, data) {
-        var grid = AV.el('div', { 'class': 'av-lev-table' });
-        var box = AV.el('div', { 'class': 'av-lev', style: '--av-columns: ' + (data.s2.length + 2) }, [grid]);
-        host.append(box);
-
-        function add(className, text) {
-            var cell = AV.el('span', { 'class': className }, text);
-            grid.append(cell);
-            return cell;
-        }
-
-        function addHead(char) {
-            return char === '' ? add('av-lev-head is-empty', 'ε') : add('av-lev-head', char === ' ' ? '␣' : char);
-        }
-
-        add('av-lev-head is-empty', '');
-        var columns = [''].concat(data.s2.split('')).map(addHead);
-        var rows = [''].concat(data.s1.split('')).map(function(char) {
-            var head = addHead(char);
-            return { head: head, cells: columns.map(function() { return add('av-lev-cell'); }) };
-        });
-
-        return function(frame) {
-            var now = frame.now.cells || {}, chars = frame.now.chars || {};
-            columns.forEach(function(head, j) { head.classList.toggle('is-active', chars.s2 === j - 1); });
-            rows.forEach(function(row, i) {
-                row.head.classList.toggle('is-active', chars.s1 === i - 1);
-                row.cells.forEach(function(cell, j) {
-                    var id = cellId(i, j), state = now[id] || frame.states[id];
-                    cell.className = 'av-lev-cell' + (state ? ' av-lev-' + state : '');
-                    cell.textContent = frame.dp[i][j] === null ? '' : frame.dp[i][j];
-                    cell.dataset.arrow = frame.arrows[id] || '';
-                });
-            });
-            var current = rows[frame.at.i].cells[frame.at.j];
-            AV.reveal(box, current, current, rows[0].head.offsetWidth);
-        };
-    }
-
     /* ===== Steps ===== */
     /* A step has the cell (i, j) and, if it is not a base case, the chars it compares, the values of the
        three neighbors and the operation that gives the smallest value */
-    function setCell(frame, step, state) {
-        frame.dp[step.i][step.j] = step.value;
-        frame.states[cellId(step.i, step.j)] = state;
-        frame.at = step;
-    }
-
     AV.defineSteps({
         LEV_BASE: {
             label: 'BASE', stat: 'cells_filled', pace: 0.25,
             say: ['av.log.lev_base', 'dp[{i}][{j}] = {value} (base case)'],
-            apply: function(frame, step) { setCell(frame, step, 'base'); }
-        },
-
-        LEV_COMPARE: {
-            label: 'COMPARE', stat: 'char_compares', pace: 0.5,
-            say: function(step) {
-                var chars = { i: step.i - 1, j: step.j - 1, c1: step.c1, c2: step.c2 };
-                return step.op === 'match'
-                    ? ['av.log.lev_compare_match', 'Compare s1[{i}]=“{c1}” vs s2[{j}]=“{c2}” — match', chars]
-                    : ['av.log.lev_compare_diff', 'Compare s1[{i}]=“{c1}” vs s2[{j}]=“{c2}” — differ', chars];
-            },
-            apply: function(frame, step) {
-                frame.at = step;
-                frame.now.chars = { s1: step.i - 1, s2: step.j - 1 };
-                frame.now.cells = AV.mark([cellId(step.i, step.j)], 'computing');
-            }
+            apply: function(frame, step) { AV.setCell(frame, step, 'base'); }
         },
 
         LEV_READ: {
@@ -162,10 +86,10 @@ AV['levenshtein'].details = {
                     : ['av.log.lev_read', 'dp[{i}][{j}]: read ↑={up}, ←={left}, ↖={diag}'];
             },
             apply: function(frame, step) {
-                var diag = cellId(step.i - 1, step.j - 1);
-                var sources = step.op === 'match' ? [diag] : [diag, cellId(step.i - 1, step.j), cellId(step.i, step.j - 1)];
+                var diag = AV.cellId(step.i - 1, step.j - 1);
+                var sources = step.op === 'match' ? [diag] : [diag, AV.cellId(step.i - 1, step.j), AV.cellId(step.i, step.j - 1)];
                 frame.now.cells = AV.mark(sources, 'reading');
-                frame.now.cells[cellId(step.i, step.j)] = 'computing';
+                frame.now.cells[AV.cellId(step.i, step.j)] = 'computing';
             }
         },
 
@@ -179,13 +103,13 @@ AV['levenshtein'].details = {
                     insert: ['av.log.lev_fill_insert', 'dp[{i}][{j}] = 1 + min({up}, {left}, {diag}) = {value} (← insert)']
                 }[step.op];
             },
-            apply: function(frame, step) { setCell(frame, step, 'computed'); }
+            apply: function(frame, step) { AV.setCell(frame, step, 'computed'); }
         },
 
         LEV_RESULT: {
             label: 'RESULT',
             say: ['av.log.lev_result', 'Edit distance = {value}'],
-            apply: function(frame, step) { setCell(frame, step, 'result'); }
+            apply: function(frame, step) { AV.setCell(frame, step, 'result'); }
         },
 
         /* From (i, j) to the cell that its value was made of */
@@ -200,13 +124,13 @@ AV['levenshtein'].details = {
                 }[step.op];
             },
             apply: function(frame, step) {
-                var id = cellId(step.i, step.j);
-                frame.at = step;
+                var id = AV.cellId(step.i, step.j);
+                frame.at = { i: step.i, j: step.j };
                 frame.arrows[id] = ARROWS[step.op];
                 if (frame.states[id] !== 'result') frame.states[id] = 'path';
-                frame.now.chars = {};
-                if (step.op !== 'insert') frame.now.chars.s1 = step.i - 1;
-                if (step.op !== 'delete') frame.now.chars.s2 = step.j - 1;
+                frame.now.heads = {};
+                if (step.op !== 'insert') frame.now.heads.row = step.i;
+                if (step.op !== 'delete') frame.now.heads.column = step.j;
             }
         },
 
@@ -226,29 +150,20 @@ AV['levenshtein'].details = {
 
     /* ===== Levenshtein Distance ===== */
     AV['levenshtein'].tabulation = {
-        view: [AV.parts.input(FIELDS, readStrings), matrix],
+        view: [AV.parts.twoStrings, AV.parts.table(AV.stringHeads)],
         stats: ['cells_filled', 'char_compares'],
         legend: [
-            { swatch: 'lev-base', key: 'lev_base', text: 'Base case' },
-            { swatch: 'lev-reading', key: 'lev_reading', text: 'Reading neighbors' },
-            { swatch: 'lev-computing', key: 'lev_computing', text: 'Computing' },
-            { swatch: 'lev-computed', key: 'lev_computed', text: 'Computed' },
-            { swatch: 'lev-result', key: 'lev_result', text: 'Edit distance' },
-            { swatch: 'lev-path', key: 'lev_path', text: 'Optimal alignment' }
+            { swatch: 'dp-base', key: 'lev_base', text: 'Base case' },
+            { swatch: 'dp-reading', key: 'lev_reading', text: 'Reading neighbors' },
+            { swatch: 'dp-computing', key: 'lev_computing', text: 'Computing' },
+            { swatch: 'dp-computed', key: 'lev_computed', text: 'Computed' },
+            { swatch: 'dp-result', key: 'lev_result', text: 'Edit distance' },
+            { swatch: 'dp-path', key: 'lev_path', text: 'Optimal alignment' }
         ],
 
         data: function(old) { return AV.sample(SAMPLES, old, 's1'); },
 
-        frame: function(data) {
-            return {
-                dp: AV.range(0, data.s1.length).map(function() {
-                    return AV.range(0, data.s2.length).map(function() { return null; });
-                }),
-                states: {},
-                arrows: {},
-                at: { i: 0, j: 0 }
-            };
-        },
+        frame: function(data) { return AV.tableFrame(data.s1.length, data.s2.length); },
 
         steps: function(data) {
             var s1 = data.s1, s2 = data.s2;
@@ -277,7 +192,7 @@ AV['levenshtein'].details = {
                 };
                 dp[i][j] = cell.value;
                 ops[i][j] = op;
-                ['LEV_COMPARE', 'LEV_READ', 'LEV_FILL'].forEach(function(type) {
+                ['TABLE_COMPARE', 'LEV_READ', 'LEV_FILL'].forEach(function(type) {
                     steps.push(Object.assign({ type: type }, cell));
                 });
             }

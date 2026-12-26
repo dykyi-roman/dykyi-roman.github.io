@@ -53,7 +53,14 @@
         insertions: 'Insertions',
         collisions: 'Collisions',
         key_compares: 'Key Compares',
-        probes: 'Probes'
+        probes: 'Probes',
+        passes: 'Passes',
+        edges_checked: 'Edges Checked',
+        relaxations: 'Relaxations',
+        tree_edges: 'Tree Edges',
+        tree_weight: 'Tree Weight',
+        rotations: 'Rotations',
+        recolorings: 'Recolorings'
     };
 
     AV.defineSteps = function(types) {
@@ -68,6 +75,12 @@
 
     /* ===== Texts ===== */
 
+    /* A number as the texts and the picture show it: ∞, and a real minus before a negative one */
+    AV.number = function(value) {
+        if (value === Infinity) return '∞';
+        return value < 0 ? '−' + -value : String(value);
+    };
+
     /* I18N.t fills the holes of a translation only, the English text next to the key needs them filled too */
     AV.tr = function(key, params, english) {
         var text = I18N.t(key, null, english);
@@ -75,8 +88,7 @@
         return text.replace(/\{(\w+)\}/g, function(hole, name) {
             if (!(name in params)) return hole;
             var value = params[name];
-            if (value === Infinity) return '∞';
-            if (typeof value === 'number' && value < 0) return '−' + -value;
+            if (typeof value === 'number') return AV.number(value);
             return Array.isArray(value) ? value.join(', ') : value;
         });
     };

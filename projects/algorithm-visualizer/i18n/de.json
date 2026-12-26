@@ -1357,14 +1357,658 @@
     { "name": "Heuristikqualität", "role": "Bessere h → weniger Expansionen; h\u22610 degeneriert zu Dijkstra" },
     { "name": "Datenstruktur", "role": "Prioritätswarteschlange mit Schlüssel f = g + h" }
   ],
+
+  "av.stat.passes": "Durchläufe",
+  "av.stat.edges_checked": "Geprüfte Kanten",
+  "av.stat.relaxations": "Relaxationen",
+
+  "av.bf.order": "Kanten in der Reihenfolge eines Durchlaufs:",
+
+  "av.legend.bf_unreached": "Nicht erreicht (∞)",
+  "av.legend.bf_reached": "Erreicht",
+  "av.legend.sp_tree_edge": "Kürzester-Wege-Baum",
+  "av.legend.negative_cycle": "Negativer Zyklus",
+
+  "av.log.bf_init": "dist[{node}] = 0, alle anderen Distanzen sind ∞. Ein kürzester Weg hat höchstens {passes} Kanten, also genügen {passes} Durchläufe",
+  "av.log.bf_pass_check": "Prüfdurchlauf: Lässt sich nach {passes} Durchläufen noch eine Kante relaxieren, gibt es einen negativen Zyklus",
+  "av.log.bf_pass": "Durchlauf {pass} von {passes}: alle Kanten in der Reihenfolge der Liste relaxieren",
+  "av.log.bf_edge_unreached": "Kante {from}→{to}: {from} ist noch nicht erreicht (∞) — überspringen",
+  "av.log.bf_edge_worse": "Kante {from}→{to}: {dist} {term} = {sum} ≥ {known} — keine Verbesserung",
+  "av.log.bf_relax": "Kante {from}→{to}: {dist} {term} = {sum} < {known} — relaxieren: dist[{to}] = {sum}",
+  "av.log.bf_complete_early": "Durchlauf {pass} hat nichts geändert: Die Distanzen sind endgültig, es gibt keinen negativen Zyklus",
+  "av.log.bf_complete": "Nach {passes} Durchläufen lässt sich keine Kante mehr relaxieren: Die Distanzen sind endgültig, es gibt keinen negativen Zyklus",
+  "av.log.bf_cycle": "Kante {from}→{to} lässt sich immer noch relaxieren: {dist} {term} = {sum} < {known}. Negativer Zyklus {cycle}, Gesamtgewicht {weight}",
+
+  "ui.log.type.CYCLE": "ZYKLUS",
+
   "bellman-ford.name": "Bellman-Ford",
+  "bellman-ford.modes.standard.label": "Standard",
+  "bellman-ford.modes.standard.desc": "Bellman-Ford findet die kürzesten Wege von einem Quellknoten in einem gerichteten Graphen, dessen Kanten negative Gewichte haben dürfen. Er relaxiert immer wieder alle Kanten: Nach Durchlauf k sind alle kürzesten Wege mit höchstens k Kanten bekannt, daher genügen V − 1 Durchläufe. Ändert ein Durchlauf nichts mehr, endet die Arbeit früher.",
+
+  "bellman-ford.details.standard.principles": [
+    "Distanz der Quelle auf 0 setzen, die aller anderen Knoten auf ∞",
+    "Ein Durchlauf: für jede Kante u→v, wenn dist[u] + Gewicht < dist[v], dist[v] aktualisieren (die Kante relaxieren)",
+    "Den Durchlauf V − 1 Mal wiederholen: Ein kürzester Weg hat höchstens V − 1 Kanten",
+    "Ändert ein Durchlauf nichts, sind die Distanzen endgültig — vorzeitig aufhören",
+    "Ein weiterer Durchlauf zeigt, ob sich noch eine Kante relaxieren lässt; das bedeutet einen negativen Zyklus"
+  ],
+  "bellman-ford.details.standard.concepts": [
+    { "term": "Relaxation", "definition": "Aktualisierung der Distanz eines Knotens, wenn über eine Kante ein kürzerer Weg gefunden wird: wenn dist[u] + gewicht(u,v) < dist[v], dann dist[v] = dist[u] + gewicht(u,v)." },
+    { "term": "Durchlauf", "definition": "Eine Runde über alle Kanten in fester Reihenfolge. Nach Durchlauf k sind die Distanzen aller Knoten endgültig, deren kürzester Weg höchstens k Kanten hat." },
+    { "term": "Negative Kante", "definition": "Eine Kante, die einen Weg kürzer macht, zum Beispiel ein Rabatt oder ein Gewinn. Dijkstra scheitert an solchen Kanten, weil er nie zu einem finalisierten Knoten zurückkehrt; Bellman-Ford finalisiert bis zum Schluss nichts." },
+    { "term": "Kürzester-Wege-Baum", "definition": "Zu jedem Knoten die Kante, von der er seine aktuelle Distanz hat. Folgt man diesen Kanten zurück, gelangt man auf einem kürzesten Weg zur Quelle." },
+    { "term": "Reihenfolge der Kanten", "definition": "Das Ergebnis hängt nicht von ihr ab, die Zahl der Durchläufe schon: Eine Kante, die vor der Kante steht, die ihren Anfang verbessert, wird mit einer veralteten Distanz relaxiert und braucht einen weiteren Durchlauf. „Zurücksetzen“ mischt die Kanten: Vergleichen Sie die Zahl der Durchläufe." }
+  ],
+  "bellman-ford.details.standard.tradeoffs.pros": [
+    "Kommt mit negativen Kantengewichten zurecht",
+    "Erkennt negative Zyklen, die von der Quelle erreichbar sind",
+    "Sehr einfach: zwei verschachtelte Schleifen über eine Kantenliste, keine Prioritätswarteschlange",
+    "Jeder Knoten braucht nur das Wissen seiner Nachbarn, daher für verteiltes Routing geeignet (Distanzvektor-Protokolle wie RIP)",
+    "Hört früher auf, wenn ein Durchlauf nichts ändert"
+  ],
+  "bellman-ford.details.standard.tradeoffs.cons": [
+    "O(V · E) ist viel langsamer als Dijkstra mit O((V + E) log V)",
+    "Prüft in jedem Durchlauf jede Kante, auch weit weg von den Stellen, an denen sich Distanzen ändern",
+    "Die Zahl der Durchläufe hängt von der Reihenfolge der Kanten ab",
+    "Findet nur Wege von einer Quelle — für alle Paare braucht man Floyd-Warshall oder Johnson"
+  ],
+  "bellman-ford.details.standard.tradeoffs.whenToUse": "Verwenden Sie Bellman-Ford, wenn Kantengewichte negativ sein können oder negative Zyklen erkannt werden sollen, zum Beispiel bei Währungsarbitrage. Bei nicht-negativen Gewichten ist Dijkstra schneller.",
+
+  "bellman-ford.modes.negative-cycle.label": "Negativer Zyklus",
+  "bellman-ford.modes.negative-cycle.desc": "Derselbe Algorithmus auf einem Graphen mit einem Zyklus, dessen Gesamtgewicht negativ ist. Jede Runde durch einen solchen Zyklus macht einen Weg kürzer, daher kommen die Distanzen nie zur Ruhe: Nach V − 1 Durchläufen lässt sich immer noch eine Kante relaxieren, und genau daran erkennt Bellman-Ford den Zyklus.",
+
+  "bellman-ford.details.negative-cycle.principles": [
+    "Die üblichen V − 1 Durchläufe über alle Kanten ausführen",
+    "Jeder Durchlauf bringt die Knoten des negativen Zyklus wieder ein Stück näher",
+    "Nach V − 1 Durchläufen die Kanten noch einmal prüfen",
+    "Eine Kante, die sich noch relaxieren lässt, beweist einen negativen Zyklus",
+    "Von dieser Kante aus den Vorgängern zurück folgen, um die Knoten des Zyklus zu finden"
+  ],
+  "bellman-ford.details.negative-cycle.concepts": [
+    { "term": "Negativer Zyklus", "definition": "Ein Zyklus, dessen Gewichte zusammen kleiner als null sind. Jede Runde macht den Weg kürzer, daher haben die von ihm aus erreichbaren Knoten gar keinen kürzesten Weg." },
+    { "term": "Warum V − 1 Durchläufe", "definition": "Ohne negative Zyklen besucht ein kürzester Weg keinen Knoten zweimal, hat also höchstens V − 1 Kanten, und nach V − 1 Durchläufen steht jede Distanz fest. Eine Relaxation danach kann nur von einem Zyklus kommen." },
+    { "term": "Den Zyklus finden", "definition": "Am Ende der Kante beginnen, die sich noch relaxieren lässt, und V Schritte über die Vorgänger zurückgehen: Das führt sicher in den Zyklus. Dann weiter den Vorgängern folgen, bis derselbe Knoten wiederkommt." },
+    { "term": "Arbitrage", "definition": "Nimmt man die negierten Logarithmen von Wechselkursen als Gewichte, ist ein negativer Zyklus eine Kette von Tauschgeschäften, an deren Ende mehr Geld steht als am Anfang." }
+  ],
+  "bellman-ford.details.negative-cycle.tradeoffs.pros": [
+    "Meldet, dass das Problem keine Lösung hat, statt falsche Distanzen zu liefern",
+    "Findet die Knoten des Zyklus, nicht nur die Tatsache, dass es ihn gibt",
+    "Die Prüfung kostet nur einen weiteren Durchlauf",
+    "Grundlage der Arbitrage-Erkennung und der Lösung von Systemen aus Differenzbedingungen"
+  ],
+  "bellman-ford.details.negative-cycle.tradeoffs.cons": [
+    "Findet nur Zyklen, die von der Quelle erreichbar sind",
+    "Braucht vor der Prüfung alle V − 1 Durchläufe: Solange der Zyklus die Distanzen ändert, gibt es keinen vorzeitigen Abbruch",
+    "Die Distanzen der vom Zyklus aus erreichbaren Knoten sagen nichts aus",
+    "Meldet einen Zyklus, nicht alle"
+  ],
+  "bellman-ford.details.negative-cycle.tradeoffs.whenToUse": "Verwenden Sie diese Prüfung, wenn negative Gewichte möglich sind und eine falsche Antwort teuer wäre: Arbitrage-Erkennung, Planung mit Differenzbedingungen, Prüfung eines Graphen vor dem Algorithmus von Johnson.",
+
+  "bellman-ford.depRules": [
+    { "name": "Zeit", "role": "O(V · E) — bis zu V − 1 Durchläufe über alle Kanten" },
+    { "name": "Speicher", "role": "O(V) — eine Distanz und ein Vorgänger pro Knoten" },
+    { "name": "Kürzester Weg", "role": "Ja — von der Quelle zu jedem erreichbaren Knoten" },
+    { "name": "Negative Gewichte", "role": "Ja — anders als Dijkstra" },
+    { "name": "Negative Zyklen", "role": "Werden erkannt — dann gibt es keine kürzesten Wege" },
+    { "name": "Datenstruktur", "role": "Eine einfache Kantenliste, keine Prioritätswarteschlange" }
+  ],
+
+  "av.stat.tree_edges": "Baumkanten",
+  "av.stat.tree_weight": "Gewicht des Baums",
+
+  "av.kruskal.sorted": "Kanten nach Gewicht:",
+
+  "av.legend.mst_outside": "Außerhalb des Baums",
+  "av.legend.mst_inside": "Im Baum",
+  "av.legend.edge_tree": "Baumkante",
+  "av.legend.edge_rejected": "Verworfene Kante",
+  "av.legend.set_label": "Menge des Knotens",
+
+  "av.log.mst_complete": "Minimaler Spannbaum: {edges} Kanten, Gesamtgewicht {weight}",
+  "av.log.kruskal_sort": "Die {count} Kanten nach Gewicht sortieren, die leichteste zuerst. Jeder Knoten ist eine eigene Menge",
+  "av.log.kruskal_check": "Kante {from}–{to} ({weight}): {from} liegt in der Menge {a}, {to} in der Menge {b}",
+  "av.log.kruskal_add": "Verschiedene Mengen: {from}–{to} kommt in den Baum, die Menge {gone} geht in der Menge {kept} auf",
+  "av.log.kruskal_skip": "Dieselbe Menge {a}: {from}–{to} würde einen Zyklus schließen — überspringen",
+
+  "ui.log.type.ADD": "HINZU",
+  "ui.log.type.SKIP": "ÜBERSPR",
+
   "kruskal.name": "Kruskal",
+  "kruskal.modes.standard.label": "Standard",
+  "kruskal.modes.standard.desc": "Der Algorithmus von Kruskal baut einen minimalen Spannbaum: Er nimmt die Kanten in der Reihenfolge ihrer Gewichte und fügt jede Kante hinzu, die zwei verschiedene Komponenten verbindet. Eine Union-Find-Struktur sagt in fast konstanter Zeit, ob eine Kante einen Zyklus schließen würde.",
+
+  "kruskal.details.standard.principles": [
+    "Alle Kanten nach Gewicht sortieren, die leichteste zuerst",
+    "Am Anfang ist jeder Knoten eine eigene Menge (eine Komponente)",
+    "Die nächstleichteste Kante nehmen und die Mengen ihrer beiden Enden bestimmen",
+    "Verschiedene Mengen: die Kante in den Baum aufnehmen und die Mengen vereinigen",
+    "Dieselbe Menge: Die Kante würde einen Zyklus schließen — überspringen",
+    "Aufhören, sobald der Baum V − 1 Kanten hat"
+  ],
+  "kruskal.details.standard.concepts": [
+    { "term": "Minimaler Spannbaum (MST)", "definition": "Eine Kantenmenge, die alle Knoten ohne Zyklen verbindet und das kleinste mögliche Gesamtgewicht hat. In einem zusammenhängenden Graphen mit V Knoten sind es V − 1 Kanten." },
+    { "term": "Union-Find (disjunkte Mengen)", "definition": "Hält die Knoten in Mengen aufgeteilt und kann zweierlei: sagen, zu welcher Menge ein Knoten gehört (find), und zwei Mengen vereinigen (union). Der Name der Menge steht unter jedem Knoten." },
+    { "term": "Schnitteigenschaft", "definition": "Wie man die Knoten auch in zwei Gruppen teilt, die leichteste Kante zwischen den Gruppen gehört zu einem minimalen Spannbaum. Deshalb ist die gierige Wahl sicher." },
+    { "term": "Zyklusprüfung", "definition": "Eine Kante, deren Enden in derselben Menge liegen, verbindet zwei bereits verbundene Knoten. Sie würde einen Zyklus schließen und wird verworfen." },
+    { "term": "Gieriger Algorithmus", "definition": "Trifft die im Moment beste Wahl — die leichteste verbliebene Kante — und nimmt sie nie zurück." }
+  ],
+  "kruskal.details.standard.tradeoffs.pros": [
+    "Einfach: Kanten sortieren und sie einmal mit Union-Find durchgehen",
+    "Schnell auf dünnen Graphen, in denen E nahe bei V liegt",
+    "Funktioniert auch auf einem nicht zusammenhängenden Graphen: liefert einen minimalen Spannwald",
+    "Passt gut, wenn die Kanten als einfache Liste vorliegen oder schon sortiert sind",
+    "Kommt ohne Änderung mit negativen Gewichten zurecht"
+  ],
+  "kruskal.details.standard.tradeoffs.cons": [
+    "Braucht alle Kanten im Voraus und muss sie sortieren",
+    "Auf dichten Graphen durch das Sortieren in O(E log E) langsamer als Prim, der mit einer Matrix in O(V²) auskommt",
+    "Braucht neben dem Graphen eine Union-Find-Struktur",
+    "Das Zwischenergebnis ist ein Wald, kein einzelner wachsender Baum"
+  ],
+  "kruskal.details.standard.tradeoffs.whenToUse": "Verwenden Sie Kruskal für dünne Graphen, für Kantenlisten und immer dann, wenn sich die Kanten leicht sortieren lassen — etwa beim Clustering, wo ein früheres Ende die gewünschte Zahl von Komponenten übrig lässt. Für dichte Graphen als Adjazenzlisten oder Matrix ist Prim meist die bessere Wahl.",
+
+  "kruskal.depRules": [
+    { "name": "Zeit", "role": "O(E log E) — das Sortieren der Kanten macht den größten Teil aus" },
+    { "name": "Speicher", "role": "O(V + E) — die sortierte Kantenliste und die Union-Find-Arrays" },
+    { "name": "Ergebnis", "role": "Ein minimaler Spannbaum; ein Spannwald, wenn der Graph nicht zusammenhängt" },
+    { "name": "Negative Gewichte", "role": "Ja — nur die Reihenfolge der Gewichte zählt" },
+    { "name": "Graphtyp", "role": "Ungerichtete gewichtete Graphen" },
+    { "name": "Datenstruktur", "role": "Union-Find (disjunkte Mengen)" }
+  ],
+
+  "av.legend.edge_queued": "Kante in der Warteschlange",
+
+  "av.log.prim_start": "Start bei {node}: Der Baum besteht nur aus dem Knoten {node}",
+  "av.log.prim_offer": "Die Kanten von {node}, die aus dem Baum führen, kommen in die Warteschlange: {list}",
+  "av.log.prim_offer_none": "Jede Kante von {node} führt zu einem Knoten des Baums: Nichts kommt in die Warteschlange",
+  "av.log.prim_take": "Minimum entnehmen: die Kante {from}–{to} ({weight})",
+  "av.log.prim_add": "{to} liegt außerhalb des Baums: {from}–{to} ({weight}) hinzufügen, {to} gehört jetzt zum Baum",
+  "av.log.prim_skip": "{to} ist schon im Baum: {from}–{to} würde einen Zyklus schließen — überspringen",
+
   "prim.name": "Prim",
+  "prim.modes.standard.label": "Standard",
+  "prim.modes.standard.desc": "Der Algorithmus von Prim lässt einen minimalen Spannbaum aus einem Knoten wachsen: In jedem Schritt nimmt er die leichteste Kante, die aus dem Baum hinausführt, und fügt den Knoten an ihrem anderen Ende hinzu. Eine Prioritätswarteschlange hält die Kanten bereit, die aus dem Baum führen.",
+
+  "prim.details.standard.principles": [
+    "Mit einem Baum aus einem Knoten beginnen",
+    "Jede Kante vom neuen Knoten des Baums zu einem Knoten außerhalb in die Prioritätswarteschlange legen",
+    "Die leichteste Kante aus der Warteschlange entnehmen",
+    "Liegt ihr anderes Ende schon im Baum, würde sie einen Zyklus schließen — überspringen",
+    "Andernfalls Kante und Knoten in den Baum aufnehmen und mit den Kanten dieses Knotens fortfahren",
+    "Aufhören, sobald alle Knoten im Baum sind"
+  ],
+  "prim.details.standard.concepts": [
+    { "term": "Minimaler Spannbaum (MST)", "definition": "Eine Kantenmenge, die alle Knoten ohne Zyklen verbindet und das kleinste mögliche Gesamtgewicht hat. In einem zusammenhängenden Graphen mit V Knoten sind es V − 1 Kanten." },
+    { "term": "Grenze (Schnitt)", "definition": "Die Kanten mit einem Ende im Baum und dem anderen außerhalb. Die leichteste von ihnen darf man immer hinzufügen — das ist die Schnitteigenschaft." },
+    { "term": "Verzögertes Löschen", "definition": "Eine Kante bleibt in der Warteschlange, auch wenn inzwischen beide Enden im Baum liegen. Erst beim Entnehmen wird sie erkannt und verworfen." },
+    { "term": "Prioritätswarteschlange (Min-Heap)", "definition": "Gibt immer zuerst die leichteste Kante zurück. Eine Kante einfügen und die leichteste entnehmen kostet jeweils O(log n)." },
+    { "term": "Prim und Dijkstra", "definition": "Beide lassen einen Baum mit einer Prioritätswarteschlange wachsen. Dijkstra ordnet sie nach der Distanz von der Quelle, Prim nach dem Gewicht einer einzelnen Kante." }
+  ],
+  "prim.details.standard.tradeoffs.pros": [
+    "Lässt einen zusammenhängenden Baum wachsen — das Zwischenergebnis ist immer ein Baum",
+    "Schnell auf dichten Graphen; mit einer Adjazenzmatrix läuft er ganz ohne Heap in O(V²)",
+    "Die Kanten müssen weder sortiert noch im Voraus aufgelistet werden",
+    "Dijkstra sehr ähnlich: Wer den einen kennt, schreibt den anderen leicht",
+    "Kommt ohne Änderung mit negativen Gewichten zurecht"
+  ],
+  "prim.details.standard.tradeoffs.cons": [
+    "Erfasst nur die Komponente des Startknotens — ein nicht zusammenhängender Graph braucht einen Neustart",
+    "Die verzögerte Variante behält veraltete Kanten in der Warteschlange",
+    "Braucht eine Prioritätswarteschlange, die Variante ohne veraltete Kanten zusätzlich decrease-key",
+    "Auf dünnen Graphen ist Kruskal meist einfacher und genauso schnell"
+  ],
+  "prim.details.standard.tradeoffs.whenToUse": "Verwenden Sie Prim für dichte Graphen, für Graphen als Adjazenzlisten oder Matrix und immer dann, wenn der Baum von einem bestimmten Knoten aus wachsen soll. Für dünne Graphen oder eine fertige Kantenliste ist Kruskal meist einfacher.",
+
+  "prim.depRules": [
+    { "name": "Zeit", "role": "O(E log V) — mit binärem Heap" },
+    { "name": "Speicher", "role": "O(V + E) — die Warteschlange kann für jede Kante einen veralteten Eintrag enthalten" },
+    { "name": "Ergebnis", "role": "Ein minimaler Spannbaum der Komponente des Startknotens" },
+    { "name": "Negative Gewichte", "role": "Ja — nur die Reihenfolge der Gewichte zählt" },
+    { "name": "Graphtyp", "role": "Ungerichtete gewichtete zusammenhängende Graphen" },
+    { "name": "Datenstruktur", "role": "Prioritätswarteschlange (Min-Heap) der Kanten, die aus dem Baum führen" }
+  ],
+
+  "av.stat.rotations": "Rotationen",
+
+  "av.tree.values": "Werte:",
+  "av.tree.order": "Einfügereihenfolge",
+
+  "av.legend.balance_check": "Balance prüfen",
+  "av.legend.out_of_balance": "Aus dem Gleichgewicht",
+  "av.legend.balance_factor": "Balancefaktor",
+
+  "av.log.rotate_left": "Linksrotation um {node}: {up} steigt auf, {node} wird sein linkes Kind",
+  "av.log.rotate_left_moved": "Linksrotation um {node}: {up} steigt auf, {node} wird sein linkes Kind und übernimmt {moved} als rechtes Kind",
+  "av.log.rotate_right": "Rechtsrotation um {node}: {up} steigt auf, {node} wird sein rechtes Kind",
+  "av.log.rotate_right_moved": "Rechtsrotation um {node}: {up} steigt auf, {node} wird sein rechtes Kind und übernimmt {moved} als linkes Kind",
+  "av.log.tree_built": "Alle Werte sind im Baum: {count} Knoten auf {levels} Ebenen",
+  "av.log.avl_broken": "Balance von {node}: {left} − {right} = {factor}. Aus dem Gleichgewicht, es ist der Fall {turns}",
+  "av.log.avl_stop": "Balance von {node}: {left} − {right} = {factor}. Seine Höhe hat sich nicht geändert, darüber ist nichts zu prüfen",
+  "av.log.avl_root": "Balance von {node}: {left} − {right} = {factor}. Das ist die Wurzel, der ganze Baum ist balanciert",
+  "av.log.avl_up": "Balance von {node}: {left} − {right} = {factor}. Das ist erlaubt, aber der Knoten ist höher geworden: seinen Elternknoten prüfen",
+
+  "ui.log.type.BALANCE": "BALANCE",
+  "ui.log.type.ROTATE": "ROTATION",
+
   "avl-tree.name": "AVL-Baum",
+  "avl-tree.modes.insert.label": "Einfügen",
+  "avl-tree.modes.insert.desc": "AVL-Einfügen: Ein Wert steigt zu seinem Platz hinab wie in jedem binären Suchbaum, dann wird auf dem Rückweg nach oben jeder Knoten geprüft. Ist ein Teilbaum zwei Ebenen höher geworden als der andere, stellt eine Einfach- oder Doppelrotation das Gleichgewicht wieder her, sodass die Höhe immer O(log n) bleibt.",
+
+  "avl-tree.details.insert.principles": [
+    "Den Wert wie in einen gewöhnlichen binären Suchbaum einfügen",
+    "Auf demselben Weg zurück nach oben gehen und den Balancefaktor jedes Knotens berechnen: Höhe des linken Teilbaums minus Höhe des rechten",
+    "Faktor 0 bedeutet, dass sich die Höhe des Knotens nicht geändert hat: Darüber kann nichts aus dem Gleichgewicht geraten sein, aufhören",
+    "Faktor ±1 ist erlaubt, aber der Knoten ist höher geworden: seinen Elternknoten prüfen",
+    "Faktor ±2 verletzt die Regel: Eine Einfach- oder Doppelrotation repariert den Knoten und mit ihm den ganzen Baum"
+  ],
+  "avl-tree.details.insert.concepts": [
+    { "term": "AVL-Eigenschaft", "definition": "Bei jedem Knoten unterscheiden sich die Höhen der beiden Teilbäume um höchstens eins. Benannt nach Adelson-Velsky und Landis, die 1962 den ersten selbstbalancierenden Baum veröffentlichten." },
+    { "term": "Balancefaktor", "definition": "Höhe des linken Teilbaums minus Höhe des rechten. Er steht neben jedem Knoten: +1, wenn die linke Seite höher ist, −1, wenn es die rechte ist." },
+    { "term": "Rotation", "definition": "Dreht einen Knoten und sein Kind: Das Kind steigt auf, der Knoten sinkt ab, und ein Teilbaum wechselt den Elternknoten. Die Reihenfolge der Werte bleibt gleich, nur die Höhen ändern sich." },
+    { "term": "Einfachrotation (LL, RR)", "definition": "Der neue Wert liegt außen: im linken Teilbaum des linken Kindes oder im rechten Teilbaum des rechten Kindes. Eine Rotation genügt." },
+    { "term": "Doppelrotation (LR, RL)", "definition": "Der neue Wert liegt innen. Die erste Rotation, am Kind, bringt ihn nach außen; die zweite, am Knoten selbst, stellt das Gleichgewicht her." }
+  ],
+  "avl-tree.details.insert.tradeoffs.pros": [
+    "Garantiert O(log n) für Einfügen, Suchen und Löschen",
+    "Strenger balanciert als ein Rot-Schwarz-Baum, daher schnellere Suche",
+    "Sortierte Eingaben sind kein Problem: Der Baum entartet nie zu einer Liste",
+    "Der Inorder-Durchlauf liefert ohne Mehraufwand eine sortierte Ausgabe"
+  ],
+  "avl-tree.details.insert.tradeoffs.cons": [
+    "Mehr Rotationen als in einem Rot-Schwarz-Baum, wenn sich die Daten oft ändern",
+    "Beim Löschen kann auf jeder Ebene bis zur Wurzel eine Rotation nötig sein",
+    "Jeder Knoten muss seine Höhe oder seinen Balancefaktor speichern",
+    "Schwerer zu schreiben als ein gewöhnlicher binärer Suchbaum"
+  ],
+  "avl-tree.details.insert.tradeoffs.whenToUse": "Verwenden Sie einen AVL-Baum, wenn viel öfter gesucht als eingefügt und gelöscht wird, zum Beispiel in Wörterbüchern und In-Memory-Indizes. Ändern sich die Daten häufig, ist ein Rot-Schwarz-Baum meist die bessere Wahl.",
+
+  "avl-tree.depRules": [
+    { "name": "Zeit", "role": "O(log n) — Einfügen, Suchen und Löschen, auch im schlechtesten Fall" },
+    { "name": "Speicher", "role": "O(n) — ein Knoten pro Wert mit seiner Höhe oder seinem Balancefaktor" },
+    { "name": "Höhe", "role": "Höchstens etwa 1,44 · log₂ n" },
+    { "name": "Rotationen pro Einfügung", "role": "Höchstens 2 — eine Einfach- oder eine Doppelrotation" },
+    { "name": "Selbstbalancierend", "role": "Ja — nach jedem Einfügen und Löschen" },
+    { "name": "Sortierte Ausgabe", "role": "Ja — Inorder-Durchlauf liefert sortierte Folge" }
+  ],
+
+  "av.stat.recolorings": "Umfärbungen",
+
+  "av.legend.rb_red": "Roter Knoten",
+  "av.legend.rb_black": "Schwarzer Knoten",
+  "av.legend.rb_conflict": "Zwei rote hintereinander",
+
+  "av.log.rb_ok": "{node} ist rot und sein Elternknoten {parent} schwarz: Alle Regeln sind erfüllt",
+  "av.log.rb_uncle_red": "{node} und sein Elternknoten {parent} sind beide rot. Der Onkel {uncle} ist auch rot: Umfärben genügt",
+  "av.log.rb_uncle_black": "{node} und sein Elternknoten {parent} sind beide rot. Der Onkel {uncle} ist schwarz: Eine Rotation ist nötig",
+  "av.log.rb_uncle_none": "{node} und sein Elternknoten {parent} sind beide rot. Es gibt keinen Onkel, und ein leerer Platz gilt als schwarz: Eine Rotation ist nötig",
+  "av.log.rb_root": "Die Wurzel ist immer schwarz: {black} umfärben",
+  "av.log.rb_recolor": "Umfärben auf Schwarz: {black}; auf Rot: {red}",
+
+  "ui.log.type.RECOLOR": "UMFÄRBEN",
+
   "red-black-tree.name": "Rot-Schwarz-Baum",
+  "red-black-tree.modes.insert.label": "Einfügen",
+  "red-black-tree.modes.insert.desc": "Rot-Schwarz-Einfügen: Ein neuer Wert steigt zu seinem Platz hinab wie in jedem binären Suchbaum und wird ein roter Knoten. Ist sein Elternknoten ebenfalls rot, stellen Umfärben und höchstens zwei Rotationen die Regeln wieder her, und die Regeln sorgen dafür, dass der längste Weg nach unten höchstens doppelt so lang ist wie der kürzeste.",
+
+  "red-black-tree.details.insert.principles": [
+    "Den Wert wie in einen gewöhnlichen binären Suchbaum einfügen und den neuen Knoten rot färben",
+    "Ist sein Elternknoten schwarz, sind alle Regeln erfüllt und das Einfügen ist beendet",
+    "Sind Elternknoten und Onkel rot, beide schwarz und den Großelternknoten rot färben, dann den Großelternknoten genauso prüfen",
+    "Ist der Onkel schwarz oder fehlt er, rotieren: einmal, wenn der neue Knoten außen liegt, zweimal, wenn er innen liegt",
+    "Am Ende ist die Wurzel immer schwarz"
+  ],
+  "red-black-tree.details.insert.concepts": [
+    { "term": "Die Regeln", "definition": "Die Wurzel ist schwarz. Ein roter Knoten hat keine roten Kinder. Jeder Weg von einem Knoten hinab zu einem leeren Platz führt über gleich viele schwarze Knoten. Ein leerer Platz gilt als schwarz." },
+    { "term": "Schwarzhöhe", "definition": "Die Zahl der schwarzen Knoten auf dem Weg von einem Knoten nach unten. Sie ist für jeden Weg gleich, daher ist ein Weg, auf dem sich rote und schwarze Knoten abwechseln, höchstens doppelt so lang wie ein rein schwarzer." },
+    { "term": "Onkel", "definition": "Das andere Kind des Großelternknotens. Seine Farbe entscheidet, wie zwei rote Knoten hintereinander repariert werden: Bei einem roten Onkel genügt Umfärben, bei einem schwarzen oder fehlenden ist eine Rotation nötig." },
+    { "term": "Warum ein neuer Knoten rot ist", "definition": "Ein roter Knoten ändert auf keinem Weg die Zahl der schwarzen Knoten. Er kann höchstens zwei rote hintereinander verursachen, und das ist leichter zu reparieren: durch Umfärben und eine oder zwei Rotationen." },
+    { "term": "Rotation", "definition": "Dreht einen Knoten und sein Kind: Das Kind steigt auf, der Knoten sinkt ab, und ein Teilbaum wechselt den Elternknoten. Die Reihenfolge der Werte bleibt gleich, nur die Höhen ändern sich." }
+  ],
+  "red-black-tree.details.insert.tradeoffs.pros": [
+    "Garantiert O(log n) für Einfügen, Suchen und Löschen",
+    "Wenige Rotationen: höchstens 2 beim Einfügen und 3 beim Löschen",
+    "Schneller als ein AVL-Baum, wenn sich die Daten oft ändern",
+    "Ein zusätzliches Bit pro Knoten genügt",
+    "Die Standardwahl für geordnete Maps und Sets in vielen Bibliotheken"
+  ],
+  "red-black-tree.details.insert.tradeoffs.cons": [
+    "Kann höher sein als ein AVL-Baum, daher ist die Suche etwas langsamer",
+    "Viele Fälle zu behandeln, besonders heikel ist das Löschen",
+    "Langsamer als eine Hashtabelle, wenn die Reihenfolge der Schlüssel egal ist",
+    "Auf der Festplatte ist ein B-Baum besser: Seine Knoten fassen jeweils viele Schlüssel"
+  ],
+  "red-black-tree.details.insert.tradeoffs.whenToUse": "Verwenden Sie einen Rot-Schwarz-Baum für geordnete Maps und Sets mit häufigem Einfügen und Löschen — genau das tun die meisten Standardbibliotheken. Überwiegt das Suchen, ist ein AVL-Baum etwas schneller; ist die Reihenfolge egal, nehmen Sie eine Hashtabelle.",
+
+  "red-black-tree.depRules": [
+    { "name": "Zeit", "role": "O(log n) — Einfügen, Suchen und Löschen, auch im schlechtesten Fall" },
+    { "name": "Speicher", "role": "O(n) — ein Knoten pro Wert und ein Bit für seine Farbe" },
+    { "name": "Höhe", "role": "Höchstens 2 · log₂(n + 1)" },
+    { "name": "Rotationen pro Einfügung", "role": "Höchstens 2; nur das Umfärben kann bis zur Wurzel reichen" },
+    { "name": "Selbstbalancierend", "role": "Ja — weniger streng als ein AVL-Baum" },
+    { "name": "Verwendet in", "role": "TreeMap in Java, std::map in den meisten C++-Bibliotheken, der Linux-Kernel" }
+  ],
+
+  "av.trie.words": "Wörter:",
+  "av.trie.target": "Wort:",
+
+  "av.legend.trie_word": "Wortende",
+  "av.legend.trie_way": "Weg von der Wurzel",
+  "av.legend.trie_prefix": "Präfix",
+  "av.legend.trie_stop": "Nicht gefunden",
+
+  "av.log.trie_word": "Das Wort „{word}“ einfügen",
+  "av.log.trie_follow": "„{parent}“ hat ein Kind „{char}“: hinab zu „{prefix}“",
+  "av.log.trie_follow_root": "Die Wurzel hat ein Kind „{char}“: zu ihm hinab",
+  "av.log.trie_create": "„{parent}“ hat kein Kind „{char}“: den Knoten „{prefix}“ anlegen",
+  "av.log.trie_create_root": "Die Wurzel hat kein Kind „{char}“: es anlegen",
+  "av.log.trie_end": "Die Buchstaben sind zu Ende: „{word}“ als Wortende markieren",
+  "av.log.trie_built": "Wörter: {words}, Buchstaben darin: {letters}, Knoten ohne die Wurzel: {nodes}. Gemeinsame Präfixe werden nur einmal gespeichert",
+  "av.log.trie_search": "„{word}“ ab der Wurzel suchen",
+  "av.log.trie_miss": "„{parent}“ hat kein Kind „{char}“: Das Wort „{word}“ ist nicht im Trie",
+  "av.log.trie_miss_root": "Die Wurzel hat kein Kind „{char}“: Das Wort „{word}“ ist nicht im Trie",
+  "av.log.trie_prefix": "Alle Buchstaben sind gefunden, aber „{word}“ ist nicht als Wort markiert: Es ist nur ein Präfix",
+  "av.log.trie_found": "Alle Buchstaben sind gefunden und „{word}“ ist als Wort markiert: gefunden",
+
   "trie.name": "Trie",
+  "trie.modes.insert.label": "Einfügen",
+  "trie.modes.insert.desc": "Trie-Einfügen: Ein Wort steigt von der Wurzel Buchstabe für Buchstabe hinab. Gibt es das Kind für den nächsten Buchstaben schon, wird es wiederverwendet; fehlt es, wird ein neuer Knoten angelegt. Der letzte Knoten wird als Wortende markiert. Wörter mit gemeinsamem Präfix teilen sich dessen Knoten.",
+
+  "trie.details.insert.principles": [
+    "An der Wurzel beginnen, sie steht für das leere Präfix",
+    "Für jeden Buchstaben des Wortes das Kind mit diesem Buchstaben suchen",
+    "Gibt es das Kind, zu ihm hinabgehen: Dieses Präfix ist schon gespeichert",
+    "Gibt es es nicht, das Kind anlegen und hinabgehen",
+    "Den letzten Knoten als Wortende markieren"
+  ],
+  "trie.details.insert.concepts": [
+    { "term": "Präfixbaum", "definition": "Ein anderer Name für den Trie. Der Weg von der Wurzel zu einem Knoten buchstabiert ein Präfix, und alle Wörter mit diesem Präfix liegen unter dem Knoten." },
+    { "term": "Wortende-Markierung", "definition": "Ein Kennzeichen am Knoten. Ohne es ließe sich nicht sagen, ob „car“ gespeichert wurde oder nur der Anfang von „card“ ist." },
+    { "term": "Gemeinsame Präfixe", "definition": "Wörter, die gleich beginnen, teilen sich die Knoten des gemeinsamen Teils. Je mehr sie gemeinsam haben, desto mehr Speicher wird gespart." },
+    { "term": "Kinder eines Knotens", "definition": "Liegen in einem Array mit einem Platz für jeden Buchstaben des Alphabets (schnell, aber verschwenderisch) oder in einer Hashtabelle (kompakt, etwas langsamer)." },
+    { "term": "Radix-Baum", "definition": "Ein komprimierter Trie: Eine Kette von Knoten mit je einem einzigen Kind wird zu einem Knoten mit mehreren Buchstaben verschmolzen." }
+  ],
+  "trie.details.insert.tradeoffs.pros": [
+    "Die Zeit hängt nur von der Länge des Wortes ab, nicht von der Zahl der gespeicherten Wörter",
+    "Gemeinsame Präfixe werden nur einmal gespeichert",
+    "Keine Hashfunktion und keine Kollisionen",
+    "Die Wörter kommen in alphabetischer Reihenfolge heraus"
+  ],
+  "trie.details.insert.tradeoffs.cons": [
+    "Ein Knoten pro Buchstabe: Die Verweise auf Kinder können mehr Speicher belegen als die Wörter selbst",
+    "Die Knoten liegen verstreut im Speicher, der Prozessor-Cache hilft kaum",
+    "Wörter mit wenigen gemeinsamen Präfixen gewinnen nichts",
+    "Für reine exakte Suche ist eine Hashtabelle meist schneller und kleiner"
+  ],
+  "trie.details.insert.tradeoffs.whenToUse": "Verwenden Sie einen Trie, wenn Präfixe wichtig sind: Autovervollständigung, Rechtschreibprüfung, IP-Routing (längstes passendes Präfix), Wörterspiele. Für reine exakte Suche nehmen Sie eine Hashtabelle.",
+
+  "trie.modes.search.label": "Suche",
+  "trie.modes.search.desc": "Trie-Suche: den Buchstaben des Wortes von der Wurzel aus nach unten folgen. Fehlt ein Kind, ist das Wort nicht da. Sind alle Buchstaben gefunden, unterscheidet die Markierung am letzten Knoten ein gespeichertes Wort von einem bloßen Präfix.",
+
+  "trie.details.search.principles": [
+    "An der Wurzel beginnen und die Buchstaben des Wortes einzeln nehmen",
+    "Zum Kind mit dem nächsten Buchstaben hinabgehen",
+    "Gibt es kein solches Kind, ist das Wort nicht im Trie: sofort aufhören",
+    "Sind die Buchstaben zu Ende, die Markierung des letzten Knotens ansehen",
+    "Ist er markiert, ist das Wort gefunden; wenn nicht, ist es nur ein Präfix anderer Wörter"
+  ],
+  "trie.details.search.concepts": [
+    { "term": "Vorzeitiger Abbruch", "definition": "Die Suche hört beim ersten fehlenden Buchstaben auf, daher ist ein nicht vorhandenes Wort oft schon nach ein, zwei Schritten ausgeschlossen." },
+    { "term": "Präfixabfrage", "definition": "Derselbe Weg nach unten ohne die Prüfung der Markierung am Ende beantwortet eine andere Frage: Gibt es ein Wort, das so beginnt?" },
+    { "term": "Autovervollständigung", "definition": "Zum Knoten des getippten Präfixes hinabgehen und dann alle markierten Knoten darunter einsammeln." },
+    { "term": "Längstes passendes Präfix", "definition": "Auf dem Weg nach unten den letzten markierten Knoten merken: Das ist das längste gespeicherte Wort, mit dem der Text beginnt. So wählen Router eine Route für eine IP-Adresse." }
+  ],
+  "trie.details.search.tradeoffs.pros": [
+    "O(L) im schlechtesten Fall, dank des vorzeitigen Abbruchs oft weniger",
+    "Unterscheidet ein gespeichertes Wort von einem Präfix",
+    "Dieselbe Struktur beantwortet Präfixabfragen und liefert Autovervollständigung",
+    "Kein Hash des Wortes nötig"
+  ],
+  "trie.details.search.tradeoffs.cons": [
+    "Jeder Buchstabe ist ein Sprung an eine andere Stelle im Speicher",
+    "Für exakte Suche ist eine Hashtabelle meist schneller",
+    "Die Suche nach dem Ende oder der Mitte eines Wortes braucht andere Strukturen, etwa einen Suffixbaum"
+  ],
+  "trie.details.search.tradeoffs.whenToUse": "Verwenden Sie die Trie-Suche für Autovervollständigung, Wörterbücher und Routingtabellen — überall, wo der Anfang eines Schlüssels zählt. Um ein Wort irgendwo in einem Text zu finden, verwenden Sie KMP, Boyer-Moore oder eine Suffixstruktur.",
+
+  "trie.depRules": [
+    { "name": "Zeit", "role": "O(L) — L ist die Länge des Wortes; die Zahl der gespeicherten Wörter spielt keine Rolle" },
+    { "name": "Speicher", "role": "O(Gesamtzahl der Buchstaben) Knoten, jeder mit Verweisen auf seine Kinder" },
+    { "name": "Präfixsuche", "role": "Ja — jeder Knoten ist ein Präfix, alle seine Wörter liegen darunter" },
+    { "name": "Kollisionen", "role": "Keine — anders als in einer Hashtabelle" },
+    { "name": "Sortierte Ausgabe", "role": "Ja — Tiefensuche mit den Kindern in alphabetischer Reihenfolge" },
+    { "name": "Datenstruktur", "role": "Ein Baum mit einem Buchstaben pro Knoten" }
+  ],
+
+  "av.knapsack.item": "Gewicht {weight}, Wert {value}",
+  "av.knapsack.table": "Zeilen: Gegenstände, Spalten: Kapazität von 0 bis {capacity}",
+  "av.knapsack.capacity": "Kapazität:",
+
+  "av.legend.knap_best": "Bester Wert",
+  "av.legend.knap_taken": "Gegenstand genommen",
+  "av.legend.knap_left": "Gegenstand nicht genommen",
+
+  "av.log.knap_heavy": "Gegenstand {i} wiegt {weight} und passt nicht in {j}: Es bleibt nur dp[{above}][{j}] = {skip}",
+  "av.log.knap_read": "Ohne Gegenstand {i}: dp[{above}][{j}] = {skip}. Mit ihm: {gain} + dp[{above}][{rest}] = {take}",
+  "av.log.knap_take": "dp[{i}][{j}] = {value}: Gegenstand {i} lohnt sich",
+  "av.log.knap_skip": "dp[{i}][{j}] = {value}: genauso viel wie ohne Gegenstand {i}",
+  "av.log.knap_result": "Der beste Wert für die Kapazität {j} ist {value}",
+  "av.log.knap_taken": "dp[{i}][{j}] ≠ dp[{above}][{j}]: Gegenstand {i} ist genommen, die verbleibende Kapazität ist {rest}",
+  "av.log.knap_left": "dp[{i}][{j}] = dp[{above}][{j}]: Gegenstand {i} ist nicht genommen",
+  "av.log.knap_items": "Zu nehmende Gegenstände: {items}. Gesamtgewicht {weight}, Gesamtwert {value}",
+  "av.log.knap_nothing": "Kein Gegenstand passt in den Rucksack",
+  "av.log.knap_zero": "Zeile 0 und Spalte 0 sind Nullen: Ohne Gegenstände oder ohne Kapazität gibt es keinen Wert",
+
   "knapsack.name": "Rucksackproblem",
+  "knapsack.modes.tabulation.label": "Tabellierung",
+  "knapsack.modes.tabulation.desc": "0/1-Rucksack, Bottom-Up: dp[i][w] ist der beste Wert, den die ersten i Gegenstände in einem Rucksack der Kapazität w ergeben. Jeder Gegenstand wird entweder einmal oder gar nicht genommen, und das Bessere von beiden kommt in die Tabelle. Eine Rückverfolgung ab der letzten Zelle zeigt, welche Gegenstände zu nehmen sind.",
+
+  "knapsack.details.tabulation.principles": [
+    "Basisfälle: Ohne Gegenstände oder ohne Kapazität ist der Wert 0",
+    "Ohne Gegenstand i gilt der Wert darüber, dp[i−1][w]",
+    "Mit Gegenstand i, falls er passt: sein Wert plus dp[i−1][w − Gewicht], die beste Nutzung der verbleibenden Kapazität",
+    "dp[i][w] ist der größere der beiden Werte",
+    "Die Antwort steht in der letzten Zelle, dp[n][W]",
+    "Rückverfolgung: Wo sich eine Zelle von der darüber unterscheidet, wurde der Gegenstand genommen"
+  ],
+  "knapsack.details.tabulation.concepts": [
+    { "term": "0/1-Entscheidung", "definition": "Ein Gegenstand wird entweder ganz genommen oder gar nicht; er lässt sich weder teilen noch zweimal nehmen. Darf man teilen, genügt ein gieriger Algorithmus; darf man ihn mehrfach nehmen, ist es der unbeschränkte Rucksack." },
+    { "term": "Optimale Teilstruktur", "definition": "Gehört Gegenstand i zur besten Auswahl für die Kapazität w, dann ist der Rest der Auswahl die beste für die ersten i−1 Gegenstände und die Kapazität w − Gewicht." },
+    { "term": "Warum nicht gierig", "definition": "Der Gegenstand mit dem besten Wert pro Gewichtseinheit kann eine Lücke lassen, die nichts füllt. Die Tabelle vergleicht in jedem Schritt beide Möglichkeiten und macht diesen Fehler nie." },
+    { "term": "Pseudopolynomielle Zeit", "definition": "Der Aufwand wächst mit der Zahl W selbst. Eine Ziffer mehr in W macht die Tabelle zehnmal so breit, riesige Kapazitäten sind also unerreichbar." },
+    { "term": "Anwendungen", "definition": "Projekte innerhalb eines Budgets auswählen, einen Lkw beladen, Material zuschneiden, Ressourcen verteilen, Anzeigen für begrenzten Platz auswählen." }
+  ],
+  "knapsack.details.tabulation.tradeoffs.pros": [
+    "Findet immer den besten Wert",
+    "Einfach: zwei verschachtelte Schleifen und eine Wahl zwischen zwei Zahlen",
+    "Die Tabelle liefert auch die Antworten für alle kleineren Kapazitäten",
+    "Die Rückverfolgung stellt die gewählten Gegenstände wieder her"
+  ],
+  "knapsack.details.tabulation.tradeoffs.cons": [
+    "Bei sehr großen Kapazitäten unpraktisch",
+    "Die Gewichte müssen ganze Zahlen sein",
+    "Die vollständige Tabelle braucht O(n · W) Speicher, wenn die Gegenstände wiederhergestellt werden sollen",
+    "Bei vielen Gegenständen und riesiger Kapazität braucht man Branch-and-Bound oder eine Näherung"
+  ],
+  "knapsack.details.tabulation.tradeoffs.whenToUse": "Verwenden Sie die Tabelle, wenn die Kapazität überschaubar ist und die Gewichte ganze Zahlen sind. Lassen sich die Gegenstände teilen, genügt ein gieriger Algorithmus; ist die Kapazität riesig und sind die Werte klein, bauen Sie die Tabelle über die Werte auf.",
+
+  "knapsack.depRules": [
+    { "name": "Zeit", "role": "O(n · W) — n Gegenstände, Kapazität W, jede Zelle wird einmal berechnet" },
+    { "name": "Speicher", "role": "O(n · W) — vollständige Tabelle; für den Wert allein genügt eine Zeile, O(W)" },
+    { "name": "Optimalität", "role": "Ja — anders als die gierige Wahl nach Wert pro Gewichtseinheit" },
+    { "name": "Komplexitätsklasse", "role": "Pseudopolynomiell — W ist eine Zahl, nicht die Größe der Eingabe" },
+    { "name": "Gewichte", "role": "Ganze positive Zahlen" },
+    { "name": "Rückverfolgung", "role": "O(n) — stellt die gewählten Gegenstände wieder her" }
+  ],
+
+  "av.lcs.label": "LCS:",
+
+  "av.legend.lcs_length": "Länge der LCS",
+  "av.legend.lcs_char": "Zeichen der LCS",
+  "av.legend.way_back": "Weg zurück",
+
+  "av.log.lcs_fill_match": "dp[{i}][{j}] = ↖ {diag} + 1 = {value}",
+  "av.log.lcs_fill_max": "dp[{i}][{j}] = max(↑ {up}, ← {left}) = {value}",
+  "av.log.lcs_result": "Die Länge der längsten gemeinsamen Teilfolge ist {value}",
+  "av.log.lcs_trace_match": "({i},{j}) ↖ „{c1}“ steht in beiden Zeichenketten: nehmen",
+  "av.log.lcs_trace_up": "({i},{j}) ↑ „{c1}“ der ersten Zeichenkette weglassen",
+  "av.log.lcs_trace_left": "({i},{j}) ← „{c2}“ der zweiten Zeichenkette weglassen",
+  "av.log.lcs_string": "Eine der längsten gemeinsamen Teilfolgen: „{lcs}“",
+  "av.log.lcs_empty": "Die Zeichenketten haben kein Zeichen gemeinsam",
+  "av.log.lcs_zero": "Zeile 0 und Spalte 0 sind Nullen: Eine leere Zeichenkette hat mit keiner anderen etwas gemeinsam",
+
   "lcs.name": "LCS",
+  "lcs.modes.tabulation.label": "Tabellierung",
+  "lcs.modes.tabulation.desc": "Längste gemeinsame Teilfolge (LCS), Bottom-Up: dp[i][j] ist die Länge der längsten Zeichenfolge, die die ersten i Zeichen von s1 und die ersten j Zeichen von s2 gemeinsam haben — in derselben Reihenfolge, aber nicht unbedingt nebeneinander. Eine Rückverfolgung ab der letzten Zelle liest die Teilfolge selbst ab.",
+
+  "lcs.details.tabulation.principles": [
+    "Basisfälle: Eine leere Zeichenkette hat mit keiner anderen etwas gemeinsam, daher sind Zeile 0 und Spalte 0 Nullen",
+    "Wenn s1[i−1] == s2[j−1], kommt das Zeichen in die Teilfolge: dp[i][j] = dp[i−1][j−1] + 1",
+    "Andernfalls fällt eines der beiden Zeichen weg: dp[i][j] = max(dp[i−1][j], dp[i][j−1])",
+    "Die Länge der Antwort steht in der letzten Zelle, dp[m][n]",
+    "Rückverfolgung ab dp[m][n]: Jeder diagonale Schritt ↖ liefert ein Zeichen der Teilfolge, das letzte zuerst"
+  ],
+  "lcs.details.tabulation.concepts": [
+    { "term": "Teilfolge", "definition": "Was von einer Zeichenkette bleibt, wenn man einige Zeichen entfernt: Die Reihenfolge bleibt, Lücken sind erlaubt. „ACE“ ist eine Teilfolge von „ABCDE“. Eine Teilzeichenkette hat dagegen keine Lücken." },
+    { "term": "Optimale Teilstruktur", "definition": "Die Antwort für zwei Zeichenketten entsteht aus den Antworten für dieselben Zeichenketten ohne ihre letzten Zeichen, daher braucht jede Zelle nur ihre drei Nachbarn." },
+    { "term": "Treffer", "definition": "Sind die letzten Zeichen gleich, ist es nie schlechter, beide zu nehmen, als eines davon wegzulassen. Deshalb ist der diagonale Wert plus eins immer richtig." },
+    { "term": "Mehrere Antworten", "definition": "Sind die Werte oben und links gleich, führen beide Wege zu einer Antwort derselben Länge. Hier geht die Rückverfolgung in diesem Fall nach oben." },
+    { "term": "LCS und Editierdistanz", "definition": "Sind nur Einfügen und Löschen erlaubt, beträgt die Editierdistanz m + n − 2 · LCS. So findet diff die kleinste Menge geänderter Zeilen." }
+  ],
+  "lcs.details.tabulation.tradeoffs.pros": [
+    "Findet immer die längste gemeinsame Teilfolge",
+    "Die Rückverfolgung liefert die Teilfolge selbst, nicht nur ihre Länge",
+    "Funktioniert für beliebige Folgen: Zeichen, Zeilen einer Datei, DNA-Basen",
+    "Vorhersehbare Laufzeit: Nur die Längen zählen"
+  ],
+  "lcs.details.tabulation.tradeoffs.cons": [
+    "O(m · n) Zeit und Speicher sind für sehr lange Folgen zu viel",
+    "Kein vorzeitiger Abbruch: Selbst bei gleichen Zeichenketten wird die ganze Tabelle gefüllt",
+    "Findet eine der möglichen Antworten, nicht alle",
+    "Zwei Zeilen sparen Speicher, aber dann lässt sich die Teilfolge nicht direkt wiederherstellen"
+  ],
+  "lcs.details.tabulation.tradeoffs.whenToUse": "Verwenden Sie LCS, um Textversionen zu vergleichen (diff, git), DNA-Sequenzen auszurichten und zu messen, wie ähnlich sich zwei Folgen sind. Für lange, fast gleiche Dateien ist der Algorithmus von Myers viel schneller; um Speicher zu sparen, verwenden Sie den Algorithmus von Hirschberg.",
+
+  "lcs.depRules": [
+    { "name": "Zeit", "role": "O(m · n) — jede Zelle wird einmal berechnet" },
+    { "name": "Speicher", "role": "O(m · n) — vollständige Tabelle; für die Länge allein genügen zwei Zeilen" },
+    { "name": "Reihenfolge der Zeichen", "role": "Bleibt erhalten — aber sie müssen nicht nebeneinander stehen" },
+    { "name": "Eindeutige Antwort", "role": "Nein — es kann mehrere Teilfolgen derselben Länge geben" },
+    { "name": "Rückverfolgung", "role": "O(m + n) — stellt die Teilfolge wieder her" },
+    { "name": "Bester Fall", "role": "O(m · n) — wie schlechtester (kein vorzeitiger Abbruch)" }
+  ],
+
+  "av.lis.dp": "dp[i]: Länge der längsten steigenden Teilfolge, die bei arr[i] endet",
+
+  "av.legend.lis_member": "In der Teilfolge",
+
+  "av.log.lis_base": "arr[{i}]={a} allein ist eine Teilfolge der Länge 1: dp[{i}] = 1",
+  "av.log.lis_not_less": "arr[{j}]={b} ≥ arr[{i}]={a}: {a} kann nicht darauf folgen",
+  "av.log.lis_better": "arr[{j}]={b} < arr[{i}]={a}: dp[{j}] + 1 = {length} > {known} — länger",
+  "av.log.lis_no_better": "arr[{j}]={b} < arr[{i}]={a}: dp[{j}] + 1 = {length} ≤ {known} — nicht länger als die bekannte",
+  "av.log.lis_extend": "dp[{i}] = {length}: arr[{i}]={a} folgt auf arr[{j}]={b}",
+  "av.log.lis_result": "Die größte Länge ist dp[{i}] = {length}: Die Teilfolge endet bei arr[{i}]={a}",
+  "av.log.lis_first": "arr[{i}]={a} ist das erste Element der Teilfolge",
+  "av.log.lis_trace": "arr[{i}]={a} gehört zur Teilfolge, davor steht arr[{j}]={b}",
+  "av.log.lis_list": "Eine der längsten steigenden Teilfolgen: {list}",
+
   "lis.name": "LIS",
-  "coin-change.name": "Münzwechsel"
+  "lis.modes.tabulation.label": "Tabellierung",
+  "lis.modes.tabulation.desc": "Längste steigende Teilfolge (LIS), Bottom-Up: dp[i] ist die Länge der längsten steigenden Teilfolge, die bei arr[i] endet. Jedes Element blickt auf alle kleineren vor ihm zurück und verlängert die längste ihrer Teilfolgen um sich selbst.",
+
+  "lis.details.tabulation.principles": [
+    "Ein Element allein ist eine Teilfolge der Länge 1: mit dp[i] = 1 beginnen",
+    "Jedes Element arr[j] vor arr[i] ansehen",
+    "Wenn arr[j] < arr[i], kann arr[i] darauf folgen: dp[i] = max(dp[i], dp[j] + 1)",
+    "Das j merken, das die beste Länge ergab: Es ist das vorige Element der Teilfolge",
+    "Die Antwort ist das größte dp[i], und das ist nicht immer das letzte",
+    "Den vorigen Elementen zurück folgen, um die Teilfolge abzulesen"
+  ],
+  "lis.details.tabulation.concepts": [
+    { "term": "Steigende Teilfolge", "definition": "Elemente von links nach rechts, jedes größer als das vorige. Lücken sind erlaubt: 2, 5, 9 ist eine steigende Teilfolge von 2, 8, 5, 3, 9." },
+    { "term": "Endet bei i", "definition": "Der Schlüssel zur Lösung. Nur die bisher beste Länge zu kennen genügt nicht: Um eine Teilfolge zu verlängern, muss man ihr letztes Element kennen." },
+    { "term": "Voriges Element", "definition": "Zu jedem i das j, das dp[i] seinen Wert gab. Diese Verweise führen vom Ende der Teilfolge zu ihrem Anfang." },
+    { "term": "Die O(n log n)-Variante", "definition": "Für jede Länge das kleinste mögliche letzte Element behalten. Diese Liste ist immer sortiert, daher findet die binäre Suche den Platz jedes neuen Elements. Die Idee ist als Patience Sorting bekannt." },
+    { "term": "LIS und LCS", "definition": "Die längste steigende Teilfolge ist die längste gemeinsame Teilfolge des Arrays und seiner sortierten Kopie ohne Wiederholungen." }
+  ],
+  "lis.details.tabulation.tradeoffs.pros": [
+    "Einfach: zwei verschachtelte Schleifen über das Array",
+    "Stellt die Teilfolge selbst wieder her, nicht nur ihre Länge",
+    "Leicht anzupassen: nicht fallende Reihenfolge, größte Summe, Zahlenpaare (ineinander passende Umschläge)",
+    "Braucht wenig Speicher"
+  ],
+  "lis.details.tabulation.tradeoffs.cons": [
+    "O(n²) ist langsam für Arrays mit mehr als etwa zehntausend Elementen",
+    "Die O(n log n)-Variante ist schneller, lässt sich aber schwerer an andere Bedingungen anpassen",
+    "Findet eine der möglichen Antworten, nicht alle",
+    "Vergleicht jedes Paar, auch wenn das Array schon sortiert ist"
+  ],
+  "lis.details.tabulation.tradeoffs.whenToUse": "Verwenden Sie die O(n²)-Variante für kurze Arrays und für Varianten des Problems mit zusätzlichen Bedingungen. Für lange Arrays verwenden Sie die O(n log n)-Variante mit binärer Suche. Typische Anwendungen: Vergleich von Listen mit wenigen Verschiebungen, Trendanalyse, ineinander passende Schachteln.",
+
+  "lis.depRules": [
+    { "name": "Zeit", "role": "O(n²) — jedes Element wird mit allen Elementen vor ihm verglichen" },
+    { "name": "Schnellere Variante", "role": "O(n log n) — binäre Suche über die kleinsten letzten Elemente" },
+    { "name": "Speicher", "role": "O(n) — eine Länge und das vorige Element zu jedem Element" },
+    { "name": "Reihenfolge der Elemente", "role": "Bleibt erhalten — aber sie müssen nicht nebeneinander stehen" },
+    { "name": "Gleiche Elemente", "role": "Können nicht aufeinander folgen: Die Teilfolge steigt streng" },
+    { "name": "Eindeutige Antwort", "role": "Nein — es kann mehrere Teilfolgen derselben Länge geben" }
+  ],
+
+  "av.coin.set": "Münzen:",
+  "av.coin.amount": "Betrag:",
+  "av.coin.taken": "Genommen:",
+  "av.coin.dp": "dp[a]: kleinste Zahl von Münzen für den Betrag a",
+  "av.coin.last": "last[a]: letzte Münze für den Betrag a",
+
+  "av.log.coin_base": "dp[0] = 0: Der Betrag 0 braucht keine Münzen",
+  "av.log.coin_unreachable": "Betrag {amount}, Münze {coin}: Der Rest {rest} lässt sich nicht bilden",
+  "av.log.coin_better": "Betrag {amount}, Münze {coin}: dp[{rest}] + 1 = {sum} < {best} — besser",
+  "av.log.coin_worse": "Betrag {amount}, Münze {coin}: dp[{rest}] + 1 = {sum} ≥ {best} — nicht besser",
+  "av.log.coin_none": "dp[{amount}] = ∞: Der Betrag {amount} lässt sich nicht bilden",
+  "av.log.coin_fill": "dp[{amount}] = {value}, die letzte Münze ist {coin}",
+  "av.log.coin_result": "Die wenigsten Münzen für den Betrag {amount}: {value}",
+  "av.log.coin_impossible": "Der Betrag {amount} lässt sich mit den Münzen {coins} nicht bilden",
+  "av.log.coin_trace": "Die letzte Münze für {amount} ist {coin}: nehmen, es bleibt {rest}",
+  "av.log.coin_sum": "{amount} = {sum}",
+
+  "coin-change.name": "Münzwechsel",
+  "coin-change.modes.tabulation.label": "Tabellierung",
+  "coin-change.modes.tabulation.desc": "Münzwechsel, Bottom-Up: dp[a] ist die kleinste Zahl von Münzen, die den Betrag a ergeben; jede Münze darf beliebig oft verwendet werden. Für jeden Betrag wird jede Münze als letzte probiert: Es braucht eine Münze mehr als für den Betrag ohne sie. Ein Betrag, der sich nicht bilden lässt, bleibt ∞.",
+
+  "coin-change.details.tabulation.principles": [
+    "Basisfall: Der Betrag 0 braucht keine Münzen, dp[0] = 0",
+    "Die Beträge von 1 bis zum gesuchten durchgehen",
+    "Jede Münze c, die nicht größer als der Betrag ist, als letzte probieren: dp[a − c] + 1",
+    "Die kleinste Zahl behalten und die Münze, die sie ergab",
+    "Führt keine Münze zum Betrag, lässt er sich nicht bilden: dp[a] = ∞",
+    "Rückverfolgung: die letzte Münze des Betrags nehmen, sie abziehen und bis 0 wiederholen"
+  ],
+  "coin-change.details.tabulation.concepts": [
+    { "term": "Letzte Münze", "definition": "Wie die beste Auswahl auch aussieht, eine ihrer Münzen wird zuletzt gelegt. Ohne sie muss der Rest die beste Auswahl für einen kleineren Betrag sein, und die steht schon in der Tabelle." },
+    { "term": "Warum nicht gierig", "definition": "Zuerst die größte Münze zu nehmen klappt bei Euro und Dollar, aber nicht bei jedem Satz. Für den Betrag 6 und die Münzen 1, 3, 4 ergibt das 4 + 1 + 1 statt 3 + 3." },
+    { "term": "Unerreichbarer Betrag", "definition": "Mit den Münzen 3 und 5 lassen sich die Beträge 1, 2, 4 und 7 nicht bilden. In solchen Zellen steht ∞, und eine Münze mehr als ∞ ist wieder ∞." },
+    { "term": "Unbeschränkter Rucksack", "definition": "Ein verwandtes Problem: Jede Münze darf mehrfach verwendet werden, daher wird dieselbe Zeile gelesen und gefüllt." },
+    { "term": "Zahl der Möglichkeiten", "definition": "Ein Schwesterproblem: Auf wie viele Arten lässt sich der Betrag bilden? Die Tabelle ist dieselbe, aber die Werte werden addiert, statt den kleinsten zu nehmen, und die äußere Schleife läuft über die Münzen." }
+  ],
+  "coin-change.details.tabulation.tradeoffs.pros": [
+    "Findet für jeden Münzsatz die wenigsten Münzen",
+    "Ein Durchgang liefert auch die Antworten für alle kleineren Beträge",
+    "Braucht nur eine Zeile Speicher",
+    "Erkennt, wenn sich ein Betrag nicht bilden lässt"
+  ],
+  "coin-change.details.tabulation.tradeoffs.cons": [
+    "Bei sehr großen Beträgen unpraktisch",
+    "Langsamer als die gierige Wahl, die für gewöhnliches Geld genügt",
+    "Die Beträge müssen ganze Zahlen sein",
+    "Nimmt einen unbegrenzten Vorrat jeder Münze an"
+  ],
+  "coin-change.details.tabulation.tradeoffs.whenToUse": "Verwenden Sie dynamische Programmierung, wenn der Münzsatz beliebig ist: Automaten mit ungewöhnlichen Münzen, Waren in festen Mengen verpacken, eine Aufgabe in Blöcke vorgegebener Größe teilen. Bei gewöhnlichen Währungen liefert die gierige Wahl dasselbe Ergebnis schneller.",
+
+  "coin-change.depRules": [
+    { "name": "Zeit", "role": "O(A · k) — Betrag A, k Münzarten" },
+    { "name": "Speicher", "role": "O(A) — eine Zeile" },
+    { "name": "Optimalität", "role": "Ja — für jeden Münzsatz" },
+    { "name": "Gierige Wahl", "role": "Scheitert bei manchen Münzsätzen: 6 aus 1, 3, 4 ist 3 + 3, nicht 4 + 1 + 1" },
+    { "name": "Unmögliche Beträge", "role": "Werden erkannt — die Zelle bleibt ∞" },
+    { "name": "Komplexitätsklasse", "role": "Pseudopolynomiell — A ist eine Zahl, nicht die Größe der Eingabe" }
+  ]
 }

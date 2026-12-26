@@ -71,19 +71,47 @@ function searching({ data, steps, frame, check, equal }) {
     if (index === -1) equal(dropped.length, data.arr.length, 'some elements are neither the target nor eliminated');
 }
 
-/* The shortest distances between all the nodes; weight(edge) */
+/* The shortest distances between all the nodes; weight(edge). In a directed graph an edge goes one way only,
+   and a node of a negative cycle is nearer than 0 to itself */
 function distances(data, weight) {
     const D = {};
     data.nodes.forEach(a => {
         D[a.id] = {};
         data.nodes.forEach(b => { D[a.id][b.id] = a === b ? 0 : Infinity; });
     });
-    data.edges.forEach(edge => { D[edge.from][edge.to] = D[edge.to][edge.from] = weight(edge); });
+    data.edges.forEach(edge => {
+        D[edge.from][edge.to] = weight(edge);
+        if (!data.directed) D[edge.to][edge.from] = weight(edge);
+    });
     data.nodes.forEach(k => data.nodes.forEach(a => data.nodes.forEach(b => {
         D[a.id][b.id] = Math.min(D[a.id][b.id], D[a.id][k.id] + D[k.id][b.id]);
     })));
     return D;
 }
+
+const isConnected = (nodes, edges) => {
+    return Object.values(distances({ nodes: nodes, edges: edges }, () => 1)[nodes[0].id]).every(hops => hops < Infinity);
+};
+
+/* Against a tree that is made the other way round: the heaviest edge that the graph can do without is thrown away */
+function spanning({ data, frame, check, equal }) {
+    const weigh = edges => edges.reduce((sum, edge) => sum + edge.weight, 0);
+    const tree = data.edges.filter(edge => frame.edges[AV.edgeKey(edge.from, edge.to)] === 'tree');
+    let lightest = data.edges.slice().sort((a, b) => b.weight - a.weight);
+    lightest.slice().forEach(edge => {
+        const rest = lightest.filter(other => other !== edge);
+        if (isConnected(data.nodes, rest)) lightest = rest;
+    });
+    equal(tree.length, data.nodes.length - 1, 'the number of edges in the tree');
+    check(isConnected(data.nodes, tree), 'the tree does not reach every node');
+    equal(weigh(tree), weigh(lightest), 'the weight of the tree');
+    equal([frame.stats.tree_edges, frame.stats.tree_weight], [tree.length, weigh(tree)], 'the counters of the tree');
+}
+
+/* A tree of frame.tree as [node, left subtree, right subtree], and its values from left to right */
+const nested = (tree, node = tree.root) => node ? [node, nested(tree, tree.left[node] || 0), nested(tree, tree.right[node] || 0)] : null;
+const inOrder = tree => tree ? inOrder(tree[1]).concat(tree[0], inOrder(tree[2])) : [];
+const height = tree => tree ? 1 + Math.max(height(tree[1]), height(tree[2])) : 0;
 
 const ascending = list => list.every((value, i) => !i || value >= list[i - 1]);
 const visited = steps => steps.filter(step => step.type === 'VISIT').map(step => step.node);
@@ -133,6 +161,34 @@ const answers = {
         equal([found.cost, cost], Array(2).fill(distances(data, edge => edge.weight)[data.start][data.goal]), 'the cost of the path');
     },
 
+    'bellman-ford': ({ data, steps, frame, check, equal }) => {
+        const D = distances(data, edge => edge.weight);
+        const cycle = steps.find(step => step.type === 'BF_CYCLE');
+        equal(Boolean(cycle), Object.keys(D).some(id => D[data.start][id] < Infinity && D[id][id] < 0), 'is there a negative cycle');
+        if (!cycle) {
+            data.nodes.forEach(({ id }) => equal(frame.labels[id], AV.number(D[data.start][id]), 'the distance of ' + id));
+            return;
+        }
+        const weights = cycle.nodes.slice(1).map((id, i) => {
+            return (data.edges.find(edge => edge.from === cycle.nodes[i] && edge.to === id) || {}).weight;
+        });
+        equal(cycle.nodes[0], cycle.nodes[cycle.nodes.length - 1], 'the ends of the cycle');
+        equal(weights.reduce((sum, weight) => sum + weight), cycle.weight, 'the weight of the cycle');
+        check(cycle.weight < 0, 'the cycle is not negative');
+    },
+
+    'kruskal': spanning,
+
+    'prim': run => {
+        spanning(run);
+        /* Every edge of the tree leads from what is in the tree already to a new node */
+        const tree = [run.data.start];
+        run.steps.filter(step => step.type === 'MST_ADD').forEach(step => {
+            run.check(tree.includes(step.from) && !tree.includes(step.to), 'the tree does not grow by ' + step.from + '-' + step.to);
+            tree.push(step.to);
+        });
+    },
+
     'bst-operations': ({ data, steps, frame, equal }) => {
         const tree = {};
         const depth = {};
@@ -147,6 +203,121 @@ const answers = {
         equal(inOrder(root).map(Number), values.slice().sort((a, b) => a - b), 'the tree read from left to right');
         equal(frame.stats.comparisons, values.reduce((sum, id) => sum + depth[id], 0), 'the comparisons');
         data.edges.forEach(edge => equal(depth[edge.to], depth[edge.from] + 1, 'the drawn edge ' + edge.from + '-' + edge.to));
+    },
+
+    /* The same tree by the textbook recursion */
+    'avl-tree': ({ data, frame, equal }) => {
+        const right = ([z, [y, a, b], c]) => [y, a, [z, b, c]];
+        const left = ([z, a, [y, b, c]]) => [y, [z, a, b], c];
+        const insert = (tree, value) => {
+            if (!tree) return [value, null, null];
+            let [node, l, r] = tree;
+            if (value < node) l = insert(l, value);
+            else r = insert(r, value);
+            const factor = height(l) - height(r);
+            if (factor > 1) return right([node, value < l[0] ? l : left(l), r]);
+            if (factor < -1) return left([node, l, value > r[0] ? r : right(r)]);
+            return [node, l, r];
+        };
+        const expected = data.values.reduce((tree, value) => insert(tree, value), null);
+        equal(nested(frame.tree), expected, 'the tree');
+        (function look(tree) {
+            if (!tree) return;
+            const factor = height(tree[1]) - height(tree[2]);
+            equal(frame.badges[tree[0]], (factor > 0 ? '+' : '') + AV.number(factor), 'the balance factor of ' + tree[0]);
+            look(tree[1]);
+            look(tree[2]);
+        })(expected);
+    },
+
+    'red-black-tree': ({ data, frame, check, equal }) => {
+        const isRed = tree => Boolean(tree) && frame.colors[tree[0]] === 'red';
+        /* How many black nodes there are on the way down, an empty place included */
+        const black = tree => {
+            if (!tree) return 1;
+            const [node, l, r] = tree;
+            const heights = [black(l), black(r)];
+            check(heights[0] === heights[1], 'the ways down from ' + node + ' have different numbers of black nodes');
+            check(!isRed(tree) || !isRed(l) && !isRed(r), 'the red node ' + node + ' has a red child');
+            return heights[0] + !isRed(tree);
+        };
+        const tree = nested(frame.tree);
+        equal(inOrder(tree), data.values.slice().sort((a, b) => a - b), 'the tree read from left to right');
+        check(!isRed(tree), 'the root is red');
+        black(tree);
+    },
+
+    'trie': ({ data, steps, frame, equal }) => {
+        const prefixes = Array.from(new Set(data.words.flatMap(word => AV.range(1, word.length).map(n => word.slice(0, n))))).sort();
+        const ends = Object.keys(frame.nodes).filter(id => frame.nodes[id] === 'word').map(id => id.slice(1)).sort();
+        if (data.target) {
+            equal(steps[steps.length - 2].type, data.words.includes(data.target) ? 'TRIE_FOUND'
+                : prefixes.includes(data.target) ? 'TRIE_PREFIX' : 'TRIE_MISS', 'the answer');
+            return;
+        }
+        equal(steps.filter(step => step.type === 'TRIE_CREATE').map(step => step.prefix).sort(), prefixes, 'the nodes');
+        equal(ends, data.words.slice().sort(), 'the marked words');
+        equal(frame.stats.nodes_visited + frame.stats.nodes_inserted, data.words.join('').length, 'a step per letter');
+    },
+
+    'knapsack': ({ data, steps, frame, check, equal }) => {
+        /* Every set of items, one after another */
+        const best = (n, capacity) => {
+            if (!n) return 0;
+            const { weight, value } = data.items[n - 1];
+            return Math.max(best(n - 1, capacity), weight > capacity ? 0 : value + best(n - 1, capacity - weight));
+        };
+        const chosen = steps.find(step => step.type === 'KNAP_ITEMS');
+        const sum = field => chosen.items.reduce((total, i) => total + data.items[i - 1][field], 0);
+        equal(frame.dp, AV.range(0, data.items.length).map(n => AV.range(0, data.capacity).map(w => best(n, w))), 'the table');
+        equal([chosen.weight, chosen.value], [sum('weight'), sum('value')], 'the chosen items');
+        check(sum('weight') <= data.capacity, 'the chosen items do not fit');
+        equal(sum('value'), best(data.items.length, data.capacity), 'the value of the chosen items');
+    },
+
+    'lcs': ({ data, frame, check, equal }) => {
+        const { s1, s2 } = data;
+        const memo = {};
+        const length = (i, j) => {
+            const key = i + ',' + j;
+            if (!(key in memo)) memo[key] = i && j
+                ? Math.max(length(i - 1, j), length(i, j - 1), length(i - 1, j - 1) + (s1[i - 1] === s2[j - 1]))
+                : 0;
+            return memo[key];
+        };
+        const isPartOf = string => {
+            let from = 0;
+            return Array.from(frame.lcs).every(char => (from = string.indexOf(char, from) + 1) > 0);
+        };
+        equal(frame.dp, AV.range(0, s1.length).map(i => AV.range(0, s2.length).map(j => length(i, j))), 'the table');
+        equal(frame.lcs.length, length(s1.length, s2.length), 'the length of “' + frame.lcs + '”');
+        check(isPartOf(s1) && isPartOf(s2), '“' + frame.lcs + '” is not in both strings');
+    },
+
+    'lis': ({ data, steps, frame, check, equal }) => {
+        const { arr } = data;
+        const length = i => 1 + Math.max(0, ...AV.range(0, i - 1).filter(j => arr[j] < arr[i]).map(length));
+        const lengths = arr.map((a, i) => length(i));
+        const taken = AV.range(0, arr.length - 1).filter(i => frame.state[i] === 'found');
+        equal(frame.dp.values, lengths, 'the lengths');
+        equal(taken.length, Math.max(...lengths), 'the length of the subsequence');
+        check(taken.every((i, n) => !n || arr[i] > arr[taken[n - 1]]), 'the subsequence does not increase');
+        equal(steps.find(step => step.type === 'LIS_LIST').list, taken.map(i => arr[i]), 'the subsequence');
+    },
+
+    'coin-change': ({ data, steps, frame, check, equal }) => {
+        const memo = { 0: 0 };
+        const fewest = amount => {
+            if (!(amount in memo)) memo[amount] = 1 + Math.min(...data.coins.filter(coin => coin <= amount).map(coin => fewest(amount - coin)));
+            return memo[amount];
+        };
+        const count = fewest(data.amount);
+        equal(frame.dp.values, AV.range(0, data.amount).map(amount => AV.number(fewest(amount))), 'the table');
+        equal(steps.some(step => step.type === 'COIN_IMPOSSIBLE'), count === Infinity, 'can the amount be made');
+        if (count === Infinity) return;
+        equal(frame.taken.length, count, 'the number of coins');
+        equal(frame.taken.reduce((sum, coin) => sum + coin, 0), data.amount, 'the sum of the coins');
+        check(frame.taken.every(coin => data.coins.includes(coin)), 'a coin that is not in the set');
     },
 
     'fibonacci': ({ data, frame, check, equal }) => {
@@ -239,6 +410,20 @@ function randomGraph() {
     return { start: 'A', nodes: ids.map((id, i) => ({ id: id, x: i * 100, y: 0 })), edges: Object.values(edges) };
 }
 
+/* A third of the weights are negative. Some nodes cannot be reached, some cycles are negative */
+function directedGraph() {
+    const ids = 'ABCDEFG'.slice(0, AV.random(2, 7)).split('');
+    const edges = {};
+    AV.range(1, 2 * ids.length).forEach(() => {
+        const [from, to] = AV.shuffle(ids);
+        edges[AV.edgeKey(from, to)] = { from: from, to: to, weight: AV.random(-3, 6) };
+    });
+    return {
+        directed: true, start: 'A', edges: AV.shuffle(Object.values(edges)),
+        nodes: ids.map((id, i) => ({ id: id, x: i * 100, y: 0 }))
+    };
+}
+
 function harder(data, n) {
     if (data.arr) {
         const arr = data.arr.slice(0, AV.random(1, data.arr.length));
@@ -252,6 +437,21 @@ function harder(data, n) {
         return { text: text, pattern: n % 3 ? text.substr(AV.random(0, text.length - 1), AV.random(1, 8)) : letters(AV.random(1, text.length), 2) };
     }
     if (data.s1) return { s1: letters(AV.random(1, 9), 3), s2: letters(AV.random(1, 9), 3) };
+    if (data.values) {
+        const values = AV.shuffle(AV.range(1, 99)).slice(0, AV.random(1, 16));
+        /* In any order, ascending, descending */
+        return AV.treeData([() => values, () => values.sort((a, b) => a - b), () => values.sort((a, b) => b - a)][n % 3]());
+    }
+    if (data.words) {
+        const words = Array.from(new Set(AV.range(1, AV.random(1, 7)).map(() => letters(AV.random(1, 5), 3))));
+        return AV.trieData(words, data.target ? { absent: [], target: letters(AV.random(1, 5), 3) } : null);
+    }
+    if (data.items) {
+        const items = AV.range(1, AV.random(1, 6)).map(() => ({ weight: AV.random(1, 8), value: AV.random(1, 9) }));
+        return { items: items, capacity: AV.random(1, 10) };
+    }
+    if (data.coins) return AV.coinData(AV.shuffle(AV.range(1, 9)).slice(0, AV.random(1, 4)), AV.random(1, 20));
+    if (data.directed) return directedGraph();
     if (data.goal) {
         /* The heuristic is as good as it can be, or says nothing at all */
         const graph = randomGraph();
@@ -332,7 +532,6 @@ scripts.forEach(file => {
 });
 for (const match of page.matchAll(/data-i18n="([^"]+)"[^>]*>([^<]*)</g)) text(match[1], match[2].trim().replace('&amp;', '&'));
 for (const match of page.matchAll(/title="([^"]*)" data-i18n-title="([^"]+)"/g)) text(match[2], match[1]);
-for (const match of read('js/app.js').match(/planned = \{[^}]*\}/)[0].matchAll(/'([\w-]+)': '([^']+)'/g)) text(match[1] + '.name', match[2]);
 
 Object.keys(AV.counters).forEach(id => text('av.stat.' + id, AV.counters[id]));
 labels.forEach(label => text('ui.log.type.' + label, label.replace('_', ' ')));
@@ -394,7 +593,9 @@ console.log('Styles and the page');
 report('a colour for every log label', unstyled(labels, '.log-type.*'));
 report('a colour for every legend swatch', unstyled(swatches, '.av-legend-*'));
 report('accent colours for every algorithm', unstyled(algorithms, '[data-algorithm="*"]'));
-report('every algorithm is in the navigation', algorithms.filter(id => !read('js/app.js').includes("'" + id + "'")));
+const tabs = Array.from(read('js/app.js').match(/categories = \{[^}]*\}/)[0].matchAll(/'([\w-]+)'/g), match => match[1]);
+report('the navigation has every algorithm and nothing else', algorithms.filter(id => !tabs.includes(id))
+    .concat(tabs.filter(id => !algorithms.includes(id))));
 report('every script is on the page', files.filter(file => !scripts.includes(file)));
 
 console.log(problems ? '\n' + problems + ' problems' : '\nAll good');

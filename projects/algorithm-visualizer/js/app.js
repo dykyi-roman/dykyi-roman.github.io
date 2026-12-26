@@ -13,13 +13,6 @@
         hashing: ['hash-table']
     };
 
-    /* Shown in the navigation, not written yet */
-    var planned = {
-        'bellman-ford': 'Bellman-Ford', 'kruskal': 'Kruskal', 'prim': 'Prim',
-        'avl-tree': 'AVL Tree', 'red-black-tree': 'Red-Black Tree', 'trie': 'Trie',
-        'knapsack': 'Knapsack', 'lcs': 'LCS', 'lis': 'LIS', 'coin-change': 'Coin Change'
-    };
-
     function byId(id) {
         return document.getElementById(id);
     }
@@ -36,11 +29,7 @@
 
     function renderAlgorithms(category) {
         byId('av-nav').replaceChildren.apply(byId('av-nav'), categories[category].map(function(id) {
-            var ready = Boolean(AV[id]);
-            return AV.el('button', {
-                'class': 'av-tab' + (ready ? '' : ' disabled'), role: 'tab', 'data-algorithm': id,
-                disabled: ready ? null : '', title: ready ? null : AV.tr('ui.tooltip.coming_soon', null, 'Coming soon')
-            }, AV.tr(id + '.name', null, ready ? AV[id].name : planned[id]));
+            return AV.el('button', { 'class': 'av-tab', role: 'tab', 'data-algorithm': id }, AV.tr(id + '.name', null, AV[id].name));
         }));
     }
 
@@ -200,7 +189,7 @@
         });
         byId('av-nav').onclick = function(event) {
             var tab = event.target.closest('.av-tab');
-            if (tab && !tab.disabled) open(tab.dataset.algorithm);
+            if (tab) open(tab.dataset.algorithm);
         };
         window.addEventListener('hashchange', openFromHash);
     }

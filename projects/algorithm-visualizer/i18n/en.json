@@ -1396,14 +1396,658 @@
     { "name": "Heuristic Quality", "role": "Better h \u2192 fewer expansions; h\u22610 degrades to Dijkstra" },
     { "name": "Data Structure", "role": "Priority Queue keyed by f = g + h" }
   ],
+
+  "av.stat.passes": "Passes",
+  "av.stat.edges_checked": "Edges Checked",
+  "av.stat.relaxations": "Relaxations",
+
+  "av.bf.order": "Edges in the order of a pass:",
+
+  "av.legend.bf_unreached": "Not Reached (∞)",
+  "av.legend.bf_reached": "Reached",
+  "av.legend.sp_tree_edge": "Shortest-Path Tree",
+  "av.legend.negative_cycle": "Negative Cycle",
+
+  "av.log.bf_init": "dist[{node}] = 0, every other distance is ∞. A shortest path has at most {passes} edges, so {passes} passes are enough",
+  "av.log.bf_pass_check": "Check pass: an edge that can still be relaxed after {passes} passes means a negative cycle",
+  "av.log.bf_pass": "Pass {pass} of {passes}: relax every edge in the order of the list",
+  "av.log.bf_edge_unreached": "Edge {from}→{to}: {from} is not reached yet (∞) — skip",
+  "av.log.bf_edge_worse": "Edge {from}→{to}: {dist} {term} = {sum} ≥ {known} — no improvement",
+  "av.log.bf_relax": "Edge {from}→{to}: {dist} {term} = {sum} < {known} — relax: dist[{to}] = {sum}",
+  "av.log.bf_complete_early": "Pass {pass} changed nothing: the distances are final and there is no negative cycle",
+  "av.log.bf_complete": "No edge can be relaxed after {passes} passes: the distances are final and there is no negative cycle",
+  "av.log.bf_cycle": "Edge {from}→{to} can still be relaxed: {dist} {term} = {sum} < {known}. Negative cycle {cycle}, total weight {weight}",
+
+  "ui.log.type.CYCLE": "CYCLE",
+
   "bellman-ford.name": "Bellman-Ford",
+  "bellman-ford.modes.standard.label": "Standard",
+  "bellman-ford.modes.standard.desc": "Bellman-Ford finds the shortest paths from a source node in a directed graph whose edges may have negative weights. It relaxes every edge again and again: after pass k all the shortest paths of at most k edges are known, so V − 1 passes are enough. A pass that changes nothing ends the work early.",
+
+  "bellman-ford.details.standard.principles": [
+    "Set the distance of the source to 0 and of every other node to ∞",
+    "One pass: for every edge u→v, if dist[u] + weight < dist[v], update dist[v] (relax the edge)",
+    "Repeat the pass V − 1 times: a shortest path has at most V − 1 edges",
+    "If a pass changes nothing, the distances are final — stop early",
+    "One more pass tells whether an edge can still be relaxed, which means a negative cycle"
+  ],
+  "bellman-ford.details.standard.concepts": [
+    { "term": "Relaxation", "definition": "Updating the distance of a node when a shorter path through an edge is found: if dist[u] + weight(u,v) < dist[v], then dist[v] = dist[u] + weight(u,v)." },
+    { "term": "Pass", "definition": "One round over all the edges in a fixed order. After pass k the distances of all the nodes whose shortest path has at most k edges are final." },
+    { "term": "Negative Edge", "definition": "An edge that makes a path shorter, a discount or a gain for example. Dijkstra fails on such edges because it never returns to a finalized node; Bellman-Ford finalizes nothing until the end." },
+    { "term": "Shortest-Path Tree", "definition": "For every node, the edge that gave it its current distance. Following these edges back from a node leads to the source along a shortest path." },
+    { "term": "Order of the Edges", "definition": "The result does not depend on it, but the number of passes does: an edge listed before the edge that improves its start is relaxed with an outdated distance and needs another pass. Reset shuffles the edges: compare the number of passes." }
+  ],
+  "bellman-ford.details.standard.tradeoffs.pros": [
+    "Works with negative edge weights",
+    "Detects negative cycles reachable from the source",
+    "Very simple: two nested loops over a list of edges, no priority queue",
+    "Each node needs only what its neighbors know, so it suits distributed routing (distance-vector protocols such as RIP)",
+    "Stops early when a pass changes nothing"
+  ],
+  "bellman-ford.details.standard.tradeoffs.cons": [
+    "O(V · E) is much slower than Dijkstra with its O((V + E) log V)",
+    "Checks every edge in every pass, even far from where the distances change",
+    "The number of passes depends on the order of the edges",
+    "Finds paths from one source only — all pairs need Floyd-Warshall or Johnson"
+  ],
+  "bellman-ford.details.standard.tradeoffs.whenToUse": "Use Bellman-Ford when edge weights can be negative or when negative cycles have to be detected, in currency arbitrage for example. With non-negative weights Dijkstra is faster.",
+
+  "bellman-ford.modes.negative-cycle.label": "Negative Cycle",
+  "bellman-ford.modes.negative-cycle.desc": "The same algorithm on a graph with a cycle of negative total weight. Every trip round such a cycle makes a path shorter, so the distances never settle: after V − 1 passes an edge can still be relaxed, and this is how Bellman-Ford detects the cycle.",
+
+  "bellman-ford.details.negative-cycle.principles": [
+    "Run the usual V − 1 passes over all the edges",
+    "Every pass makes the nodes of the negative cycle a little closer again",
+    "After V − 1 passes check the edges once more",
+    "An edge that can still be relaxed proves a negative cycle",
+    "Follow the parents back from that edge to find the nodes of the cycle"
+  ],
+  "bellman-ford.details.negative-cycle.concepts": [
+    { "term": "Negative Cycle", "definition": "A cycle whose weights sum to less than zero. Every trip round it makes the path shorter, so the nodes reachable from it have no shortest path at all." },
+    { "term": "Why V − 1 Passes", "definition": "Without negative cycles a shortest path never repeats a node, so it has at most V − 1 edges and V − 1 passes settle every distance. A relaxation after that can only come from a cycle." },
+    { "term": "Finding the Cycle", "definition": "Start at the end of the edge that can still be relaxed and go V steps back along the parents: this certainly leads into the cycle. Then walk on along the parents until the same node comes again." },
+    { "term": "Arbitrage", "definition": "With the negated logarithms of exchange rates as weights, a negative cycle is a chain of trades that ends with more money than it started with." }
+  ],
+  "bellman-ford.details.negative-cycle.tradeoffs.pros": [
+    "Reports that the problem has no solution instead of returning wrong distances",
+    "Finds the nodes of the cycle, not just the fact that it exists",
+    "The check costs only one more pass",
+    "The base of arbitrage detection and of solving systems of difference constraints"
+  ],
+  "bellman-ford.details.negative-cycle.tradeoffs.cons": [
+    "Finds only the cycles reachable from the source",
+    "Needs all V − 1 passes before the check: there is no early stop while the cycle keeps changing the distances",
+    "The distances of the nodes reachable from the cycle mean nothing",
+    "Reports one cycle, not all of them"
+  ],
+  "bellman-ford.details.negative-cycle.tradeoffs.whenToUse": "Use this check whenever negative weights are possible and a wrong answer would be costly: arbitrage detection, scheduling with difference constraints, validating a graph before Johnson’s algorithm.",
+
+  "bellman-ford.depRules": [
+    { "name": "Time", "role": "O(V · E) — up to V − 1 passes over all the edges" },
+    { "name": "Space", "role": "O(V) — a distance and a parent for every node" },
+    { "name": "Shortest Path", "role": "Yes — from the source to every reachable node" },
+    { "name": "Negative Weights", "role": "Yes — unlike Dijkstra" },
+    { "name": "Negative Cycles", "role": "Detected — there are no shortest paths then" },
+    { "name": "Data Structure", "role": "A plain list of edges, no priority queue" }
+  ],
+
+  "av.stat.tree_edges": "Tree Edges",
+  "av.stat.tree_weight": "Tree Weight",
+
+  "av.kruskal.sorted": "Edges by weight:",
+
+  "av.legend.mst_outside": "Outside the Tree",
+  "av.legend.mst_inside": "In the Tree",
+  "av.legend.edge_tree": "Tree Edge",
+  "av.legend.edge_rejected": "Rejected Edge",
+  "av.legend.set_label": "Set of the Node",
+
+  "av.log.mst_complete": "Minimum spanning tree: {edges} edges, total weight {weight}",
+  "av.log.kruskal_sort": "Sort the {count} edges by weight, the lightest first. Every node is a set of its own",
+  "av.log.kruskal_check": "Edge {from}–{to} ({weight}): {from} is in the set {a}, {to} is in the set {b}",
+  "av.log.kruskal_add": "Different sets: add {from}–{to} to the tree, the set {gone} joins the set {kept}",
+  "av.log.kruskal_skip": "The same set {a}: {from}–{to} would close a cycle — skip",
+
+  "ui.log.type.ADD": "ADD",
+  "ui.log.type.SKIP": "SKIP",
+
   "kruskal.name": "Kruskal",
+  "kruskal.modes.standard.label": "Standard",
+  "kruskal.modes.standard.desc": "Kruskal’s algorithm builds a minimum spanning tree by taking the edges in the order of their weights and adding every edge that connects two different components. A union-find structure tells in almost constant time whether an edge would close a cycle.",
+
+  "kruskal.details.standard.principles": [
+    "Sort all the edges by weight, the lightest first",
+    "At the start every node is a set (a component) of its own",
+    "Take the next lightest edge and find the sets of its two ends",
+    "Different sets: add the edge to the tree and unite the two sets",
+    "The same set: the edge would close a cycle — skip it",
+    "Stop when the tree has V − 1 edges"
+  ],
+  "kruskal.details.standard.concepts": [
+    { "term": "Minimum Spanning Tree (MST)", "definition": "A set of edges that connects all the nodes without cycles and has the smallest possible total weight. In a connected graph of V nodes it has V − 1 edges." },
+    { "term": "Union-Find (Disjoint Sets)", "definition": "Keeps the nodes split into sets and does two things: tells which set a node belongs to (find) and merges two sets (union). The name of the set is shown under each node." },
+    { "term": "Cut Property", "definition": "However the nodes are split into two groups, the lightest edge between the groups belongs to a minimum spanning tree. This is why the greedy choice is safe." },
+    { "term": "Cycle Check", "definition": "An edge whose ends are in the same set would connect two nodes that are connected already, so it would close a cycle and is rejected." },
+    { "term": "Greedy Algorithm", "definition": "Makes the choice that looks best at the moment — the lightest edge that is left — and never takes it back." }
+  ],
+  "kruskal.details.standard.tradeoffs.pros": [
+    "Simple: sort the edges, then go through them once with union-find",
+    "Fast on sparse graphs, where E is close to V",
+    "Works on a graph that is not connected: gives a minimum spanning forest",
+    "Fits well when the edges come as a plain list or are sorted already",
+    "Handles negative weights without any change"
+  ],
+  "kruskal.details.standard.tradeoffs.cons": [
+    "Needs all the edges up front and has to sort them",
+    "On dense graphs the O(E log E) sort makes it slower than Prim with its O(V²) over a matrix",
+    "Needs a union-find structure in addition to the graph",
+    "What is built so far is a forest, not one growing tree"
+  ],
+  "kruskal.details.standard.tradeoffs.whenToUse": "Use Kruskal for sparse graphs, for lists of edges and whenever the edges are cheap to sort — in clustering, for example, where stopping early leaves the required number of components. For dense graphs given by adjacency lists or a matrix, Prim is usually the better choice.",
+
+  "kruskal.depRules": [
+    { "name": "Time", "role": "O(E log E) — sorting the edges takes most of it" },
+    { "name": "Space", "role": "O(V + E) — the sorted list of edges and the union-find arrays" },
+    { "name": "Result", "role": "A minimum spanning tree; a spanning forest if the graph is not connected" },
+    { "name": "Negative Weights", "role": "Yes — only the order of the weights matters" },
+    { "name": "Graph Type", "role": "Undirected weighted graphs" },
+    { "name": "Data Structure", "role": "Union-Find (disjoint sets)" }
+  ],
+
+  "av.legend.edge_queued": "Edge in the Queue",
+
+  "av.log.prim_start": "Start from {node}: the tree is the node {node} alone",
+  "av.log.prim_offer": "The edges of {node} that leave the tree go into the queue: {list}",
+  "av.log.prim_offer_none": "Every edge of {node} leads to a node of the tree: nothing goes into the queue",
+  "av.log.prim_take": "Extract-min: the edge {from}–{to} ({weight})",
+  "av.log.prim_add": "{to} is outside the tree: add {from}–{to} ({weight}), {to} joins the tree",
+  "av.log.prim_skip": "{to} is already in the tree: {from}–{to} would close a cycle — skip",
+
   "prim.name": "Prim",
+  "prim.modes.standard.label": "Standard",
+  "prim.modes.standard.desc": "Prim’s algorithm grows a minimum spanning tree from one node: at every step it takes the lightest edge that leaves the tree and adds the node at its far end. A priority queue keeps the edges that lead out of the tree.",
+
+  "prim.details.standard.principles": [
+    "Start with a tree of one node",
+    "Put every edge from the new node of the tree to a node outside it into the priority queue",
+    "Extract the lightest edge from the queue",
+    "If its far end is already in the tree, the edge would close a cycle — skip it",
+    "Otherwise add the edge and the node to the tree and go on with the edges of this node",
+    "Stop when all the nodes are in the tree"
+  ],
+  "prim.details.standard.concepts": [
+    { "term": "Minimum Spanning Tree (MST)", "definition": "A set of edges that connects all the nodes without cycles and has the smallest possible total weight. In a connected graph of V nodes it has V − 1 edges." },
+    { "term": "Frontier (Cut)", "definition": "The edges with one end in the tree and the other outside it. The lightest of them is always safe to add — this is the cut property." },
+    { "term": "Lazy Deletion", "definition": "An edge stays in the queue even after both its ends get into the tree. It is recognized and thrown away when it comes out." },
+    { "term": "Priority Queue (Min-Heap)", "definition": "Always returns the lightest edge first. Putting an edge in and taking the lightest out both cost O(log n)." },
+    { "term": "Prim and Dijkstra", "definition": "Both grow a tree with a priority queue. Dijkstra orders the queue by the distance from the source, Prim by the weight of a single edge." }
+  ],
+  "prim.details.standard.tradeoffs.pros": [
+    "Grows one connected tree — what is built so far is always a tree",
+    "Fast on dense graphs; over an adjacency matrix it runs in O(V²) with no heap at all",
+    "Does not need the edges sorted or even listed up front",
+    "Very close to Dijkstra, so it is easy to write once Dijkstra is known",
+    "Handles negative weights without any change"
+  ],
+  "prim.details.standard.tradeoffs.cons": [
+    "Covers only the component of the start node — a graph that is not connected needs a restart",
+    "The lazy version keeps outdated edges in the queue",
+    "Needs a priority queue; the eager version needs decrease-key as well",
+    "On sparse graphs Kruskal is usually simpler and as fast"
+  ],
+  "prim.details.standard.tradeoffs.whenToUse": "Use Prim for dense graphs, for graphs given by adjacency lists or a matrix, and whenever the tree has to grow from a given node. For sparse graphs or a ready list of edges, Kruskal is usually simpler.",
+
+  "prim.depRules": [
+    { "name": "Time", "role": "O(E log V) — with a binary heap" },
+    { "name": "Space", "role": "O(V + E) — the queue can hold an outdated entry for every edge" },
+    { "name": "Result", "role": "A minimum spanning tree of the component of the start node" },
+    { "name": "Negative Weights", "role": "Yes — only the order of the weights matters" },
+    { "name": "Graph Type", "role": "Undirected weighted connected graphs" },
+    { "name": "Data Structure", "role": "Priority Queue (min-heap) of the edges that leave the tree" }
+  ],
+
+  "av.stat.rotations": "Rotations",
+
+  "av.tree.values": "Values:",
+  "av.tree.order": "Insertion order",
+
+  "av.legend.balance_check": "Checking the Balance",
+  "av.legend.out_of_balance": "Out of Balance",
+  "av.legend.balance_factor": "Balance Factor",
+
+  "av.log.rotate_left": "Rotate left at {node}: {up} comes up, {node} becomes its left child",
+  "av.log.rotate_left_moved": "Rotate left at {node}: {up} comes up, {node} becomes its left child and takes {moved} as its right child",
+  "av.log.rotate_right": "Rotate right at {node}: {up} comes up, {node} becomes its right child",
+  "av.log.rotate_right_moved": "Rotate right at {node}: {up} comes up, {node} becomes its right child and takes {moved} as its left child",
+  "av.log.tree_built": "All the values are in the tree: {count} nodes in {levels} levels",
+  "av.log.avl_broken": "Balance of {node}: {left} − {right} = {factor}. Out of balance, the case is {turns}",
+  "av.log.avl_stop": "Balance of {node}: {left} − {right} = {factor}. Its height has not changed, there is nothing to check above",
+  "av.log.avl_root": "Balance of {node}: {left} − {right} = {factor}. This is the root, the whole tree is balanced",
+  "av.log.avl_up": "Balance of {node}: {left} − {right} = {factor}. It is allowed, but the node has become higher: check its parent",
+
+  "ui.log.type.BALANCE": "BALANCE",
+  "ui.log.type.ROTATE": "ROTATE",
+
   "avl-tree.name": "AVL Tree",
+  "avl-tree.modes.insert.label": "Insert",
+  "avl-tree.modes.insert.desc": "AVL Insert: a value goes down to its place as in any binary search tree, then the way back up checks every node on it. Where one subtree has become two levels higher than the other, a single or a double rotation restores the balance, so the height always stays O(log n).",
+
+  "avl-tree.details.insert.principles": [
+    "Insert the value as in an ordinary binary search tree",
+    "Go back up the same way and compute the balance factor of every node: the height of the left subtree minus the height of the right one",
+    "A factor of 0 means that the height of the node has not changed: nothing above it can be out of balance, stop",
+    "A factor of ±1 is allowed, but the node has become higher: check its parent",
+    "A factor of ±2 breaks the rule: a single or a double rotation repairs the node and the whole tree with it"
+  ],
+  "avl-tree.details.insert.concepts": [
+    { "term": "AVL Property", "definition": "For every node, the heights of the two subtrees differ by at most one. Named after Adelson-Velsky and Landis, who published the first self-balancing tree in 1962." },
+    { "term": "Balance Factor", "definition": "The height of the left subtree minus the height of the right one. It is shown beside each node: +1 if the left side is higher, −1 if the right side is." },
+    { "term": "Rotation", "definition": "Turns a node and its child round: the child comes up, the node goes down, and one subtree changes its parent. The order of the values stays the same, only the heights change." },
+    { "term": "Single Rotation (LL, RR)", "definition": "The new value is on the outer side: in the left subtree of the left child or in the right subtree of the right child. One rotation is enough." },
+    { "term": "Double Rotation (LR, RL)", "definition": "The new value is on the inner side. The first rotation, at the child, moves it to the outer side; the second one, at the node, restores the balance." }
+  ],
+  "avl-tree.details.insert.tradeoffs.pros": [
+    "Guaranteed O(log n) for insert, search and delete",
+    "Balanced more strictly than a Red-Black Tree, so searches are faster",
+    "Sorted input is no problem: the tree never degenerates into a list",
+    "In-order traversal gives sorted output without extra work"
+  ],
+  "avl-tree.details.insert.tradeoffs.cons": [
+    "More rotations than in a Red-Black Tree when the data changes often",
+    "A deletion can need a rotation on every level up to the root",
+    "Every node has to store its height or balance factor",
+    "Harder to write than an ordinary binary search tree"
+  ],
+  "avl-tree.details.insert.tradeoffs.whenToUse": "Use an AVL Tree when searches are far more frequent than insertions and deletions, in dictionaries and in-memory indexes for example. When the data changes often, a Red-Black Tree is usually the better choice.",
+
+  "avl-tree.depRules": [
+    { "name": "Time", "role": "O(log n) — insert, search and delete, in the worst case too" },
+    { "name": "Space", "role": "O(n) — a node per value, with its height or balance factor" },
+    { "name": "Height", "role": "At most about 1.44 · log₂ n" },
+    { "name": "Rotations per Insert", "role": "At most 2 — one single or one double rotation" },
+    { "name": "Self-Balancing", "role": "Yes — after every insertion and deletion" },
+    { "name": "Sorted Output", "role": "Yes — in-order traversal gives sorted sequence" }
+  ],
+
+  "av.stat.recolorings": "Recolorings",
+
+  "av.legend.rb_red": "Red Node",
+  "av.legend.rb_black": "Black Node",
+  "av.legend.rb_conflict": "Two Reds in a Row",
+
+  "av.log.rb_ok": "{node} is red and its parent {parent} is black: all the rules hold",
+  "av.log.rb_uncle_red": "{node} and its parent {parent} are both red. The uncle {uncle} is red too: recoloring is enough",
+  "av.log.rb_uncle_black": "{node} and its parent {parent} are both red. The uncle {uncle} is black: a rotation is needed",
+  "av.log.rb_uncle_none": "{node} and its parent {parent} are both red. There is no uncle, and an empty place counts as black: a rotation is needed",
+  "av.log.rb_root": "The root is always black: recolor {black}",
+  "av.log.rb_recolor": "Recolor {black} to black and {red} to red",
+
+  "ui.log.type.RECOLOR": "RECOLOR",
+
   "red-black-tree.name": "Red-Black Tree",
+  "red-black-tree.modes.insert.label": "Insert",
+  "red-black-tree.modes.insert.desc": "Red-Black Insert: a new value goes down to its place as in any binary search tree and becomes a red node. If its parent is red too, recoloring and at most two rotations restore the rules, and the rules keep the longest way down at most twice as long as the shortest one.",
+
+  "red-black-tree.details.insert.principles": [
+    "Insert the value as in an ordinary binary search tree and color the new node red",
+    "If its parent is black, all the rules hold and the insertion is over",
+    "If the parent and the uncle are both red, recolor them black and the grandparent red, then check the grandparent in the same way",
+    "If the uncle is black or missing, rotate: once if the new node is on the outer side, twice if it is on the inner side",
+    "At the end the root is always black"
+  ],
+  "red-black-tree.details.insert.concepts": [
+    { "term": "The Rules", "definition": "The root is black. A red node has no red children. Every way from a node down to an empty place passes the same number of black nodes. An empty place counts as black." },
+    { "term": "Black Height", "definition": "The number of black nodes on the way down from a node. It is the same for every way, so a way of alternating red and black nodes is at most twice as long as an all-black one." },
+    { "term": "Uncle", "definition": "The other child of the grandparent. Its color decides how to repair two reds in a row: a red uncle needs only recoloring, a black or missing one needs a rotation." },
+    { "term": "Why a New Node Is Red", "definition": "A red node does not change the number of black nodes on any way. All it can cause is two reds in a row, and that is easier to repair: by recoloring and a rotation or two." },
+    { "term": "Rotation", "definition": "Turns a node and its child round: the child comes up, the node goes down, and one subtree changes its parent. The order of the values stays the same, only the heights change." }
+  ],
+  "red-black-tree.details.insert.tradeoffs.pros": [
+    "Guaranteed O(log n) for insert, search and delete",
+    "Few rotations: at most 2 per insertion and 3 per deletion",
+    "Faster than an AVL Tree when the data changes often",
+    "One extra bit per node is enough",
+    "The standard choice for ordered maps and sets in many libraries"
+  ],
+  "red-black-tree.details.insert.tradeoffs.cons": [
+    "Can be higher than an AVL Tree, so searches are a little slower",
+    "Many cases to handle, deletion is especially tricky",
+    "Slower than a hash table when the order of the keys does not matter",
+    "On disk a B-tree is better: its nodes hold many keys each"
+  ],
+  "red-black-tree.details.insert.tradeoffs.whenToUse": "Use a Red-Black Tree for ordered maps and sets with frequent insertions and deletions — most standard libraries do exactly that. When searches dominate, an AVL Tree is a little faster; when the order does not matter, take a hash table.",
+
+  "red-black-tree.depRules": [
+    { "name": "Time", "role": "O(log n) — insert, search and delete, in the worst case too" },
+    { "name": "Space", "role": "O(n) — a node per value and one bit for its color" },
+    { "name": "Height", "role": "At most 2 · log₂(n + 1)" },
+    { "name": "Rotations per Insert", "role": "At most 2; only the recoloring can go up to the root" },
+    { "name": "Self-Balancing", "role": "Yes — less strictly than an AVL Tree" },
+    { "name": "Used in", "role": "TreeMap in Java, std::map in most C++ libraries, the Linux kernel" }
+  ],
+
+  "av.trie.words": "Words:",
+  "av.trie.target": "Word:",
+
+  "av.legend.trie_word": "End of a Word",
+  "av.legend.trie_way": "Way from the Root",
+  "av.legend.trie_prefix": "Prefix",
+  "av.legend.trie_stop": "Not Found",
+
+  "av.log.trie_word": "Insert the word “{word}”",
+  "av.log.trie_follow": "“{parent}” has a child “{char}”: go down to “{prefix}”",
+  "av.log.trie_follow_root": "The root has a child “{char}”: go down to it",
+  "av.log.trie_create": "“{parent}” has no child “{char}”: create the node “{prefix}”",
+  "av.log.trie_create_root": "The root has no child “{char}”: create it",
+  "av.log.trie_end": "The letters are over: mark “{word}” as the end of a word",
+  "av.log.trie_built": "Words: {words}, letters in them: {letters}, nodes without the root: {nodes}. Common prefixes are stored once",
+  "av.log.trie_search": "Search for “{word}” from the root",
+  "av.log.trie_miss": "“{parent}” has no child “{char}”: the word “{word}” is not in the trie",
+  "av.log.trie_miss_root": "The root has no child “{char}”: the word “{word}” is not in the trie",
+  "av.log.trie_prefix": "All the letters are found, but “{word}” is not marked as a word: it is only a prefix",
+  "av.log.trie_found": "All the letters are found and “{word}” is marked as a word: found",
+
   "trie.name": "Trie",
+  "trie.modes.insert.label": "Insert",
+  "trie.modes.insert.desc": "Trie Insert: a word goes down from the root letter by letter. Where the child for the next letter exists, it is reused; where it does not, a new node is created. The last node is marked as the end of a word. Words with a common prefix share its nodes.",
+
+  "trie.details.insert.principles": [
+    "Start at the root, which stands for the empty prefix",
+    "For each letter of the word look for the child with this letter",
+    "If the child exists, go down to it: this prefix is stored already",
+    "If it does not, create it and go down",
+    "Mark the last node as the end of a word"
+  ],
+  "trie.details.insert.concepts": [
+    { "term": "Prefix Tree", "definition": "Another name of the trie. The way from the root to a node spells a prefix, and all the words that begin with this prefix are below the node." },
+    { "term": "End-of-Word Mark", "definition": "A flag on a node. Without it there would be no telling whether “car” was stored or is only the beginning of “card”." },
+    { "term": "Shared Prefixes", "definition": "Words that begin in the same way share the nodes of their common part. The more they share, the more memory is saved." },
+    { "term": "Children of a Node", "definition": "Kept in an array with a place for every letter of the alphabet (fast, but wasteful) or in a hash map (compact, a little slower)." },
+    { "term": "Radix Tree", "definition": "A compressed trie: a chain of nodes with a single child each is merged into one node that holds several letters." }
+  ],
+  "trie.details.insert.tradeoffs.pros": [
+    "The time depends on the length of the word only, not on how many words are stored",
+    "Common prefixes are stored once",
+    "No hash function and no collisions",
+    "Words come out in alphabetical order"
+  ],
+  "trie.details.insert.tradeoffs.cons": [
+    "A node per letter: links to children can take more memory than the words themselves",
+    "The nodes are scattered in memory, so the processor cache helps little",
+    "Words with few common prefixes gain nothing",
+    "For exact lookups alone a hash table is usually faster and smaller"
+  ],
+  "trie.details.insert.tradeoffs.whenToUse": "Use a trie when prefixes matter: autocomplete, spell checking, IP routing (longest prefix match), word games. For exact lookups alone take a hash table.",
+
+  "trie.modes.search.label": "Search",
+  "trie.modes.search.desc": "Trie Search: follow the letters of the word down from the root. If a child is missing, the word is not there. If all the letters are found, the mark on the last node tells a stored word from a mere prefix.",
+
+  "trie.details.search.principles": [
+    "Start at the root and take the letters of the word one by one",
+    "Go down to the child with the next letter",
+    "If there is no such child, the word is not in the trie: stop at once",
+    "If the letters are over, look at the mark of the last node",
+    "If it is marked, the word is found; if not, it is only a prefix of other words"
+  ],
+  "trie.details.search.concepts": [
+    { "term": "Early Exit", "definition": "The search stops at the first missing letter, so a word that is not there is often rejected after one or two steps." },
+    { "term": "Prefix Query", "definition": "The same way down without the check of the mark at the end answers another question: is there any word that begins like this?" },
+    { "term": "Autocomplete", "definition": "Go down to the node of the typed prefix, then collect all the marked nodes below it." },
+    { "term": "Longest Prefix Match", "definition": "Remember the last marked node on the way down: it is the longest stored word that the text begins with. Routers choose a route for an IP address in this way." }
+  ],
+  "trie.details.search.tradeoffs.pros": [
+    "O(L) in the worst case, and often less thanks to the early exit",
+    "Tells a stored word from a prefix",
+    "The same structure answers prefix queries and autocomplete",
+    "No need to compute a hash of the word"
+  ],
+  "trie.details.search.tradeoffs.cons": [
+    "Every letter is a jump to another place in memory",
+    "A hash table is usually faster for exact lookups",
+    "Searching by the end or the middle of a word needs other structures, a suffix tree for example"
+  ],
+  "trie.details.search.tradeoffs.whenToUse": "Use trie search for autocomplete, dictionaries and routing tables — wherever the beginning of a key matters. To find a word anywhere in a text use KMP, Boyer-Moore or a suffix structure.",
+
+  "trie.depRules": [
+    { "name": "Time", "role": "O(L) — L is the length of the word; the number of stored words does not matter" },
+    { "name": "Space", "role": "O(total number of letters) nodes, each with links to its children" },
+    { "name": "Prefix Search", "role": "Yes — every node is a prefix, all its words are below it" },
+    { "name": "Collisions", "role": "None — unlike in a hash table" },
+    { "name": "Sorted Output", "role": "Yes — depth-first, with the children in alphabetical order" },
+    { "name": "Data Structure", "role": "A tree with one letter per node" }
+  ],
+
+  "av.knapsack.item": "weight {weight}, value {value}",
+  "av.knapsack.table": "Rows are items, columns are capacities from 0 to {capacity}",
+  "av.knapsack.capacity": "Capacity:",
+
+  "av.legend.knap_best": "Best Value",
+  "av.legend.knap_taken": "Item Taken",
+  "av.legend.knap_left": "Item Not Taken",
+
+  "av.log.knap_heavy": "Item {i} weighs {weight} and does not fit into {j}: only dp[{above}][{j}] = {skip} is left",
+  "av.log.knap_read": "Without item {i}: dp[{above}][{j}] = {skip}. With it: {gain} + dp[{above}][{rest}] = {take}",
+  "av.log.knap_take": "dp[{i}][{j}] = {value}: item {i} is worth taking",
+  "av.log.knap_skip": "dp[{i}][{j}] = {value}: the same as without item {i}",
+  "av.log.knap_result": "The best value for the capacity {j} is {value}",
+  "av.log.knap_taken": "dp[{i}][{j}] ≠ dp[{above}][{j}]: item {i} is taken, the capacity left is {rest}",
+  "av.log.knap_left": "dp[{i}][{j}] = dp[{above}][{j}]: item {i} is not taken",
+  "av.log.knap_items": "Items to take: {items}. Total weight {weight}, total value {value}",
+  "av.log.knap_nothing": "No item fits into the knapsack",
+  "av.log.knap_zero": "Row 0 and column 0 are zeros: with no items or no capacity there is no value",
+
   "knapsack.name": "Knapsack",
+  "knapsack.modes.tabulation.label": "Tabulation",
+  "knapsack.modes.tabulation.desc": "0/1 Knapsack, bottom-up: dp[i][w] is the best value that the first i items give in a knapsack of capacity w. Every item is either taken once or not at all, and the better of the two goes into the table. A traceback from the last cell tells which items to take.",
+
+  "knapsack.details.tabulation.principles": [
+    "Base cases: with no items or no capacity the value is 0",
+    "Without item i the value is the one above, dp[i−1][w]",
+    "With item i, if it fits: its value plus dp[i−1][w − weight], the best use of the capacity that is left",
+    "dp[i][w] is the larger of the two",
+    "The answer is in the last cell, dp[n][W]",
+    "Traceback: where a cell differs from the one above it, the item was taken"
+  ],
+  "knapsack.details.tabulation.concepts": [
+    { "term": "0/1 Choice", "definition": "An item is either taken as a whole or not taken at all; it cannot be split or taken twice. If it can be split, a greedy algorithm is enough; if it can be taken many times, this is the unbounded knapsack." },
+    { "term": "Optimal Substructure", "definition": "If item i is in the best set for capacity w, then the rest of the set is the best one for the first i−1 items and capacity w − weight." },
+    { "term": "Why Not Greedy", "definition": "The item with the best value per unit of weight can leave a gap that nothing fills. The table compares both choices at every step and never makes this mistake." },
+    { "term": "Pseudo-Polynomial Time", "definition": "The work grows with the number W itself. One more digit in W makes the table ten times wider, so huge capacities are out of reach." },
+    { "term": "Applications", "definition": "Choosing projects within a budget, loading a truck, cutting material, distributing resources, selecting ads for a limited space." }
+  ],
+  "knapsack.details.tabulation.tradeoffs.pros": [
+    "Always finds the best value",
+    "Simple: two nested loops and a choice between two numbers",
+    "The table gives the answers for all smaller capacities as well",
+    "The traceback restores the chosen items"
+  ],
+  "knapsack.details.tabulation.tradeoffs.cons": [
+    "Impractical for very large capacities",
+    "The weights have to be whole numbers",
+    "The full table takes O(n · W) memory if the items have to be restored",
+    "For many items and a huge capacity, branch and bound or approximation is needed"
+  ],
+  "knapsack.details.tabulation.tradeoffs.whenToUse": "Use the table when the capacity is moderate and the weights are whole numbers. If the items can be split, a greedy algorithm is enough; if the capacity is huge and the values are small, build the table over the values instead.",
+
+  "knapsack.depRules": [
+    { "name": "Time", "role": "O(n · W) — n items, capacity W, every cell is computed once" },
+    { "name": "Space", "role": "O(n · W) — the full table; one row, O(W), is enough for the value alone" },
+    { "name": "Optimal", "role": "Yes — unlike the greedy choice by value per unit of weight" },
+    { "name": "Complexity Class", "role": "Pseudo-polynomial — W is a number, not the size of the input" },
+    { "name": "Weights", "role": "Whole positive numbers" },
+    { "name": "Traceback", "role": "O(n) — restores the chosen items" }
+  ],
+
+  "av.lcs.label": "LCS:",
+
+  "av.legend.lcs_length": "Length of the LCS",
+  "av.legend.lcs_char": "Char of the LCS",
+  "av.legend.way_back": "Way Back",
+
+  "av.log.lcs_fill_match": "dp[{i}][{j}] = ↖ {diag} + 1 = {value}",
+  "av.log.lcs_fill_max": "dp[{i}][{j}] = max(↑ {up}, ← {left}) = {value}",
+  "av.log.lcs_result": "The length of the longest common subsequence is {value}",
+  "av.log.lcs_trace_match": "({i},{j}) ↖ “{c1}” is in both strings: take it",
+  "av.log.lcs_trace_up": "({i},{j}) ↑ drop “{c1}” of the first string",
+  "av.log.lcs_trace_left": "({i},{j}) ← drop “{c2}” of the second string",
+  "av.log.lcs_string": "One of the longest common subsequences: “{lcs}”",
+  "av.log.lcs_empty": "The strings have no chars in common",
+  "av.log.lcs_zero": "Row 0 and column 0 are zeros: an empty string has nothing in common with any other",
+
   "lcs.name": "LCS",
+  "lcs.modes.tabulation.label": "Tabulation",
+  "lcs.modes.tabulation.desc": "Longest Common Subsequence, bottom-up: dp[i][j] is the length of the longest sequence of chars that the first i chars of s1 and the first j chars of s2 have in common, in the same order but not necessarily side by side. A traceback from the last cell reads the subsequence itself.",
+
+  "lcs.details.tabulation.principles": [
+    "Base cases: an empty string has nothing in common with any other, so row 0 and column 0 are zeros",
+    "If s1[i−1] == s2[j−1], the char joins the subsequence: dp[i][j] = dp[i−1][j−1] + 1",
+    "Otherwise one of the two chars is dropped: dp[i][j] = max(dp[i−1][j], dp[i][j−1])",
+    "The length of the answer is in the last cell, dp[m][n]",
+    "Traceback from dp[m][n]: every diagonal move ↖ gives one char of the subsequence, the last one first"
+  ],
+  "lcs.details.tabulation.concepts": [
+    { "term": "Subsequence", "definition": "What is left of a string after some chars are removed: the order stays, gaps are allowed. “ACE” is a subsequence of “ABCDE”. A substring, by contrast, has no gaps." },
+    { "term": "Optimal Substructure", "definition": "The answer for two strings is built from the answers for the same strings without their last chars, so every cell needs only its three neighbors." },
+    { "term": "Match", "definition": "When the last chars are the same, taking both is never worse than dropping one of them. That is why the diagonal value plus one is always right." },
+    { "term": "Several Answers", "definition": "When the values above and on the left are equal, either way leads to an answer of the same length. Here the traceback goes up in such a case." },
+    { "term": "LCS and Edit Distance", "definition": "If only insertions and deletions are allowed, the edit distance is m + n − 2 · LCS. This is how diff finds the smallest set of changed lines." }
+  ],
+  "lcs.details.tabulation.tradeoffs.pros": [
+    "Always finds the longest common subsequence",
+    "The traceback gives the subsequence itself, not just its length",
+    "Works for any sequences: chars, lines of a file, DNA bases",
+    "Predictable time: only the lengths matter"
+  ],
+  "lcs.details.tabulation.tradeoffs.cons": [
+    "O(m · n) time and memory are too much for very long sequences",
+    "No early exit: the whole table is filled even for equal strings",
+    "Finds one of the possible answers, not all of them",
+    "Two rows save memory, but then the subsequence cannot be restored directly"
+  ],
+  "lcs.details.tabulation.tradeoffs.whenToUse": "Use LCS to compare versions of a text (diff, git), to align DNA sequences and to measure how similar two sequences are. For long and nearly equal files Myers’ algorithm is much faster; to save memory use Hirschberg’s algorithm.",
+
+  "lcs.depRules": [
+    { "name": "Time", "role": "O(m · n) — every cell is computed once" },
+    { "name": "Space", "role": "O(m · n) — the full table; two rows are enough for the length alone" },
+    { "name": "Order of the Chars", "role": "Kept — but they need not stand side by side" },
+    { "name": "Unique Answer", "role": "No — there can be several subsequences of the same length" },
+    { "name": "Traceback", "role": "O(m + n) — restores the subsequence" },
+    { "name": "Best Case", "role": "O(m · n) — same as worst (no early exit)" }
+  ],
+
+  "av.lis.dp": "dp[i]: length of the longest increasing subsequence that ends at arr[i]",
+
+  "av.legend.lis_member": "In the Subsequence",
+
+  "av.log.lis_base": "arr[{i}]={a} alone is a subsequence of length 1: dp[{i}] = 1",
+  "av.log.lis_not_less": "arr[{j}]={b} ≥ arr[{i}]={a}: {a} cannot follow it",
+  "av.log.lis_better": "arr[{j}]={b} < arr[{i}]={a}: dp[{j}] + 1 = {length} > {known} — a longer one",
+  "av.log.lis_no_better": "arr[{j}]={b} < arr[{i}]={a}: dp[{j}] + 1 = {length} ≤ {known} — no longer than the known one",
+  "av.log.lis_extend": "dp[{i}] = {length}: arr[{i}]={a} follows arr[{j}]={b}",
+  "av.log.lis_result": "The largest length is dp[{i}] = {length}: the subsequence ends at arr[{i}]={a}",
+  "av.log.lis_first": "arr[{i}]={a} is the first element of the subsequence",
+  "av.log.lis_trace": "arr[{i}]={a} is in the subsequence, arr[{j}]={b} stands before it",
+  "av.log.lis_list": "One of the longest increasing subsequences: {list}",
+
   "lis.name": "LIS",
-  "coin-change.name": "Coin Change"
+  "lis.modes.tabulation.label": "Tabulation",
+  "lis.modes.tabulation.desc": "Longest Increasing Subsequence, bottom-up: dp[i] is the length of the longest increasing subsequence that ends at arr[i]. Every element looks back at all the smaller ones before it and extends the longest of their subsequences by itself.",
+
+  "lis.details.tabulation.principles": [
+    "An element alone is a subsequence of length 1: start with dp[i] = 1",
+    "Look at every element arr[j] before arr[i]",
+    "If arr[j] < arr[i], then arr[i] can follow it: dp[i] = max(dp[i], dp[j] + 1)",
+    "Remember the j that gave the best length: it is the previous element of the subsequence",
+    "The answer is the largest dp[i], which is not always the last one",
+    "Follow the previous elements back to read the subsequence"
+  ],
+  "lis.details.tabulation.concepts": [
+    { "term": "Increasing Subsequence", "definition": "Elements taken from left to right, each larger than the one before. Gaps are allowed: 2, 5, 9 is an increasing subsequence of 2, 8, 5, 3, 9." },
+    { "term": "Ends at i", "definition": "The key to the solution. Knowing only the best length so far is not enough: to extend a subsequence, one has to know its last element." },
+    { "term": "Previous Element", "definition": "For every i, the j that gave dp[i] its value. These links lead from the end of the subsequence to its beginning." },
+    { "term": "The O(n log n) Version", "definition": "For every length keep the smallest possible last element. This list is always sorted, so binary search finds the place of each new element. The idea is known as patience sorting." },
+    { "term": "LIS and LCS", "definition": "The longest increasing subsequence is the longest common subsequence of the array and its sorted copy without repetitions." }
+  ],
+  "lis.details.tabulation.tradeoffs.pros": [
+    "Simple: two nested loops over the array",
+    "Restores the subsequence itself, not just its length",
+    "Easy to adapt: non-decreasing order, the largest sum, pairs of numbers (nested envelopes)",
+    "Needs little memory"
+  ],
+  "lis.details.tabulation.tradeoffs.cons": [
+    "O(n²) is slow for arrays of more than about ten thousand elements",
+    "The O(n log n) version is faster, but harder to adapt to other conditions",
+    "Finds one of the possible answers, not all of them",
+    "Compares every pair even when the array is already sorted"
+  ],
+  "lis.details.tabulation.tradeoffs.whenToUse": "Use the O(n²) version for short arrays and for variations of the problem with extra conditions. For long arrays use the O(n log n) version with binary search. Typical applications: diff of lists with few moves, analysis of trends, nesting boxes.",
+
+  "lis.depRules": [
+    { "name": "Time", "role": "O(n²) — every element is compared with all the elements before it" },
+    { "name": "Faster Version", "role": "O(n log n) — binary search over the smallest last elements" },
+    { "name": "Space", "role": "O(n) — a length and the previous element for every element" },
+    { "name": "Order of the Elements", "role": "Kept — but they need not stand side by side" },
+    { "name": "Equal Elements", "role": "Cannot follow each other: the subsequence increases strictly" },
+    { "name": "Unique Answer", "role": "No — there can be several subsequences of the same length" }
+  ],
+
+  "av.coin.set": "Coins:",
+  "av.coin.amount": "Amount:",
+  "av.coin.taken": "Taken:",
+  "av.coin.dp": "dp[a]: fewest coins for the amount a",
+  "av.coin.last": "last[a]: last coin for the amount a",
+
+  "av.log.coin_base": "dp[0] = 0: the amount 0 needs no coins",
+  "av.log.coin_unreachable": "Amount {amount}, coin {coin}: the rest {rest} cannot be made",
+  "av.log.coin_better": "Amount {amount}, coin {coin}: dp[{rest}] + 1 = {sum} < {best} — better",
+  "av.log.coin_worse": "Amount {amount}, coin {coin}: dp[{rest}] + 1 = {sum} ≥ {best} — no better",
+  "av.log.coin_none": "dp[{amount}] = ∞: the amount {amount} cannot be made",
+  "av.log.coin_fill": "dp[{amount}] = {value}, the last coin is {coin}",
+  "av.log.coin_result": "The fewest coins for the amount {amount}: {value}",
+  "av.log.coin_impossible": "The amount {amount} cannot be made of the coins {coins}",
+  "av.log.coin_trace": "The last coin for {amount} is {coin}: take it, {rest} is left",
+  "av.log.coin_sum": "{amount} = {sum}",
+
+  "coin-change.name": "Coin Change",
+  "coin-change.modes.tabulation.label": "Tabulation",
+  "coin-change.modes.tabulation.desc": "Coin Change, bottom-up: dp[a] is the fewest coins that make the amount a, and every coin can be used any number of times. For each amount every coin is tried as the last one: it needs one coin more than the amount without it. An amount that cannot be made stays ∞.",
+
+  "coin-change.details.tabulation.principles": [
+    "Base case: the amount 0 needs no coins, dp[0] = 0",
+    "Go through the amounts from 1 up to the one that is asked for",
+    "Try every coin c that is not larger than the amount as the last one: dp[a − c] + 1",
+    "Keep the smallest number and the coin that gave it",
+    "If no coin leads to the amount, it cannot be made: dp[a] = ∞",
+    "Traceback: take the last coin of the amount, subtract it and repeat until 0"
+  ],
+  "coin-change.details.tabulation.concepts": [
+    { "term": "Last Coin", "definition": "Whatever the best set of coins is, one of them is put last. Without it the rest must be the best set for a smaller amount, and that one is already in the table." },
+    { "term": "Why Not Greedy", "definition": "Taking the largest coin first works for euros and dollars, but not for every set. For the amount 6 and the coins 1, 3, 4 it gives 4 + 1 + 1 instead of 3 + 3." },
+    { "term": "Unreachable Amount", "definition": "With the coins 3 and 5 the amounts 1, 2, 4 and 7 cannot be made. Such cells hold ∞, and adding a coin to ∞ gives ∞ again." },
+    { "term": "Unbounded Knapsack", "definition": "Coin change is a relative of it: every coin can be used many times, so the same row is read and filled." },
+    { "term": "Number of Ways", "definition": "A sister problem: in how many ways can the amount be made? The table is the same, but the values are added up instead of taking the smallest one, coin by coin in the outer loop." }
+  ],
+  "coin-change.details.tabulation.tradeoffs.pros": [
+    "Finds the fewest coins for any set of coins",
+    "One pass gives the answers for all smaller amounts as well",
+    "Needs only one row of memory",
+    "Tells when an amount cannot be made"
+  ],
+  "coin-change.details.tabulation.tradeoffs.cons": [
+    "Impractical for very large amounts",
+    "Slower than the greedy choice, which is enough for ordinary money",
+    "The amounts have to be whole numbers",
+    "Assumes an unlimited supply of every coin"
+  ],
+  "coin-change.details.tabulation.tradeoffs.whenToUse": "Use dynamic programming when the set of coins is arbitrary: vending machines with unusual coins, packing goods in fixed quantities, splitting a job into blocks of given sizes. For ordinary money systems the greedy choice gives the same result faster.",
+
+  "coin-change.depRules": [
+    { "name": "Time", "role": "O(A · k) — amount A, k kinds of coins" },
+    { "name": "Space", "role": "O(A) — one row" },
+    { "name": "Optimal", "role": "Yes — for any set of coins" },
+    { "name": "Greedy Choice", "role": "Fails on some sets: 6 out of 1, 3, 4 is 3 + 3, not 4 + 1 + 1" },
+    { "name": "Impossible Amounts", "role": "Detected — the cell stays ∞" },
+    { "name": "Complexity Class", "role": "Pseudo-polynomial — A is a number, not the size of the input" }
+  ]
 }

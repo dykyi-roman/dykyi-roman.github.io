@@ -1363,14 +1363,658 @@
     { "name": "Qualité de l'heuristique", "role": "Meilleure h \u2192 moins d'expansions ; h\u22610 dégénère en Dijkstra" },
     { "name": "Structure de données", "role": "File de priorité avec clé f = g + h" }
   ],
+
+  "av.stat.passes": "Passes",
+  "av.stat.edges_checked": "Arêtes vérifiées",
+  "av.stat.relaxations": "Relaxations",
+
+  "av.bf.order": "Arêtes dans l'ordre d'une passe :",
+
+  "av.legend.bf_unreached": "Non atteint (∞)",
+  "av.legend.bf_reached": "Atteint",
+  "av.legend.sp_tree_edge": "Arbre des plus courts chemins",
+  "av.legend.negative_cycle": "Cycle négatif",
+
+  "av.log.bf_init": "dist[{node}] = 0, toutes les autres distances valent ∞. Un plus court chemin a au plus {passes} arêtes, donc {passes} passes suffisent",
+  "av.log.bf_pass_check": "Passe de contrôle : si une arête peut encore être relaxée après {passes} passes, il y a un cycle négatif",
+  "av.log.bf_pass": "Passe {pass} sur {passes} : relaxer toutes les arêtes dans l'ordre de la liste",
+  "av.log.bf_edge_unreached": "Arête {from}→{to} : {from} n'est pas encore atteint (∞) — ignorer",
+  "av.log.bf_edge_worse": "Arête {from}→{to} : {dist} {term} = {sum} ≥ {known} — pas d'amélioration",
+  "av.log.bf_relax": "Arête {from}→{to} : {dist} {term} = {sum} < {known} — relaxer : dist[{to}] = {sum}",
+  "av.log.bf_complete_early": "La passe {pass} n'a rien changé : les distances sont définitives et il n'y a pas de cycle négatif",
+  "av.log.bf_complete": "Après {passes} passes, aucune arête ne peut plus être relaxée : les distances sont définitives et il n'y a pas de cycle négatif",
+  "av.log.bf_cycle": "L'arête {from}→{to} peut encore être relaxée : {dist} {term} = {sum} < {known}. Cycle négatif {cycle}, poids total {weight}",
+
+  "ui.log.type.CYCLE": "CYCLE",
+
   "bellman-ford.name": "Bellman-Ford",
+  "bellman-ford.modes.standard.label": "Standard",
+  "bellman-ford.modes.standard.desc": "Bellman-Ford trouve les plus courts chemins depuis un nœud source dans un graphe orienté dont les arêtes peuvent avoir un poids négatif. Il relaxe toutes les arêtes encore et encore : après la passe k, tous les plus courts chemins d'au plus k arêtes sont connus, donc V − 1 passes suffisent. Une passe qui ne change rien termine le travail plus tôt.",
+
+  "bellman-ford.details.standard.principles": [
+    "Mettre la distance de la source à 0 et celle de tous les autres nœuds à ∞",
+    "Une passe : pour chaque arête u→v, si dist[u] + poids < dist[v], mettre à jour dist[v] (relaxer l'arête)",
+    "Répéter la passe V − 1 fois : un plus court chemin a au plus V − 1 arêtes",
+    "Si une passe ne change rien, les distances sont définitives — s'arrêter plus tôt",
+    "Une passe de plus montre si une arête peut encore être relaxée, ce qui signifie un cycle négatif"
+  ],
+  "bellman-ford.details.standard.concepts": [
+    { "term": "Relaxation", "definition": "Mise à jour de la distance d'un nœud quand une arête donne un chemin plus court : si dist[u] + poids(u,v) < dist[v], alors dist[v] = dist[u] + poids(u,v)." },
+    { "term": "Passe", "definition": "Un tour de toutes les arêtes dans un ordre fixe. Après la passe k, les distances de tous les nœuds dont le plus court chemin a au plus k arêtes sont définitives." },
+    { "term": "Arête négative", "definition": "Une arête qui raccourcit un chemin, par exemple une remise ou un gain. Dijkstra échoue sur ces arêtes parce qu'il ne revient jamais sur un nœud finalisé ; Bellman-Ford ne finalise rien avant la fin." },
+    { "term": "Arbre des plus courts chemins", "definition": "Pour chaque nœud, l'arête qui lui a donné sa distance actuelle. En remontant ces arêtes depuis un nœud, on arrive à la source par un plus court chemin." },
+    { "term": "Ordre des arêtes", "definition": "Le résultat n'en dépend pas, mais le nombre de passes oui : une arête placée avant celle qui améliore son départ est relaxée avec une distance périmée et demande une passe de plus. « Réinitialiser » mélange les arêtes : comparez le nombre de passes." }
+  ],
+  "bellman-ford.details.standard.tradeoffs.pros": [
+    "Fonctionne avec des poids négatifs",
+    "Détecte les cycles négatifs accessibles depuis la source",
+    "Très simple : deux boucles imbriquées sur une liste d'arêtes, sans file de priorité",
+    "Chaque nœud n'a besoin que de ce que savent ses voisins, ce qui convient au routage distribué (protocoles à vecteur de distance comme RIP)",
+    "S'arrête plus tôt quand une passe ne change rien"
+  ],
+  "bellman-ford.details.standard.tradeoffs.cons": [
+    "O(V · E) est beaucoup plus lent que Dijkstra et son O((V + E) log V)",
+    "Vérifie chaque arête à chaque passe, même loin des distances qui changent",
+    "Le nombre de passes dépend de l'ordre des arêtes",
+    "Ne trouve que les chemins depuis une seule source — pour toutes les paires, il faut Floyd-Warshall ou Johnson"
+  ],
+  "bellman-ford.details.standard.tradeoffs.whenToUse": "Utilisez Bellman-Ford quand les poids peuvent être négatifs ou qu'il faut détecter des cycles négatifs, par exemple pour l'arbitrage de devises. Avec des poids non négatifs, Dijkstra est plus rapide.",
+
+  "bellman-ford.modes.negative-cycle.label": "Cycle négatif",
+  "bellman-ford.modes.negative-cycle.desc": "Le même algorithme sur un graphe avec un cycle de poids total négatif. Chaque tour d'un tel cycle raccourcit un chemin, donc les distances ne se stabilisent jamais : après V − 1 passes, une arête peut encore être relaxée, et c'est ainsi que Bellman-Ford détecte le cycle.",
+
+  "bellman-ford.details.negative-cycle.principles": [
+    "Effectuer les V − 1 passes habituelles sur toutes les arêtes",
+    "Chaque passe rapproche encore un peu les nœuds du cycle négatif",
+    "Après V − 1 passes, vérifier les arêtes une fois de plus",
+    "Une arête qui peut encore être relaxée prouve l'existence d'un cycle négatif",
+    "Remonter les parents depuis cette arête pour trouver les nœuds du cycle"
+  ],
+  "bellman-ford.details.negative-cycle.concepts": [
+    { "term": "Cycle négatif", "definition": "Un cycle dont la somme des poids est inférieure à zéro. Chaque tour raccourcit le chemin, donc les nœuds accessibles depuis ce cycle n'ont pas de plus court chemin du tout." },
+    { "term": "Pourquoi V − 1 passes", "definition": "Sans cycle négatif, un plus court chemin ne repasse jamais par un nœud : il a donc au plus V − 1 arêtes, et V − 1 passes fixent toutes les distances. Une relaxation après cela ne peut venir que d'un cycle." },
+    { "term": "Trouver le cycle", "definition": "Partir de la fin de l'arête encore relaxable et remonter de V pas par les parents : on arrive à coup sûr dans le cycle. Continuer ensuite par les parents jusqu'à retrouver le même nœud." },
+    { "term": "Arbitrage", "definition": "Si les poids sont les logarithmes des taux de change avec le signe moins, un cycle négatif est une chaîne d'échanges qui se termine avec plus d'argent qu'au départ." }
+  ],
+  "bellman-ford.details.negative-cycle.tradeoffs.pros": [
+    "Signale que le problème n'a pas de solution au lieu de renvoyer de fausses distances",
+    "Trouve les nœuds du cycle, pas seulement le fait qu'il existe",
+    "Le contrôle ne coûte qu'une passe de plus",
+    "La base de la détection d'arbitrage et de la résolution des systèmes de contraintes de différences"
+  ],
+  "bellman-ford.details.negative-cycle.tradeoffs.cons": [
+    "Ne trouve que les cycles accessibles depuis la source",
+    "Il faut toutes les V − 1 passes avant le contrôle : pas de sortie anticipée tant que le cycle change les distances",
+    "Les distances des nœuds accessibles depuis le cycle ne veulent rien dire",
+    "Signale un cycle, pas tous"
+  ],
+  "bellman-ford.details.negative-cycle.tradeoffs.whenToUse": "Utilisez ce contrôle dès que des poids négatifs sont possibles et qu'une mauvaise réponse coûterait cher : détection d'arbitrage, planification avec contraintes de différences, validation d'un graphe avant l'algorithme de Johnson.",
+
+  "bellman-ford.depRules": [
+    { "name": "Temps", "role": "O(V · E) — jusqu'à V − 1 passes sur toutes les arêtes" },
+    { "name": "Espace", "role": "O(V) — une distance et un parent par nœud" },
+    { "name": "Plus court chemin", "role": "Oui — de la source à chaque nœud accessible" },
+    { "name": "Poids négatifs", "role": "Oui — contrairement à Dijkstra" },
+    { "name": "Cycles négatifs", "role": "Détectés — il n'y a alors pas de plus courts chemins" },
+    { "name": "Structure de données", "role": "Une simple liste d'arêtes, sans file de priorité" }
+  ],
+
+  "av.stat.tree_edges": "Arêtes de l'arbre",
+  "av.stat.tree_weight": "Poids de l'arbre",
+
+  "av.kruskal.sorted": "Arêtes par poids :",
+
+  "av.legend.mst_outside": "Hors de l'arbre",
+  "av.legend.mst_inside": "Dans l'arbre",
+  "av.legend.edge_tree": "Arête de l'arbre",
+  "av.legend.edge_rejected": "Arête rejetée",
+  "av.legend.set_label": "Ensemble du nœud",
+
+  "av.log.mst_complete": "Arbre couvrant de poids minimal : {edges} arêtes, poids total {weight}",
+  "av.log.kruskal_sort": "Trier les {count} arêtes par poids, la plus légère d'abord. Chaque nœud est un ensemble à lui seul",
+  "av.log.kruskal_check": "Arête {from}–{to} ({weight}) : {from} est dans l'ensemble {a}, {to} dans l'ensemble {b}",
+  "av.log.kruskal_add": "Ensembles différents : ajouter {from}–{to} à l'arbre, l'ensemble {gone} rejoint l'ensemble {kept}",
+  "av.log.kruskal_skip": "Même ensemble {a} : {from}–{to} fermerait un cycle — ignorer",
+
+  "ui.log.type.ADD": "AJOUTER",
+  "ui.log.type.SKIP": "IGNORER",
+
   "kruskal.name": "Kruskal",
+  "kruskal.modes.standard.label": "Standard",
+  "kruskal.modes.standard.desc": "L'algorithme de Kruskal construit un arbre couvrant de poids minimal : il prend les arêtes dans l'ordre de leur poids et ajoute chaque arête qui relie deux composantes différentes. Une structure union-find indique en temps presque constant si une arête fermerait un cycle.",
+
+  "kruskal.details.standard.principles": [
+    "Trier toutes les arêtes par poids, la plus légère d'abord",
+    "Au départ, chaque nœud est un ensemble (une composante) à lui seul",
+    "Prendre la prochaine arête la plus légère et trouver les ensembles de ses deux extrémités",
+    "Ensembles différents : ajouter l'arête à l'arbre et réunir les deux ensembles",
+    "Même ensemble : l'arête fermerait un cycle — l'ignorer",
+    "S'arrêter quand l'arbre a V − 1 arêtes"
+  ],
+  "kruskal.details.standard.concepts": [
+    { "term": "Arbre couvrant de poids minimal (MST)", "definition": "Un ensemble d'arêtes qui relie tous les nœuds sans cycle, avec le plus petit poids total possible. Dans un graphe connexe de V nœuds, il a V − 1 arêtes." },
+    { "term": "Union-find (ensembles disjoints)", "definition": "Garde les nœuds répartis en ensembles et sait faire deux choses : dire à quel ensemble appartient un nœud (find) et réunir deux ensembles (union). Le nom de l'ensemble est affiché sous chaque nœud." },
+    { "term": "Propriété de la coupe", "definition": "Quelle que soit la façon de séparer les nœuds en deux groupes, l'arête la plus légère entre les groupes appartient à un arbre couvrant de poids minimal. C'est pourquoi le choix glouton est sûr." },
+    { "term": "Détection du cycle", "definition": "Une arête dont les deux extrémités sont dans le même ensemble relierait deux nœuds déjà reliés : elle fermerait un cycle, on la rejette." },
+    { "term": "Algorithme glouton", "definition": "Fait le choix qui semble le meilleur sur le moment — la plus légère des arêtes restantes — et ne revient jamais dessus." }
+  ],
+  "kruskal.details.standard.tradeoffs.pros": [
+    "Simple : trier les arêtes, puis les parcourir une fois avec union-find",
+    "Rapide sur les graphes creux, où E est proche de V",
+    "Fonctionne sur un graphe non connexe : donne une forêt couvrante de poids minimal",
+    "Pratique quand les arêtes sont données en simple liste ou déjà triées",
+    "Gère les poids négatifs sans aucun changement"
+  ],
+  "kruskal.details.standard.tradeoffs.cons": [
+    "Demande toutes les arêtes dès le départ et doit les trier",
+    "Sur les graphes denses, le tri en O(E log E) le rend plus lent que Prim et son O(V²) avec une matrice",
+    "Demande une structure union-find en plus du graphe",
+    "Le résultat intermédiaire est une forêt, pas un seul arbre qui grandit"
+  ],
+  "kruskal.details.standard.tradeoffs.whenToUse": "Utilisez Kruskal pour les graphes creux, pour les listes d'arêtes et dès que les arêtes sont faciles à trier — par exemple en clustering, où s'arrêter plus tôt laisse le nombre voulu de composantes. Pour les graphes denses donnés par listes d'adjacence ou par matrice, Prim est en général le meilleur choix.",
+
+  "kruskal.depRules": [
+    { "name": "Temps", "role": "O(E log E) — le tri des arêtes en prend la plus grande part" },
+    { "name": "Espace", "role": "O(V + E) — la liste triée des arêtes et les tableaux d'union-find" },
+    { "name": "Résultat", "role": "Un arbre couvrant de poids minimal ; une forêt couvrante si le graphe n'est pas connexe" },
+    { "name": "Poids négatifs", "role": "Oui — seul l'ordre des poids compte" },
+    { "name": "Type de graphe", "role": "Graphes pondérés non orientés" },
+    { "name": "Structure de données", "role": "Union-find (ensembles disjoints)" }
+  ],
+
+  "av.legend.edge_queued": "Arête dans la file",
+
+  "av.log.prim_start": "Départ de {node} : l'arbre se réduit au nœud {node}",
+  "av.log.prim_offer": "Les arêtes de {node} qui sortent de l'arbre entrent dans la file : {list}",
+  "av.log.prim_offer_none": "Toutes les arêtes de {node} mènent à un nœud de l'arbre : rien n'entre dans la file",
+  "av.log.prim_take": "Extraire le minimum : l'arête {from}–{to} ({weight})",
+  "av.log.prim_add": "{to} est hors de l'arbre : ajouter {from}–{to} ({weight}), {to} rejoint l'arbre",
+  "av.log.prim_skip": "{to} est déjà dans l'arbre : {from}–{to} fermerait un cycle — ignorer",
+
   "prim.name": "Prim",
+  "prim.modes.standard.label": "Standard",
+  "prim.modes.standard.desc": "L'algorithme de Prim fait pousser un arbre couvrant de poids minimal à partir d'un nœud : à chaque étape, il prend l'arête la plus légère qui sort de l'arbre et ajoute le nœud à son autre extrémité. Une file de priorité garde les arêtes qui sortent de l'arbre.",
+
+  "prim.details.standard.principles": [
+    "Commencer par un arbre d'un seul nœud",
+    "Mettre dans la file de priorité chaque arête qui va du nouveau nœud de l'arbre à un nœud extérieur",
+    "Extraire de la file l'arête la plus légère",
+    "Si son autre extrémité est déjà dans l'arbre, l'arête fermerait un cycle — l'ignorer",
+    "Sinon, ajouter l'arête et le nœud à l'arbre et continuer avec les arêtes de ce nœud",
+    "S'arrêter quand tous les nœuds sont dans l'arbre"
+  ],
+  "prim.details.standard.concepts": [
+    { "term": "Arbre couvrant de poids minimal (MST)", "definition": "Un ensemble d'arêtes qui relie tous les nœuds sans cycle, avec le plus petit poids total possible. Dans un graphe connexe de V nœuds, il a V − 1 arêtes." },
+    { "term": "Frontière (coupe)", "definition": "Les arêtes dont une extrémité est dans l'arbre et l'autre dehors. On peut toujours ajouter la plus légère d'entre elles — c'est la propriété de la coupe." },
+    { "term": "Suppression paresseuse", "definition": "Une arête reste dans la file même quand ses deux extrémités sont entrées dans l'arbre. Elle est reconnue et jetée au moment où on l'extrait." },
+    { "term": "File de priorité (tas min)", "definition": "Rend toujours d'abord l'arête la plus légère. Ajouter une arête et extraire la plus légère coûtent chacun O(log n)." },
+    { "term": "Prim et Dijkstra", "definition": "Les deux font pousser un arbre avec une file de priorité. Dijkstra ordonne la file selon la distance à la source, Prim selon le poids d'une seule arête." }
+  ],
+  "prim.details.standard.tradeoffs.pros": [
+    "Fait pousser un seul arbre connexe — le résultat intermédiaire est toujours un arbre",
+    "Rapide sur les graphes denses ; avec une matrice d'adjacence, il tourne en O(V²) sans aucun tas",
+    "Pas besoin de trier les arêtes, ni même de les lister d'avance",
+    "Très proche de Dijkstra : qui connaît l'un écrit facilement l'autre",
+    "Gère les poids négatifs sans aucun changement"
+  ],
+  "prim.details.standard.tradeoffs.cons": [
+    "Ne couvre que la composante du nœud de départ — un graphe non connexe demande un nouveau départ",
+    "La version paresseuse garde des arêtes périmées dans la file",
+    "Demande une file de priorité ; la version sans arêtes périmées a aussi besoin de decrease-key",
+    "Sur les graphes creux, Kruskal est en général plus simple et aussi rapide"
+  ],
+  "prim.details.standard.tradeoffs.whenToUse": "Utilisez Prim pour les graphes denses, pour les graphes donnés par listes d'adjacence ou par matrice, et dès que l'arbre doit pousser à partir d'un nœud donné. Pour les graphes creux ou une liste d'arêtes toute prête, Kruskal est en général plus simple.",
+
+  "prim.depRules": [
+    { "name": "Temps", "role": "O(E log V) — avec un tas binaire" },
+    { "name": "Espace", "role": "O(V + E) — la file peut contenir une entrée périmée pour chaque arête" },
+    { "name": "Résultat", "role": "Un arbre couvrant de poids minimal de la composante du nœud de départ" },
+    { "name": "Poids négatifs", "role": "Oui — seul l'ordre des poids compte" },
+    { "name": "Type de graphe", "role": "Graphes pondérés non orientés et connexes" },
+    { "name": "Structure de données", "role": "File de priorité (tas min) des arêtes qui sortent de l'arbre" }
+  ],
+
+  "av.stat.rotations": "Rotations",
+
+  "av.tree.values": "Valeurs :",
+  "av.tree.order": "Ordre d'insertion",
+
+  "av.legend.balance_check": "Contrôle de l'équilibre",
+  "av.legend.out_of_balance": "Déséquilibré",
+  "av.legend.balance_factor": "Facteur d'équilibre",
+
+  "av.log.rotate_left": "Rotation à gauche en {node} : {up} monte, {node} devient son fils gauche",
+  "av.log.rotate_left_moved": "Rotation à gauche en {node} : {up} monte, {node} devient son fils gauche et prend {moved} comme fils droit",
+  "av.log.rotate_right": "Rotation à droite en {node} : {up} monte, {node} devient son fils droit",
+  "av.log.rotate_right_moved": "Rotation à droite en {node} : {up} monte, {node} devient son fils droit et prend {moved} comme fils gauche",
+  "av.log.tree_built": "Toutes les valeurs sont dans l'arbre : {count} nœuds sur {levels} niveaux",
+  "av.log.avl_broken": "Équilibre de {node} : {left} − {right} = {factor}. Déséquilibré, c'est le cas {turns}",
+  "av.log.avl_stop": "Équilibre de {node} : {left} − {right} = {factor}. Sa hauteur n'a pas changé, il n'y a rien à vérifier au-dessus",
+  "av.log.avl_root": "Équilibre de {node} : {left} − {right} = {factor}. C'est la racine, tout l'arbre est équilibré",
+  "av.log.avl_up": "Équilibre de {node} : {left} − {right} = {factor}. C'est permis, mais le nœud est devenu plus haut : vérifier son parent",
+
+  "ui.log.type.BALANCE": "ÉQUILIBRE",
+  "ui.log.type.ROTATE": "ROTATION",
+
   "avl-tree.name": "Arbre AVL",
+  "avl-tree.modes.insert.label": "Insertion",
+  "avl-tree.modes.insert.desc": "Insertion AVL : une valeur descend à sa place comme dans tout arbre binaire de recherche, puis chaque nœud est vérifié en remontant. Là où un sous-arbre est devenu plus haut que l'autre de deux niveaux, une rotation simple ou double rétablit l'équilibre, si bien que la hauteur reste toujours en O(log n).",
+
+  "avl-tree.details.insert.principles": [
+    "Insérer la valeur comme dans un arbre binaire de recherche ordinaire",
+    "Remonter par le même chemin et calculer le facteur d'équilibre de chaque nœud : la hauteur du sous-arbre gauche moins celle du droit",
+    "Un facteur 0 signifie que la hauteur du nœud n'a pas changé : rien au-dessus ne peut être déséquilibré, s'arrêter",
+    "Un facteur ±1 est permis, mais le nœud est devenu plus haut : vérifier son parent",
+    "Un facteur ±2 enfreint la règle : une rotation simple ou double répare le nœud, et avec lui tout l'arbre"
+  ],
+  "avl-tree.details.insert.concepts": [
+    { "term": "Propriété AVL", "definition": "Pour chaque nœud, les hauteurs des deux sous-arbres diffèrent d'au plus un. Du nom d'Adelson-Velsky et Landis, qui ont publié en 1962 le premier arbre auto-équilibrant." },
+    { "term": "Facteur d'équilibre", "definition": "La hauteur du sous-arbre gauche moins celle du droit. Il est affiché à côté de chaque nœud : +1 si le côté gauche est plus haut, −1 si c'est le côté droit." },
+    { "term": "Rotation", "definition": "Fait pivoter un nœud et son fils : le fils monte, le nœud descend, et un sous-arbre change de parent. L'ordre des valeurs reste le même, seules les hauteurs changent." },
+    { "term": "Rotation simple (LL, RR)", "definition": "La nouvelle valeur est du côté extérieur : dans le sous-arbre gauche du fils gauche ou dans le sous-arbre droit du fils droit. Une rotation suffit." },
+    { "term": "Rotation double (LR, RL)", "definition": "La nouvelle valeur est du côté intérieur. La première rotation, au fils, la fait passer du côté extérieur ; la seconde, au nœud, rétablit l'équilibre." }
+  ],
+  "avl-tree.details.insert.tradeoffs.pros": [
+    "O(log n) garanti pour l'insertion, la recherche et la suppression",
+    "Équilibré plus strictement qu'un arbre rouge-noir, donc des recherches plus rapides",
+    "Une entrée triée ne pose pas de problème : l'arbre ne dégénère jamais en liste",
+    "Le parcours infixe donne une sortie triée sans travail supplémentaire"
+  ],
+  "avl-tree.details.insert.tradeoffs.cons": [
+    "Plus de rotations qu'un arbre rouge-noir quand les données changent souvent",
+    "Une suppression peut demander une rotation à chaque niveau jusqu'à la racine",
+    "Chaque nœud doit stocker sa hauteur ou son facteur d'équilibre",
+    "Plus difficile à écrire qu'un arbre binaire de recherche ordinaire"
+  ],
+  "avl-tree.details.insert.tradeoffs.whenToUse": "Utilisez un arbre AVL quand les recherches sont bien plus fréquentes que les insertions et les suppressions, par exemple dans les dictionnaires et les index en mémoire. Quand les données changent souvent, un arbre rouge-noir est en général le meilleur choix.",
+
+  "avl-tree.depRules": [
+    { "name": "Temps", "role": "O(log n) — insertion, recherche et suppression, même dans le pire cas" },
+    { "name": "Espace", "role": "O(n) — un nœud par valeur, avec sa hauteur ou son facteur d'équilibre" },
+    { "name": "Hauteur", "role": "Au plus environ 1,44 · log₂ n" },
+    { "name": "Rotations par insertion", "role": "Au plus 2 — une rotation simple ou une double" },
+    { "name": "Auto-équilibrant", "role": "Oui — après chaque insertion et chaque suppression" },
+    { "name": "Sortie triée", "role": "Oui — le parcours infixe donne une séquence triée" }
+  ],
+
+  "av.stat.recolorings": "Recolorations",
+
+  "av.legend.rb_red": "Nœud rouge",
+  "av.legend.rb_black": "Nœud noir",
+  "av.legend.rb_conflict": "Deux rouges de suite",
+
+  "av.log.rb_ok": "{node} est rouge et son parent {parent} est noir : toutes les règles sont respectées",
+  "av.log.rb_uncle_red": "{node} et son parent {parent} sont tous deux rouges. L'oncle {uncle} est rouge aussi : recolorer suffit",
+  "av.log.rb_uncle_black": "{node} et son parent {parent} sont tous deux rouges. L'oncle {uncle} est noir : il faut une rotation",
+  "av.log.rb_uncle_none": "{node} et son parent {parent} sont tous deux rouges. Il n'y a pas d'oncle, et une place vide compte comme noire : il faut une rotation",
+  "av.log.rb_root": "La racine est toujours noire : recolorer {black}",
+  "av.log.rb_recolor": "Recolorer en noir : {black} ; en rouge : {red}",
+
+  "ui.log.type.RECOLOR": "RECOLORER",
+
   "red-black-tree.name": "Arbre rouge-noir",
+  "red-black-tree.modes.insert.label": "Insertion",
+  "red-black-tree.modes.insert.desc": "Insertion rouge-noir : une nouvelle valeur descend à sa place comme dans tout arbre binaire de recherche et devient un nœud rouge. Si son parent est rouge aussi, une recoloration et au plus deux rotations rétablissent les règles ; grâce à elles, le plus long chemin vers le bas est au plus deux fois plus long que le plus court.",
+
+  "red-black-tree.details.insert.principles": [
+    "Insérer la valeur comme dans un arbre binaire de recherche ordinaire et colorer le nouveau nœud en rouge",
+    "Si son parent est noir, toutes les règles sont respectées et l'insertion est terminée",
+    "Si le parent et l'oncle sont rouges, les recolorer en noir et le grand-parent en rouge, puis vérifier le grand-parent de la même façon",
+    "Si l'oncle est noir ou absent, faire une rotation si le nouveau nœud est du côté extérieur, deux s'il est du côté intérieur",
+    "À la fin, la racine est toujours noire"
+  ],
+  "red-black-tree.details.insert.concepts": [
+    { "term": "Les règles", "definition": "La racine est noire. Un nœud rouge n'a pas de fils rouge. Tout chemin d'un nœud jusqu'à une place vide passe par le même nombre de nœuds noirs. Une place vide compte comme noire." },
+    { "term": "Hauteur noire", "definition": "Le nombre de nœuds noirs sur le chemin qui descend d'un nœud. Il est le même pour tous les chemins, donc un chemin où rouges et noirs alternent est au plus deux fois plus long qu'un chemin tout noir." },
+    { "term": "Oncle", "definition": "L'autre fils du grand-parent. Sa couleur décide comment réparer deux rouges de suite : avec un oncle rouge, recolorer suffit ; avec un oncle noir ou absent, il faut une rotation." },
+    { "term": "Pourquoi un nouveau nœud est rouge", "definition": "Un nœud rouge ne change le nombre de nœuds noirs sur aucun chemin. Il peut tout au plus créer deux rouges de suite, et c'est plus facile à réparer : par une recoloration et une ou deux rotations." },
+    { "term": "Rotation", "definition": "Fait pivoter un nœud et son fils : le fils monte, le nœud descend, et un sous-arbre change de parent. L'ordre des valeurs reste le même, seules les hauteurs changent." }
+  ],
+  "red-black-tree.details.insert.tradeoffs.pros": [
+    "O(log n) garanti pour l'insertion, la recherche et la suppression",
+    "Peu de rotations : au plus 2 par insertion et 3 par suppression",
+    "Plus rapide qu'un arbre AVL quand les données changent souvent",
+    "Un bit supplémentaire par nœud suffit",
+    "Le choix habituel pour les dictionnaires et ensembles ordonnés dans de nombreuses bibliothèques"
+  ],
+  "red-black-tree.details.insert.tradeoffs.cons": [
+    "Peut être plus haut qu'un arbre AVL, donc des recherches un peu plus lentes",
+    "Beaucoup de cas à traiter, la suppression est particulièrement délicate",
+    "Plus lent qu'une table de hachage quand l'ordre des clés n'a pas d'importance",
+    "Sur disque, un arbre B est meilleur : ses nœuds contiennent beaucoup de clés"
+  ],
+  "red-black-tree.details.insert.tradeoffs.whenToUse": "Utilisez un arbre rouge-noir pour les dictionnaires et ensembles ordonnés avec des insertions et suppressions fréquentes — c'est ce que font la plupart des bibliothèques standard. Quand les recherches dominent, un arbre AVL est un peu plus rapide ; quand l'ordre n'a pas d'importance, prenez une table de hachage.",
+
+  "red-black-tree.depRules": [
+    { "name": "Temps", "role": "O(log n) — insertion, recherche et suppression, même dans le pire cas" },
+    { "name": "Espace", "role": "O(n) — un nœud par valeur et un bit pour sa couleur" },
+    { "name": "Hauteur", "role": "Au plus 2 · log₂(n + 1)" },
+    { "name": "Rotations par insertion", "role": "Au plus 2 ; seule la recoloration peut remonter jusqu'à la racine" },
+    { "name": "Auto-équilibrant", "role": "Oui — moins strictement qu'un arbre AVL" },
+    { "name": "Utilisé dans", "role": "TreeMap en Java, std::map dans la plupart des bibliothèques C++, le noyau Linux" }
+  ],
+
+  "av.trie.words": "Mots :",
+  "av.trie.target": "Mot :",
+
+  "av.legend.trie_word": "Fin d'un mot",
+  "av.legend.trie_way": "Chemin depuis la racine",
+  "av.legend.trie_prefix": "Préfixe",
+  "av.legend.trie_stop": "Non trouvé",
+
+  "av.log.trie_word": "Insérer le mot « {word} »",
+  "av.log.trie_follow": "« {parent} » a un fils « {char} » : descendre vers « {prefix} »",
+  "av.log.trie_follow_root": "La racine a un fils « {char} » : y descendre",
+  "av.log.trie_create": "« {parent} » n'a pas de fils « {char} » : créer le nœud « {prefix} »",
+  "av.log.trie_create_root": "La racine n'a pas de fils « {char} » : le créer",
+  "av.log.trie_end": "Il n'y a plus de lettres : marquer « {word} » comme fin d'un mot",
+  "av.log.trie_built": "Mots : {words}, lettres au total : {letters}, nœuds sans la racine : {nodes}. Les préfixes communs ne sont stockés qu'une fois",
+  "av.log.trie_search": "Chercher « {word} » depuis la racine",
+  "av.log.trie_miss": "« {parent} » n'a pas de fils « {char} » : le mot « {word} » n'est pas dans le trie",
+  "av.log.trie_miss_root": "La racine n'a pas de fils « {char} » : le mot « {word} » n'est pas dans le trie",
+  "av.log.trie_prefix": "Toutes les lettres sont trouvées, mais « {word} » n'est pas marqué comme mot : ce n'est qu'un préfixe",
+  "av.log.trie_found": "Toutes les lettres sont trouvées et « {word} » est marqué comme mot : trouvé",
+
   "trie.name": "Trie",
+  "trie.modes.insert.label": "Insertion",
+  "trie.modes.insert.desc": "Insertion dans un trie : un mot descend de la racine lettre par lettre. Si le fils pour la lettre suivante existe, il est réutilisé ; sinon, un nouveau nœud est créé. Le dernier nœud est marqué comme fin d'un mot. Les mots qui ont un préfixe commun en partagent les nœuds.",
+
+  "trie.details.insert.principles": [
+    "Partir de la racine, qui représente le préfixe vide",
+    "Pour chaque lettre du mot, chercher le fils qui porte cette lettre",
+    "S'il existe, y descendre : ce préfixe est déjà stocké",
+    "S'il n'existe pas, le créer et y descendre",
+    "Marquer le dernier nœud comme fin d'un mot"
+  ],
+  "trie.details.insert.concepts": [
+    { "term": "Arbre préfixe", "definition": "Un autre nom du trie. Le chemin de la racine à un nœud épelle un préfixe, et tous les mots qui commencent par ce préfixe sont sous ce nœud." },
+    { "term": "Marque de fin de mot", "definition": "Un indicateur sur un nœud. Sans lui, impossible de savoir si « car » a été stocké ou n'est que le début de « card »." },
+    { "term": "Préfixes partagés", "definition": "Les mots qui commencent de la même façon partagent les nœuds de leur partie commune. Plus ils en partagent, plus on économise de mémoire." },
+    { "term": "Fils d'un nœud", "definition": "Rangés dans un tableau avec une place par lettre de l'alphabet (rapide, mais gourmand) ou dans une table de hachage (compacte, un peu plus lente)." },
+    { "term": "Arbre radix", "definition": "Un trie compressé : une chaîne de nœuds à fils unique est fusionnée en un seul nœud qui contient plusieurs lettres." }
+  ],
+  "trie.details.insert.tradeoffs.pros": [
+    "Le temps ne dépend que de la longueur du mot, pas du nombre de mots stockés",
+    "Les préfixes communs ne sont stockés qu'une fois",
+    "Pas de fonction de hachage ni de collisions",
+    "Les mots sortent dans l'ordre alphabétique"
+  ],
+  "trie.details.insert.tradeoffs.cons": [
+    "Un nœud par lettre : les liens vers les fils peuvent prendre plus de mémoire que les mots eux-mêmes",
+    "Les nœuds sont dispersés en mémoire, le cache du processeur aide peu",
+    "Des mots avec peu de préfixes communs n'y gagnent rien",
+    "Pour la seule recherche exacte, une table de hachage est en général plus rapide et plus compacte"
+  ],
+  "trie.details.insert.tradeoffs.whenToUse": "Utilisez un trie quand les préfixes comptent : autocomplétion, correction orthographique, routage IP (plus long préfixe correspondant), jeux de lettres. Pour la seule recherche exacte, prenez une table de hachage.",
+
+  "trie.modes.search.label": "Recherche",
+  "trie.modes.search.desc": "Recherche dans un trie : suivre les lettres du mot depuis la racine vers le bas. S'il manque un fils, le mot n'y est pas. Si toutes les lettres sont trouvées, la marque du dernier nœud distingue un mot stocké d'un simple préfixe.",
+
+  "trie.details.search.principles": [
+    "Partir de la racine et prendre les lettres du mot une par une",
+    "Descendre vers le fils qui porte la lettre suivante",
+    "S'il n'y a pas un tel fils, le mot n'est pas dans le trie : s'arrêter aussitôt",
+    "Quand il n'y a plus de lettres, regarder la marque du dernier nœud",
+    "S'il est marqué, le mot est trouvé ; sinon, ce n'est qu'un préfixe d'autres mots"
+  ],
+  "trie.details.search.concepts": [
+    { "term": "Sortie anticipée", "definition": "La recherche s'arrête à la première lettre manquante : un mot absent est donc souvent écarté après une ou deux étapes." },
+    { "term": "Requête par préfixe", "definition": "La même descente, sans vérifier la marque à la fin, répond à une autre question : y a-t-il un mot qui commence ainsi ?" },
+    { "term": "Autocomplétion", "definition": "Descendre au nœud du préfixe saisi, puis rassembler tous les nœuds marqués en dessous." },
+    { "term": "Plus long préfixe correspondant", "definition": "Retenir en descendant le dernier nœud marqué : c'est le plus long mot stocké par lequel le texte commence. C'est ainsi que les routeurs choisissent une route pour une adresse IP." }
+  ],
+  "trie.details.search.tradeoffs.pros": [
+    "O(L) dans le pire cas, et souvent moins grâce à la sortie anticipée",
+    "Distingue un mot stocké d'un préfixe",
+    "La même structure répond aux requêtes par préfixe et à l'autocomplétion",
+    "Pas besoin de calculer un hachage du mot"
+  ],
+  "trie.details.search.tradeoffs.cons": [
+    "Chaque lettre est un saut vers un autre endroit de la mémoire",
+    "Une table de hachage est en général plus rapide pour la recherche exacte",
+    "Chercher par la fin ou le milieu d'un mot demande d'autres structures, par exemple un arbre des suffixes"
+  ],
+  "trie.details.search.tradeoffs.whenToUse": "Utilisez la recherche dans un trie pour l'autocomplétion, les dictionnaires et les tables de routage — partout où le début d'une clé compte. Pour trouver un mot n'importe où dans un texte, utilisez KMP, Boyer-Moore ou une structure de suffixes.",
+
+  "trie.depRules": [
+    { "name": "Temps", "role": "O(L) — L est la longueur du mot ; le nombre de mots stockés n'a pas d'importance" },
+    { "name": "Espace", "role": "O(nombre total de lettres) nœuds, chacun avec des liens vers ses fils" },
+    { "name": "Recherche par préfixe", "role": "Oui — chaque nœud est un préfixe, tous ses mots sont en dessous" },
+    { "name": "Collisions", "role": "Aucune — contrairement à une table de hachage" },
+    { "name": "Sortie triée", "role": "Oui — en profondeur, avec les fils dans l'ordre alphabétique" },
+    { "name": "Structure de données", "role": "Un arbre avec une lettre par nœud" }
+  ],
+
+  "av.knapsack.item": "poids {weight}, valeur {value}",
+  "av.knapsack.table": "Lignes : objets, colonnes : capacité de 0 à {capacity}",
+  "av.knapsack.capacity": "Capacité :",
+
+  "av.legend.knap_best": "Meilleure valeur",
+  "av.legend.knap_taken": "Objet pris",
+  "av.legend.knap_left": "Objet non pris",
+
+  "av.log.knap_heavy": "L'objet {i} pèse {weight} et ne tient pas dans {j} : il ne reste que dp[{above}][{j}] = {skip}",
+  "av.log.knap_read": "Sans l'objet {i} : dp[{above}][{j}] = {skip}. Avec lui : {gain} + dp[{above}][{rest}] = {take}",
+  "av.log.knap_take": "dp[{i}][{j}] = {value} : l'objet {i} vaut la peine d'être pris",
+  "av.log.knap_skip": "dp[{i}][{j}] = {value} : autant que sans l'objet {i}",
+  "av.log.knap_result": "La meilleure valeur pour la capacité {j} est {value}",
+  "av.log.knap_taken": "dp[{i}][{j}] ≠ dp[{above}][{j}] : l'objet {i} est pris, il reste une capacité de {rest}",
+  "av.log.knap_left": "dp[{i}][{j}] = dp[{above}][{j}] : l'objet {i} n'est pas pris",
+  "av.log.knap_items": "Objets à prendre : {items}. Poids total {weight}, valeur totale {value}",
+  "av.log.knap_nothing": "Aucun objet ne tient dans le sac à dos",
+  "av.log.knap_zero": "La ligne 0 et la colonne 0 sont à zéro : sans objets ou sans capacité, il n'y a pas de valeur",
+
   "knapsack.name": "Sac à dos",
+  "knapsack.modes.tabulation.label": "Tabulation",
+  "knapsack.modes.tabulation.desc": "Sac à dos 0/1, ascendant : dp[i][w] est la meilleure valeur que donnent les i premiers objets dans un sac de capacité w. Chaque objet est pris une fois ou pas du tout, et la meilleure des deux options va dans la table. Un retour arrière depuis la dernière cellule indique quels objets prendre.",
+
+  "knapsack.details.tabulation.principles": [
+    "Cas de base : sans objets ou sans capacité, la valeur est 0",
+    "Sans l'objet i, la valeur est celle du dessus, dp[i−1][w]",
+    "Avec l'objet i, s'il tient : sa valeur plus dp[i−1][w − poids], le meilleur usage de la capacité restante",
+    "dp[i][w] est la plus grande des deux",
+    "La réponse est dans la dernière cellule, dp[n][W]",
+    "Retour arrière : là où une cellule diffère de celle du dessus, l'objet a été pris"
+  ],
+  "knapsack.details.tabulation.concepts": [
+    { "term": "Choix 0/1", "definition": "Un objet est pris en entier ou pas du tout ; on ne peut ni le partager ni le prendre deux fois. S'il est divisible, un algorithme glouton suffit ; s'il peut être pris plusieurs fois, c'est le sac à dos non borné." },
+    { "term": "Sous-structure optimale", "definition": "Si l'objet i fait partie de la meilleure sélection pour la capacité w, alors le reste de la sélection est le meilleur pour les i−1 premiers objets et la capacité w − poids." },
+    { "term": "Pourquoi pas glouton", "definition": "L'objet au meilleur rapport valeur/poids peut laisser un vide que rien ne remplit. La table compare les deux choix à chaque étape et ne commet jamais cette erreur." },
+    { "term": "Temps pseudo-polynomial", "definition": "Le travail grandit avec le nombre W lui-même. Un chiffre de plus dans W rend la table dix fois plus large : les capacités énormes sont hors de portée." },
+    { "term": "Applications", "definition": "Choisir des projets dans un budget, charger un camion, découper un matériau, répartir des ressources, sélectionner des annonces pour un espace limité." }
+  ],
+  "knapsack.details.tabulation.tradeoffs.pros": [
+    "Trouve toujours la meilleure valeur",
+    "Simple : deux boucles imbriquées et un choix entre deux nombres",
+    "La table donne aussi les réponses pour toutes les capacités plus petites",
+    "Le retour arrière retrouve les objets choisis"
+  ],
+  "knapsack.details.tabulation.tradeoffs.cons": [
+    "Peu praticable pour de très grandes capacités",
+    "Les poids doivent être des nombres entiers",
+    "La table complète prend O(n · W) en mémoire s'il faut retrouver les objets",
+    "Avec beaucoup d'objets et une capacité énorme, il faut un algorithme par séparation et évaluation (branch and bound) ou une approximation"
+  ],
+  "knapsack.details.tabulation.tradeoffs.whenToUse": "Utilisez la table quand la capacité est modérée et que les poids sont entiers. Si les objets sont divisibles, un algorithme glouton suffit ; si la capacité est énorme et les valeurs petites, construisez plutôt la table sur les valeurs.",
+
+  "knapsack.depRules": [
+    { "name": "Temps", "role": "O(n · W) — n objets, capacité W, chaque cellule est calculée une fois" },
+    { "name": "Espace", "role": "O(n · W) — table complète ; une ligne, O(W), suffit pour la valeur seule" },
+    { "name": "Optimalité", "role": "Oui — contrairement au choix glouton par valeur par unité de poids" },
+    { "name": "Classe de complexité", "role": "Pseudo-polynomial — W est un nombre, pas la taille de l'entrée" },
+    { "name": "Poids", "role": "Nombres entiers positifs" },
+    { "name": "Retour arrière", "role": "O(n) — retrouve les objets choisis" }
+  ],
+
+  "av.lcs.label": "LCS :",
+
+  "av.legend.lcs_length": "Longueur de la LCS",
+  "av.legend.lcs_char": "Caractère de la LCS",
+  "av.legend.way_back": "Chemin de retour",
+
+  "av.log.lcs_fill_match": "dp[{i}][{j}] = ↖ {diag} + 1 = {value}",
+  "av.log.lcs_fill_max": "dp[{i}][{j}] = max(↑ {up}, ← {left}) = {value}",
+  "av.log.lcs_result": "La longueur de la plus longue sous-séquence commune est {value}",
+  "av.log.lcs_trace_match": "({i},{j}) ↖ « {c1} » est dans les deux chaînes : le prendre",
+  "av.log.lcs_trace_up": "({i},{j}) ↑ écarter « {c1} » de la première chaîne",
+  "av.log.lcs_trace_left": "({i},{j}) ← écarter « {c2} » de la seconde chaîne",
+  "av.log.lcs_string": "L'une des plus longues sous-séquences communes : « {lcs} »",
+  "av.log.lcs_empty": "Les chaînes n'ont aucun caractère en commun",
+  "av.log.lcs_zero": "La ligne 0 et la colonne 0 sont à zéro : une chaîne vide n'a rien en commun avec aucune autre",
+
   "lcs.name": "LCS",
+  "lcs.modes.tabulation.label": "Tabulation",
+  "lcs.modes.tabulation.desc": "Plus longue sous-séquence commune (LCS), ascendant : dp[i][j] est la longueur de la plus longue suite de caractères que les i premiers caractères de s1 et les j premiers de s2 ont en commun, dans le même ordre mais pas forcément côte à côte. Un retour arrière depuis la dernière cellule lit la sous-séquence elle-même.",
+
+  "lcs.details.tabulation.principles": [
+    "Cas de base : une chaîne vide n'a rien en commun avec aucune autre, donc la ligne 0 et la colonne 0 sont à zéro",
+    "Si s1[i−1] == s2[j−1], le caractère rejoint la sous-séquence : dp[i][j] = dp[i−1][j−1] + 1",
+    "Sinon, l'un des deux caractères est écarté : dp[i][j] = max(dp[i−1][j], dp[i][j−1])",
+    "La longueur de la réponse est dans la dernière cellule, dp[m][n]",
+    "Retour arrière depuis dp[m][n] : chaque pas en diagonale ↖ donne un caractère de la sous-séquence, le dernier d'abord"
+  ],
+  "lcs.details.tabulation.concepts": [
+    { "term": "Sous-séquence", "definition": "Ce qui reste d'une chaîne quand on enlève certains caractères : l'ordre reste, les trous sont permis. « ACE » est une sous-séquence de « ABCDE ». Une sous-chaîne, elle, n'a pas de trous." },
+    { "term": "Sous-structure optimale", "definition": "La réponse pour deux chaînes se construit à partir des réponses pour les mêmes chaînes sans leurs derniers caractères : chaque cellule n'a besoin que de ses trois voisines." },
+    { "term": "Correspondance", "definition": "Quand les derniers caractères sont égaux, prendre les deux n'est jamais pire que d'en écarter un. C'est pourquoi la valeur en diagonale plus un est toujours juste." },
+    { "term": "Plusieurs réponses", "definition": "Quand les valeurs du dessus et de gauche sont égales, les deux chemins mènent à une réponse de même longueur. Ici, le retour arrière monte dans ce cas." },
+    { "term": "LCS et distance d'édition", "definition": "Si seules les insertions et les suppressions sont permises, la distance d'édition vaut m + n − 2 · LCS. C'est ainsi que diff trouve le plus petit ensemble de lignes modifiées." }
+  ],
+  "lcs.details.tabulation.tradeoffs.pros": [
+    "Trouve toujours la plus longue sous-séquence commune",
+    "Le retour arrière donne la sous-séquence elle-même, pas seulement sa longueur",
+    "Fonctionne pour toutes les suites : caractères, lignes d'un fichier, bases d'ADN",
+    "Temps prévisible : seules les longueurs comptent"
+  ],
+  "lcs.details.tabulation.tradeoffs.cons": [
+    "O(m · n) en temps et en mémoire, c'est trop pour de très longues suites",
+    "Pas de sortie anticipée : toute la table est remplie même pour des chaînes égales",
+    "Trouve l'une des réponses possibles, pas toutes",
+    "Deux lignes économisent la mémoire, mais on ne peut plus retrouver directement la sous-séquence"
+  ],
+  "lcs.details.tabulation.tradeoffs.whenToUse": "Utilisez LCS pour comparer des versions d'un texte (diff, git), aligner des séquences d'ADN et mesurer la ressemblance de deux suites. Pour de longs fichiers presque égaux, l'algorithme de Myers est bien plus rapide ; pour économiser la mémoire, utilisez l'algorithme de Hirschberg.",
+
+  "lcs.depRules": [
+    { "name": "Temps", "role": "O(m · n) — chaque cellule est calculée une fois" },
+    { "name": "Espace", "role": "O(m · n) — table complète ; deux lignes suffisent pour la longueur seule" },
+    { "name": "Ordre des caractères", "role": "Conservé — mais ils n'ont pas à être côte à côte" },
+    { "name": "Réponse unique", "role": "Non — il peut y avoir plusieurs sous-séquences de même longueur" },
+    { "name": "Retour arrière", "role": "O(m + n) — retrouve la sous-séquence" },
+    { "name": "Meilleur cas", "role": "O(m · n) — identique au pire (pas de sortie anticipée)" }
+  ],
+
+  "av.lis.dp": "dp[i] : longueur de la plus longue sous-séquence croissante qui finit en arr[i]",
+
+  "av.legend.lis_member": "Dans la sous-séquence",
+
+  "av.log.lis_base": "arr[{i}]={a} seul est une sous-séquence de longueur 1 : dp[{i}] = 1",
+  "av.log.lis_not_less": "arr[{j}]={b} ≥ arr[{i}]={a} : {a} ne peut pas le suivre",
+  "av.log.lis_better": "arr[{j}]={b} < arr[{i}]={a} : dp[{j}] + 1 = {length} > {known} — plus longue",
+  "av.log.lis_no_better": "arr[{j}]={b} < arr[{i}]={a} : dp[{j}] + 1 = {length} ≤ {known} — pas plus longue que celle qu'on connaît",
+  "av.log.lis_extend": "dp[{i}] = {length} : arr[{i}]={a} suit arr[{j}]={b}",
+  "av.log.lis_result": "La plus grande longueur est dp[{i}] = {length} : la sous-séquence finit en arr[{i}]={a}",
+  "av.log.lis_first": "arr[{i}]={a} est le premier élément de la sous-séquence",
+  "av.log.lis_trace": "arr[{i}]={a} est dans la sous-séquence, arr[{j}]={b} est juste avant",
+  "av.log.lis_list": "L'une des plus longues sous-séquences croissantes : {list}",
+
   "lis.name": "LIS",
-  "coin-change.name": "Rendu de monnaie"
+  "lis.modes.tabulation.label": "Tabulation",
+  "lis.modes.tabulation.desc": "Plus longue sous-séquence croissante (LIS), ascendant : dp[i] est la longueur de la plus longue sous-séquence croissante qui finit en arr[i]. Chaque élément regarde tous les éléments plus petits qui le précèdent et prolonge la plus longue de leurs sous-séquences.",
+
+  "lis.details.tabulation.principles": [
+    "Un élément seul est une sous-séquence de longueur 1 : commencer par dp[i] = 1",
+    "Regarder chaque élément arr[j] avant arr[i]",
+    "Si arr[j] < arr[i], alors arr[i] peut le suivre : dp[i] = max(dp[i], dp[j] + 1)",
+    "Retenir le j qui a donné la meilleure longueur : c'est l'élément précédent de la sous-séquence",
+    "La réponse est le plus grand dp[i], qui n'est pas toujours le dernier",
+    "Remonter les éléments précédents pour lire la sous-séquence"
+  ],
+  "lis.details.tabulation.concepts": [
+    { "term": "Sous-séquence croissante", "definition": "Des éléments pris de gauche à droite, chacun plus grand que le précédent. Les trous sont permis : 2, 5, 9 est une sous-séquence croissante de 2, 8, 5, 3, 9." },
+    { "term": "Finit en i", "definition": "La clé de la solution. Connaître seulement la meilleure longueur jusqu'ici ne suffit pas : pour prolonger une sous-séquence, il faut connaître son dernier élément." },
+    { "term": "Élément précédent", "definition": "Pour chaque i, le j qui a donné sa valeur à dp[i]. Ces liens mènent de la fin de la sous-séquence à son début." },
+    { "term": "La version O(n log n)", "definition": "Pour chaque longueur, garder le plus petit dernier élément possible. Cette liste est toujours triée, donc la recherche binaire trouve la place de chaque nouvel élément. L'idée est connue sous le nom de patience sorting." },
+    { "term": "LIS et LCS", "definition": "La plus longue sous-séquence croissante est la plus longue sous-séquence commune au tableau et à sa copie triée sans répétitions." }
+  ],
+  "lis.details.tabulation.tradeoffs.pros": [
+    "Simple : deux boucles imbriquées sur le tableau",
+    "Retrouve la sous-séquence elle-même, pas seulement sa longueur",
+    "Facile à adapter : ordre non décroissant, plus grande somme, paires de nombres (enveloppes emboîtées)",
+    "Demande peu de mémoire"
+  ],
+  "lis.details.tabulation.tradeoffs.cons": [
+    "O(n²) est lent pour les tableaux de plus d'une dizaine de milliers d'éléments",
+    "La version O(n log n) est plus rapide, mais plus difficile à adapter à d'autres conditions",
+    "Trouve l'une des réponses possibles, pas toutes",
+    "Compare chaque paire même quand le tableau est déjà trié"
+  ],
+  "lis.details.tabulation.tradeoffs.whenToUse": "Utilisez la version O(n²) pour les tableaux courts et pour les variantes du problème avec des conditions supplémentaires. Pour les longs tableaux, utilisez la version O(n log n) avec recherche binaire. Applications typiques : comparaison de listes avec peu de déplacements, analyse de tendances, boîtes gigognes.",
+
+  "lis.depRules": [
+    { "name": "Temps", "role": "O(n²) — chaque élément est comparé à tous ceux qui le précèdent" },
+    { "name": "Version plus rapide", "role": "O(n log n) — recherche binaire parmi les plus petits derniers éléments" },
+    { "name": "Espace", "role": "O(n) — une longueur et l'élément précédent pour chaque élément" },
+    { "name": "Ordre des éléments", "role": "Conservé — mais ils n'ont pas à être côte à côte" },
+    { "name": "Éléments égaux", "role": "Ne peuvent pas se suivre : la sous-séquence est strictement croissante" },
+    { "name": "Réponse unique", "role": "Non — il peut y avoir plusieurs sous-séquences de même longueur" }
+  ],
+
+  "av.coin.set": "Pièces :",
+  "av.coin.amount": "Montant :",
+  "av.coin.taken": "Prises :",
+  "av.coin.dp": "dp[a] : plus petit nombre de pièces pour le montant a",
+  "av.coin.last": "last[a] : dernière pièce pour le montant a",
+
+  "av.log.coin_base": "dp[0] = 0 : le montant 0 ne demande aucune pièce",
+  "av.log.coin_unreachable": "Montant {amount}, pièce {coin} : le reste {rest} est impossible à former",
+  "av.log.coin_better": "Montant {amount}, pièce {coin} : dp[{rest}] + 1 = {sum} < {best} — mieux",
+  "av.log.coin_worse": "Montant {amount}, pièce {coin} : dp[{rest}] + 1 = {sum} ≥ {best} — pas mieux",
+  "av.log.coin_none": "dp[{amount}] = ∞ : le montant {amount} est impossible à former",
+  "av.log.coin_fill": "dp[{amount}] = {value}, la dernière pièce est {coin}",
+  "av.log.coin_result": "Le moins de pièces pour le montant {amount} : {value}",
+  "av.log.coin_impossible": "Impossible de former le montant {amount} avec les pièces {coins}",
+  "av.log.coin_trace": "La dernière pièce pour {amount} est {coin} : la prendre, il reste {rest}",
+  "av.log.coin_sum": "{amount} = {sum}",
+
+  "coin-change.name": "Rendu de monnaie",
+  "coin-change.modes.tabulation.label": "Tabulation",
+  "coin-change.modes.tabulation.desc": "Rendu de monnaie, ascendant : dp[a] est le plus petit nombre de pièces qui forment le montant a, et chaque pièce peut servir autant de fois qu'on veut. Pour chaque montant, chaque pièce est essayée comme dernière : il en faut une de plus que pour le montant sans elle. Un montant impossible à former reste à ∞.",
+
+  "coin-change.details.tabulation.principles": [
+    "Cas de base : le montant 0 ne demande aucune pièce, dp[0] = 0",
+    "Parcourir les montants de 1 jusqu'à celui qui est demandé",
+    "Essayer comme dernière chaque pièce c qui ne dépasse pas le montant : dp[a − c] + 1",
+    "Garder le plus petit nombre et la pièce qui l'a donné",
+    "Si aucune pièce ne mène au montant, il est impossible à former : dp[a] = ∞",
+    "Retour arrière : prendre la dernière pièce du montant, la soustraire et répéter jusqu'à 0"
+  ],
+  "coin-change.details.tabulation.concepts": [
+    { "term": "Dernière pièce", "definition": "Quelle que soit la meilleure sélection de pièces, l'une d'elles est posée en dernier. Sans elle, le reste doit être la meilleure sélection pour un montant plus petit, et celle-ci est déjà dans la table." },
+    { "term": "Pourquoi pas glouton", "definition": "Prendre d'abord la plus grosse pièce marche pour les euros et les dollars, mais pas pour n'importe quel jeu de pièces. Pour le montant 6 et les pièces 1, 3, 4, cela donne 4 + 1 + 1 au lieu de 3 + 3." },
+    { "term": "Montant inaccessible", "definition": "Avec les pièces 3 et 5, les montants 1, 2, 4 et 7 sont impossibles à former. Ces cellules contiennent ∞, et ajouter une pièce à ∞ donne encore ∞." },
+    { "term": "Sac à dos non borné", "definition": "Un problème parent : chaque pièce peut servir plusieurs fois, donc on lit et on remplit la même ligne." },
+    { "term": "Nombre de façons", "definition": "Un problème frère : de combien de façons peut-on former le montant ? La table est la même, mais on additionne les valeurs au lieu de prendre la plus petite, avec les pièces dans la boucle extérieure." }
+  ],
+  "coin-change.details.tabulation.tradeoffs.pros": [
+    "Trouve le moins de pièces pour n'importe quel jeu de pièces",
+    "Un seul passage donne aussi les réponses pour tous les montants plus petits",
+    "Ne demande qu'une ligne de mémoire",
+    "Indique quand un montant est impossible à former"
+  ],
+  "coin-change.details.tabulation.tradeoffs.cons": [
+    "Peu praticable pour de très grands montants",
+    "Plus lent que le choix glouton, qui suffit pour l'argent ordinaire",
+    "Les montants doivent être des nombres entiers",
+    "Suppose une réserve illimitée de chaque pièce"
+  ],
+  "coin-change.details.tabulation.tradeoffs.whenToUse": "Utilisez la programmation dynamique quand le jeu de pièces est quelconque : distributeurs avec des pièces inhabituelles, emballage de marchandises en quantités fixes, découpage d'une tâche en blocs de tailles données. Pour les systèmes monétaires ordinaires, le choix glouton donne le même résultat plus vite.",
+
+  "coin-change.depRules": [
+    { "name": "Temps", "role": "O(A · k) — montant A, k sortes de pièces" },
+    { "name": "Espace", "role": "O(A) — une ligne" },
+    { "name": "Optimalité", "role": "Oui — pour n'importe quel jeu de pièces" },
+    { "name": "Choix glouton", "role": "Échoue sur certains jeux : 6 avec 1, 3, 4, c'est 3 + 3, pas 4 + 1 + 1" },
+    { "name": "Montants impossibles", "role": "Détectés — la cellule reste à ∞" },
+    { "name": "Classe de complexité", "role": "Pseudo-polynomial — A est un nombre, pas la taille de l'entrée" }
+  ]
 }

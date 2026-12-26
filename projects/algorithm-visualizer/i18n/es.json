@@ -1357,14 +1357,658 @@
     { "name": "Calidad de la heurística", "role": "Mejor h \u2192 menos expansiones; h\u22610 degenera a Dijkstra" },
     { "name": "Estructura de datos", "role": "Cola de prioridad con clave f = g + h" }
   ],
+
+  "av.stat.passes": "Pasadas",
+  "av.stat.edges_checked": "Aristas revisadas",
+  "av.stat.relaxations": "Relajaciones",
+
+  "av.bf.order": "Aristas en el orden de una pasada:",
+
+  "av.legend.bf_unreached": "No alcanzado (∞)",
+  "av.legend.bf_reached": "Alcanzado",
+  "av.legend.sp_tree_edge": "Árbol de caminos más cortos",
+  "av.legend.negative_cycle": "Ciclo negativo",
+
+  "av.log.bf_init": "dist[{node}] = 0, todas las demás distancias son ∞. Un camino más corto tiene como máximo {passes} aristas, así que bastan {passes} pasadas",
+  "av.log.bf_pass_check": "Pasada de comprobación: si después de {passes} pasadas aún se puede relajar una arista, hay un ciclo negativo",
+  "av.log.bf_pass": "Pasada {pass} de {passes}: relajar todas las aristas en el orden de la lista",
+  "av.log.bf_edge_unreached": "Arista {from}→{to}: {from} aún no se ha alcanzado (∞) — omitir",
+  "av.log.bf_edge_worse": "Arista {from}→{to}: {dist} {term} = {sum} ≥ {known} — sin mejora",
+  "av.log.bf_relax": "Arista {from}→{to}: {dist} {term} = {sum} < {known} — relajar: dist[{to}] = {sum}",
+  "av.log.bf_complete_early": "La pasada {pass} no cambió nada: las distancias son definitivas y no hay ciclo negativo",
+  "av.log.bf_complete": "Después de {passes} pasadas ya no se puede relajar ninguna arista: las distancias son definitivas y no hay ciclo negativo",
+  "av.log.bf_cycle": "La arista {from}→{to} todavía se puede relajar: {dist} {term} = {sum} < {known}. Ciclo negativo {cycle}, peso total {weight}",
+
+  "ui.log.type.CYCLE": "CICLO",
+
   "bellman-ford.name": "Bellman-Ford",
+  "bellman-ford.modes.standard.label": "Estándar",
+  "bellman-ford.modes.standard.desc": "Bellman-Ford encuentra los caminos más cortos desde un nodo origen en un grafo dirigido cuyas aristas pueden tener peso negativo. Relaja todas las aristas una y otra vez: después de la pasada k se conocen todos los caminos más cortos de hasta k aristas, así que bastan V − 1 pasadas. Una pasada que no cambia nada termina el trabajo antes.",
+
+  "bellman-ford.details.standard.principles": [
+    "Poner a 0 la distancia del origen y a ∞ la de todos los demás nodos",
+    "Una pasada: para cada arista u→v, si dist[u] + peso < dist[v], actualizar dist[v] (relajar la arista)",
+    "Repetir la pasada V − 1 veces: un camino más corto tiene como máximo V − 1 aristas",
+    "Si una pasada no cambia nada, las distancias son definitivas: parar antes",
+    "Una pasada más muestra si aún se puede relajar alguna arista, lo que significa un ciclo negativo"
+  ],
+  "bellman-ford.details.standard.concepts": [
+    { "term": "Relajación", "definition": "Actualizar la distancia de un nodo cuando una arista ofrece un camino más corto: si dist[u] + peso(u,v) < dist[v], entonces dist[v] = dist[u] + peso(u,v)." },
+    { "term": "Pasada", "definition": "Una vuelta por todas las aristas en un orden fijo. Después de la pasada k son definitivas las distancias de todos los nodos cuyo camino más corto tiene como máximo k aristas." },
+    { "term": "Arista negativa", "definition": "Una arista que acorta el camino, por ejemplo un descuento o una ganancia. Dijkstra falla con estas aristas porque nunca vuelve a un nodo finalizado; Bellman-Ford no da nada por finalizado hasta el final." },
+    { "term": "Árbol de caminos más cortos", "definition": "Para cada nodo, la arista que le dio su distancia actual. Siguiendo esas aristas hacia atrás se llega al origen por un camino más corto." },
+    { "term": "Orden de las aristas", "definition": "El resultado no depende de él, pero el número de pasadas sí: una arista que va antes que la que mejora su inicio se relaja con una distancia obsoleta y necesita otra pasada. «Reiniciar» mezcla las aristas: compare el número de pasadas." }
+  ],
+  "bellman-ford.details.standard.tradeoffs.pros": [
+    "Funciona con pesos negativos",
+    "Detecta los ciclos negativos accesibles desde el origen",
+    "Muy simple: dos bucles anidados sobre una lista de aristas, sin cola de prioridad",
+    "A cada nodo le basta con lo que saben sus vecinos, por lo que sirve para el enrutamiento distribuido (protocolos de vector de distancias como RIP)",
+    "Termina antes si una pasada no cambia nada"
+  ],
+  "bellman-ford.details.standard.tradeoffs.cons": [
+    "O(V · E) es mucho más lento que el O((V + E) log V) de Dijkstra",
+    "Revisa todas las aristas en cada pasada, incluso lejos de donde cambian las distancias",
+    "El número de pasadas depende del orden de las aristas",
+    "Solo encuentra caminos desde un único origen; para todos los pares hace falta Floyd-Warshall o Johnson"
+  ],
+  "bellman-ford.details.standard.tradeoffs.whenToUse": "Use Bellman-Ford cuando los pesos puedan ser negativos o haya que detectar ciclos negativos, por ejemplo en el arbitraje de divisas. Con pesos no negativos, Dijkstra es más rápido.",
+
+  "bellman-ford.modes.negative-cycle.label": "Ciclo negativo",
+  "bellman-ford.modes.negative-cycle.desc": "El mismo algoritmo en un grafo con un ciclo de peso total negativo. Cada vuelta por ese ciclo acorta un camino, así que las distancias nunca se estabilizan: después de V − 1 pasadas todavía se puede relajar alguna arista, y así es como Bellman-Ford detecta el ciclo.",
+
+  "bellman-ford.details.negative-cycle.principles": [
+    "Hacer las V − 1 pasadas habituales por todas las aristas",
+    "Cada pasada acerca un poco más los nodos del ciclo negativo",
+    "Después de V − 1 pasadas, revisar las aristas una vez más",
+    "Una arista que todavía se puede relajar demuestra que hay un ciclo negativo",
+    "Seguir los padres hacia atrás desde esa arista para encontrar los nodos del ciclo"
+  ],
+  "bellman-ford.details.negative-cycle.concepts": [
+    { "term": "Ciclo negativo", "definition": "Un ciclo cuyos pesos suman menos de cero. Cada vuelta acorta el camino, así que los nodos accesibles desde él no tienen ningún camino más corto." },
+    { "term": "Por qué V − 1 pasadas", "definition": "Sin ciclos negativos, un camino más corto nunca pasa dos veces por el mismo nodo, así que tiene como máximo V − 1 aristas y V − 1 pasadas fijan todas las distancias. Una relajación posterior solo puede deberse a un ciclo." },
+    { "term": "Encontrar el ciclo", "definition": "Empezar en el final de la arista que aún se puede relajar y retroceder V pasos por los padres: así se llega con seguridad al interior del ciclo. Luego seguir los padres hasta que se repita el mismo nodo." },
+    { "term": "Arbitraje", "definition": "Si los pesos son los logaritmos de los tipos de cambio con signo menos, un ciclo negativo es una cadena de cambios que termina con más dinero que al principio." }
+  ],
+  "bellman-ford.details.negative-cycle.tradeoffs.pros": [
+    "Avisa de que el problema no tiene solución en vez de devolver distancias falsas",
+    "Encuentra los nodos del ciclo, no solo el hecho de que existe",
+    "La comprobación cuesta solo una pasada más",
+    "Es la base de la detección de arbitraje y de la resolución de sistemas de restricciones de diferencias"
+  ],
+  "bellman-ford.details.negative-cycle.tradeoffs.cons": [
+    "Solo encuentra ciclos accesibles desde el origen",
+    "Necesita las V − 1 pasadas antes de la comprobación: no hay salida temprana mientras el ciclo cambia las distancias",
+    "Las distancias de los nodos accesibles desde el ciclo no significan nada",
+    "Informa de un ciclo, no de todos"
+  ],
+  "bellman-ford.details.negative-cycle.tradeoffs.whenToUse": "Use esta comprobación cuando sean posibles los pesos negativos y una respuesta equivocada salga cara: detección de arbitraje, planificación con restricciones de diferencias, validación de un grafo antes del algoritmo de Johnson.",
+
+  "bellman-ford.depRules": [
+    { "name": "Tiempo", "role": "O(V · E) — hasta V − 1 pasadas por todas las aristas" },
+    { "name": "Espacio", "role": "O(V) — una distancia y un padre por nodo" },
+    { "name": "Camino más corto", "role": "Sí — del origen a cada nodo accesible" },
+    { "name": "Pesos negativos", "role": "Sí — a diferencia de Dijkstra" },
+    { "name": "Ciclos negativos", "role": "Se detectan — entonces no hay caminos más cortos" },
+    { "name": "Estructura de datos", "role": "Una simple lista de aristas, sin cola de prioridad" }
+  ],
+
+  "av.stat.tree_edges": "Aristas del árbol",
+  "av.stat.tree_weight": "Peso del árbol",
+
+  "av.kruskal.sorted": "Aristas por peso:",
+
+  "av.legend.mst_outside": "Fuera del árbol",
+  "av.legend.mst_inside": "En el árbol",
+  "av.legend.edge_tree": "Arista del árbol",
+  "av.legend.edge_rejected": "Arista rechazada",
+  "av.legend.set_label": "Conjunto del nodo",
+
+  "av.log.mst_complete": "Árbol de expansión mínima: {edges} aristas, peso total {weight}",
+  "av.log.kruskal_sort": "Ordenar las {count} aristas por peso, primero la más ligera. Cada nodo es un conjunto por sí solo",
+  "av.log.kruskal_check": "Arista {from}–{to} ({weight}): {from} está en el conjunto {a}, {to} en el conjunto {b}",
+  "av.log.kruskal_add": "Conjuntos distintos: añadir {from}–{to} al árbol, el conjunto {gone} se une al conjunto {kept}",
+  "av.log.kruskal_skip": "El mismo conjunto {a}: {from}–{to} cerraría un ciclo — omitir",
+
+  "ui.log.type.ADD": "AÑADIR",
+  "ui.log.type.SKIP": "OMITIR",
+
   "kruskal.name": "Kruskal",
+  "kruskal.modes.standard.label": "Estándar",
+  "kruskal.modes.standard.desc": "El algoritmo de Kruskal construye un árbol de expansión mínima: toma las aristas en orden de peso y añade cada una que une dos componentes distintas. Una estructura union-find dice en tiempo casi constante si una arista cerraría un ciclo.",
+
+  "kruskal.details.standard.principles": [
+    "Ordenar todas las aristas por peso, primero la más ligera",
+    "Al principio, cada nodo es un conjunto (una componente) por sí solo",
+    "Tomar la siguiente arista más ligera y encontrar los conjuntos de sus dos extremos",
+    "Conjuntos distintos: añadir la arista al árbol y unir los conjuntos",
+    "El mismo conjunto: la arista cerraría un ciclo — omitirla",
+    "Parar cuando el árbol tenga V − 1 aristas"
+  ],
+  "kruskal.details.standard.concepts": [
+    { "term": "Árbol de expansión mínima (MST)", "definition": "Un conjunto de aristas que conecta todos los nodos sin ciclos y con el menor peso total posible. En un grafo conexo de V nodos tiene V − 1 aristas." },
+    { "term": "Union-find (conjuntos disjuntos)", "definition": "Mantiene los nodos repartidos en conjuntos y sabe hacer dos cosas: decir a qué conjunto pertenece un nodo (find) y unir dos conjuntos (union). El nombre del conjunto se muestra debajo de cada nodo." },
+    { "term": "Propiedad del corte", "definition": "Se separen como se separen los nodos en dos grupos, la arista más ligera entre los grupos pertenece a un árbol de expansión mínima. Por eso la elección voraz es segura." },
+    { "term": "Detección del ciclo", "definition": "Una arista cuyos dos extremos están en el mismo conjunto uniría dos nodos que ya están conectados: cerraría un ciclo, así que se rechaza." },
+    { "term": "Algoritmo voraz", "definition": "Hace la elección que parece mejor en ese momento — la más ligera de las aristas que quedan — y nunca la deshace." }
+  ],
+  "kruskal.details.standard.tradeoffs.pros": [
+    "Simple: ordenar las aristas y recorrerlas una vez con union-find",
+    "Rápido en grafos dispersos, donde E está cerca de V",
+    "Funciona en un grafo no conexo: da un bosque de expansión mínima",
+    "Cómodo cuando las aristas vienen en una simple lista o ya están ordenadas",
+    "Admite pesos negativos sin ningún cambio"
+  ],
+  "kruskal.details.standard.tradeoffs.cons": [
+    "Necesita todas las aristas de antemano y tiene que ordenarlas",
+    "En grafos densos, la ordenación en O(E log E) lo hace más lento que Prim, al que con una matriz le basta O(V²)",
+    "Necesita una estructura union-find además del grafo",
+    "El resultado intermedio es un bosque, no un único árbol que crece"
+  ],
+  "kruskal.details.standard.tradeoffs.whenToUse": "Use Kruskal para grafos dispersos, para listas de aristas y siempre que las aristas sean fáciles de ordenar, por ejemplo en clustering, donde parar antes deja el número deseado de componentes. Para grafos densos dados como listas de adyacencia o como matriz, Prim suele ser la mejor opción.",
+
+  "kruskal.depRules": [
+    { "name": "Tiempo", "role": "O(E log E) — la mayor parte se va en ordenar las aristas" },
+    { "name": "Espacio", "role": "O(V + E) — la lista ordenada de aristas y los arreglos de union-find" },
+    { "name": "Resultado", "role": "Un árbol de expansión mínima; un bosque de expansión si el grafo no es conexo" },
+    { "name": "Pesos negativos", "role": "Sí — solo importa el orden de los pesos" },
+    { "name": "Tipo de grafo", "role": "Grafos ponderados no dirigidos" },
+    { "name": "Estructura de datos", "role": "Union-find (conjuntos disjuntos)" }
+  ],
+
+  "av.legend.edge_queued": "Arista en la cola",
+
+  "av.log.prim_start": "Inicio en {node}: el árbol es solo el nodo {node}",
+  "av.log.prim_offer": "Las aristas de {node} que salen del árbol entran en la cola: {list}",
+  "av.log.prim_offer_none": "Todas las aristas de {node} llevan a nodos del árbol: no entra nada en la cola",
+  "av.log.prim_take": "Extraer el mínimo: la arista {from}–{to} ({weight})",
+  "av.log.prim_add": "{to} está fuera del árbol: añadir {from}–{to} ({weight}), {to} se une al árbol",
+  "av.log.prim_skip": "{to} ya está en el árbol: {from}–{to} cerraría un ciclo — omitir",
+
   "prim.name": "Prim",
+  "prim.modes.standard.label": "Estándar",
+  "prim.modes.standard.desc": "El algoritmo de Prim hace crecer un árbol de expansión mínima desde un nodo: en cada paso toma la arista más ligera que sale del árbol y añade el nodo de su otro extremo. Una cola de prioridad guarda las aristas que salen del árbol.",
+
+  "prim.details.standard.principles": [
+    "Empezar con un árbol de un solo nodo",
+    "Poner en la cola de prioridad cada arista que va del nodo nuevo del árbol a un nodo de fuera",
+    "Extraer de la cola la arista más ligera",
+    "Si su otro extremo ya está en el árbol, la arista cerraría un ciclo — omitirla",
+    "Si no, añadir la arista y el nodo al árbol y seguir con las aristas de ese nodo",
+    "Parar cuando todos los nodos estén en el árbol"
+  ],
+  "prim.details.standard.concepts": [
+    { "term": "Árbol de expansión mínima (MST)", "definition": "Un conjunto de aristas que conecta todos los nodos sin ciclos y con el menor peso total posible. En un grafo conexo de V nodos tiene V − 1 aristas." },
+    { "term": "Frontera (corte)", "definition": "Las aristas con un extremo en el árbol y el otro fuera. Siempre se puede añadir la más ligera de ellas: es la propiedad del corte." },
+    { "term": "Eliminación perezosa", "definition": "Una arista sigue en la cola aunque sus dos extremos ya hayan entrado en el árbol. Se reconoce y se descarta en el momento de extraerla." },
+    { "term": "Cola de prioridad (min-heap)", "definition": "Siempre devuelve primero la arista más ligera. Añadir una arista y extraer la más ligera cuestan O(log n) cada una." },
+    { "term": "Prim y Dijkstra", "definition": "Los dos hacen crecer un árbol con una cola de prioridad. Dijkstra ordena la cola por la distancia al origen; Prim, por el peso de una sola arista." }
+  ],
+  "prim.details.standard.tradeoffs.pros": [
+    "Hace crecer un único árbol conexo: el resultado intermedio siempre es un árbol",
+    "Rápido en grafos densos; con una matriz de adyacencia funciona en O(V²) sin ningún heap",
+    "No hace falta ordenar las aristas, ni siquiera enumerarlas de antemano",
+    "Muy parecido a Dijkstra: quien conoce uno escribe fácilmente el otro",
+    "Admite pesos negativos sin ningún cambio"
+  ],
+  "prim.details.standard.tradeoffs.cons": [
+    "Solo cubre la componente del nodo inicial; un grafo no conexo necesita empezar de nuevo",
+    "La versión perezosa guarda aristas obsoletas en la cola",
+    "Necesita una cola de prioridad; la versión sin aristas obsoletas necesita además decrease-key",
+    "En grafos dispersos, Kruskal suele ser más simple e igual de rápido"
+  ],
+  "prim.details.standard.tradeoffs.whenToUse": "Use Prim para grafos densos, para grafos dados como listas de adyacencia o como matriz, y cuando el árbol deba crecer desde un nodo concreto. Para grafos dispersos o una lista de aristas ya preparada, Kruskal suele ser más simple.",
+
+  "prim.depRules": [
+    { "name": "Tiempo", "role": "O(E log V) — con un heap binario" },
+    { "name": "Espacio", "role": "O(V + E) — la cola puede contener una entrada obsoleta por cada arista" },
+    { "name": "Resultado", "role": "Un árbol de expansión mínima de la componente del nodo inicial" },
+    { "name": "Pesos negativos", "role": "Sí — solo importa el orden de los pesos" },
+    { "name": "Tipo de grafo", "role": "Grafos ponderados no dirigidos y conexos" },
+    { "name": "Estructura de datos", "role": "Cola de prioridad (min-heap) de las aristas que salen del árbol" }
+  ],
+
+  "av.stat.rotations": "Rotaciones",
+
+  "av.tree.values": "Valores:",
+  "av.tree.order": "Orden de inserción",
+
+  "av.legend.balance_check": "Comprobación del equilibrio",
+  "av.legend.out_of_balance": "Desequilibrado",
+  "av.legend.balance_factor": "Factor de equilibrio",
+
+  "av.log.rotate_left": "Rotación a la izquierda en {node}: {up} sube, {node} pasa a ser su hijo izquierdo",
+  "av.log.rotate_left_moved": "Rotación a la izquierda en {node}: {up} sube, {node} pasa a ser su hijo izquierdo y recibe {moved} como hijo derecho",
+  "av.log.rotate_right": "Rotación a la derecha en {node}: {up} sube, {node} pasa a ser su hijo derecho",
+  "av.log.rotate_right_moved": "Rotación a la derecha en {node}: {up} sube, {node} pasa a ser su hijo derecho y recibe {moved} como hijo izquierdo",
+  "av.log.tree_built": "Todos los valores están en el árbol: {count} nodos en {levels} niveles",
+  "av.log.avl_broken": "Equilibrio de {node}: {left} − {right} = {factor}. Desequilibrado, es el caso {turns}",
+  "av.log.avl_stop": "Equilibrio de {node}: {left} − {right} = {factor}. Su altura no ha cambiado, no hay nada que comprobar más arriba",
+  "av.log.avl_root": "Equilibrio de {node}: {left} − {right} = {factor}. Es la raíz, todo el árbol está equilibrado",
+  "av.log.avl_up": "Equilibrio de {node}: {left} − {right} = {factor}. Está permitido, pero el nodo ha crecido en altura: comprobar su padre",
+
+  "ui.log.type.BALANCE": "EQUILIBRIO",
+  "ui.log.type.ROTATE": "ROTAR",
+
   "avl-tree.name": "Árbol AVL",
+  "avl-tree.modes.insert.label": "Inserción",
+  "avl-tree.modes.insert.desc": "Inserción AVL: un valor baja a su sitio como en cualquier árbol binario de búsqueda y luego se comprueba cada nodo en el camino de vuelta. Donde un subárbol ha quedado dos niveles más alto que el otro, una rotación simple o doble devuelve el equilibrio, así que la altura siempre se mantiene en O(log n).",
+
+  "avl-tree.details.insert.principles": [
+    "Insertar el valor como en un árbol binario de búsqueda corriente",
+    "Volver a subir por el mismo camino y calcular el factor de equilibrio de cada nodo: la altura del subárbol izquierdo menos la del derecho",
+    "Un factor 0 significa que la altura del nodo no ha cambiado: nada por encima puede estar desequilibrado, parar",
+    "Un factor ±1 está permitido, pero el nodo ha crecido en altura: comprobar su padre",
+    "Un factor ±2 rompe la regla: una rotación simple o doble arregla el nodo y, con él, todo el árbol"
+  ],
+  "avl-tree.details.insert.concepts": [
+    { "term": "Propiedad AVL", "definition": "En cada nodo, las alturas de los dos subárboles difieren como máximo en uno. Lleva el nombre de Adelson-Velsky y Landis, que publicaron en 1962 el primer árbol autoequilibrado." },
+    { "term": "Factor de equilibrio", "definition": "La altura del subárbol izquierdo menos la del derecho. Se muestra junto a cada nodo: +1 si el lado izquierdo es más alto, −1 si lo es el derecho." },
+    { "term": "Rotación", "definition": "Gira un nodo y su hijo: el hijo sube, el nodo baja y un subárbol cambia de padre. El orden de los valores sigue igual, solo cambian las alturas." },
+    { "term": "Rotación simple (LL, RR)", "definition": "El valor nuevo está en el lado exterior: en el subárbol izquierdo del hijo izquierdo o en el subárbol derecho del hijo derecho. Basta una rotación." },
+    { "term": "Rotación doble (LR, RL)", "definition": "El valor nuevo está en el lado interior. La primera rotación, en el hijo, lo lleva al lado exterior; la segunda, en el nodo, devuelve el equilibrio." }
+  ],
+  "avl-tree.details.insert.tradeoffs.pros": [
+    "O(log n) garantizado para insertar, buscar y eliminar",
+    "Equilibrado de forma más estricta que un árbol rojo-negro, por lo que busca más rápido",
+    "Una entrada ordenada no es problema: el árbol nunca degenera en una lista",
+    "El recorrido en orden da una salida ordenada sin trabajo adicional"
+  ],
+  "avl-tree.details.insert.tradeoffs.cons": [
+    "Más rotaciones que en un árbol rojo-negro cuando los datos cambian a menudo",
+    "Al eliminar puede hacer falta una rotación en cada nivel hasta la raíz",
+    "Cada nodo tiene que guardar su altura o su factor de equilibrio",
+    "Más difícil de escribir que un árbol binario de búsqueda corriente"
+  ],
+  "avl-tree.details.insert.tradeoffs.whenToUse": "Use un árbol AVL cuando se busque mucho más de lo que se inserta y elimina, por ejemplo en diccionarios e índices en memoria. Si los datos cambian a menudo, un árbol rojo-negro suele ser la mejor opción.",
+
+  "avl-tree.depRules": [
+    { "name": "Tiempo", "role": "O(log n) — inserción, búsqueda y eliminación, también en el peor caso" },
+    { "name": "Espacio", "role": "O(n) — un nodo por valor, con su altura o su factor de equilibrio" },
+    { "name": "Altura", "role": "Como máximo alrededor de 1,44 · log₂ n" },
+    { "name": "Rotaciones por inserción", "role": "Como máximo 2 — una rotación simple o una doble" },
+    { "name": "Autoequilibrado", "role": "Sí — después de cada inserción y cada eliminación" },
+    { "name": "Salida ordenada", "role": "Sí — el recorrido en orden da una secuencia ordenada" }
+  ],
+
+  "av.stat.recolorings": "Recoloraciones",
+
+  "av.legend.rb_red": "Nodo rojo",
+  "av.legend.rb_black": "Nodo negro",
+  "av.legend.rb_conflict": "Dos rojos seguidos",
+
+  "av.log.rb_ok": "{node} es rojo y su padre {parent} es negro: se cumplen todas las reglas",
+  "av.log.rb_uncle_red": "{node} y su padre {parent} son rojos. El tío {uncle} también es rojo: basta con recolorear",
+  "av.log.rb_uncle_black": "{node} y su padre {parent} son rojos. El tío {uncle} es negro: hace falta una rotación",
+  "av.log.rb_uncle_none": "{node} y su padre {parent} son rojos. No hay tío, y un sitio vacío cuenta como negro: hace falta una rotación",
+  "av.log.rb_root": "La raíz siempre es negra: recolorear {black}",
+  "av.log.rb_recolor": "Recolorear de negro: {black}; de rojo: {red}",
+
+  "ui.log.type.RECOLOR": "RECOLOREAR",
+
   "red-black-tree.name": "Árbol rojo-negro",
+  "red-black-tree.modes.insert.label": "Inserción",
+  "red-black-tree.modes.insert.desc": "Inserción rojo-negro: un valor nuevo baja a su sitio como en cualquier árbol binario de búsqueda y se convierte en un nodo rojo. Si su padre también es rojo, una recoloración y como máximo dos rotaciones restablecen las reglas; gracias a ellas, el camino más largo hacia abajo es como máximo el doble de largo que el más corto.",
+
+  "red-black-tree.details.insert.principles": [
+    "Insertar el valor como en un árbol binario de búsqueda corriente y colorear de rojo el nodo nuevo",
+    "Si su padre es negro, se cumplen todas las reglas y la inserción ha terminado",
+    "Si el padre y el tío son rojos, colorearlos de negro y al abuelo de rojo, y luego comprobar el abuelo del mismo modo",
+    "Si el tío es negro o no existe, rotar: una vez si el nodo nuevo está en el lado exterior, dos si está en el interior",
+    "Al final, la raíz siempre es negra"
+  ],
+  "red-black-tree.details.insert.concepts": [
+    { "term": "Las reglas", "definition": "La raíz es negra. Un nodo rojo no tiene hijos rojos. Todo camino de un nodo a un sitio vacío pasa por el mismo número de nodos negros. Un sitio vacío cuenta como negro." },
+    { "term": "Altura negra", "definition": "El número de nodos negros en el camino que baja desde un nodo. Es el mismo en todos los caminos, así que un camino en el que se alternan rojos y negros es como máximo el doble de largo que uno todo negro." },
+    { "term": "Tío", "definition": "El otro hijo del abuelo. Su color decide cómo arreglar dos rojos seguidos: con un tío rojo basta con recolorear; con uno negro o inexistente hace falta una rotación." },
+    { "term": "Por qué un nodo nuevo es rojo", "definition": "Un nodo rojo no cambia el número de nodos negros en ningún camino. Lo peor que puede causar son dos rojos seguidos, y eso es más fácil de arreglar: con una recoloración y una o dos rotaciones." },
+    { "term": "Rotación", "definition": "Gira un nodo y su hijo: el hijo sube, el nodo baja y un subárbol cambia de padre. El orden de los valores sigue igual, solo cambian las alturas." }
+  ],
+  "red-black-tree.details.insert.tradeoffs.pros": [
+    "O(log n) garantizado para insertar, buscar y eliminar",
+    "Pocas rotaciones: como máximo 2 al insertar y 3 al eliminar",
+    "Más rápido que un árbol AVL cuando los datos cambian a menudo",
+    "Basta un bit más por nodo",
+    "La opción habitual para mapas y conjuntos ordenados en muchas bibliotecas"
+  ],
+  "red-black-tree.details.insert.tradeoffs.cons": [
+    "Puede ser más alto que un árbol AVL, por lo que busca algo más despacio",
+    "Muchos casos que tratar; la eliminación es especialmente delicada",
+    "Más lento que una tabla hash cuando el orden de las claves no importa",
+    "En disco es mejor un árbol B: en cada uno de sus nodos caben muchas claves"
+  ],
+  "red-black-tree.details.insert.tradeoffs.whenToUse": "Use un árbol rojo-negro para mapas y conjuntos ordenados con inserciones y eliminaciones frecuentes: es lo que hace la mayoría de las bibliotecas estándar. Si predominan las búsquedas, un árbol AVL es algo más rápido; si el orden no importa, use una tabla hash.",
+
+  "red-black-tree.depRules": [
+    { "name": "Tiempo", "role": "O(log n) — inserción, búsqueda y eliminación, también en el peor caso" },
+    { "name": "Espacio", "role": "O(n) — un nodo por valor y un bit para su color" },
+    { "name": "Altura", "role": "Como máximo 2 · log₂(n + 1)" },
+    { "name": "Rotaciones por inserción", "role": "Como máximo 2; solo la recoloración puede llegar hasta la raíz" },
+    { "name": "Autoequilibrado", "role": "Sí — de forma menos estricta que un árbol AVL" },
+    { "name": "Dónde se usa", "role": "TreeMap en Java, std::map en la mayoría de las bibliotecas de C++, el kernel de Linux" }
+  ],
+
+  "av.trie.words": "Palabras:",
+  "av.trie.target": "Palabra:",
+
+  "av.legend.trie_word": "Fin de palabra",
+  "av.legend.trie_way": "Camino desde la raíz",
+  "av.legend.trie_prefix": "Prefijo",
+  "av.legend.trie_stop": "No encontrado",
+
+  "av.log.trie_word": "Insertar la palabra «{word}»",
+  "av.log.trie_follow": "«{parent}» tiene un hijo «{char}»: bajar a «{prefix}»",
+  "av.log.trie_follow_root": "La raíz tiene un hijo «{char}»: bajar a él",
+  "av.log.trie_create": "«{parent}» no tiene un hijo «{char}»: crear el nodo «{prefix}»",
+  "av.log.trie_create_root": "La raíz no tiene un hijo «{char}»: crearlo",
+  "av.log.trie_end": "Se acabaron las letras: marcar «{word}» como fin de palabra",
+  "av.log.trie_built": "Palabras: {words}, letras en ellas: {letters}, nodos sin la raíz: {nodes}. Los prefijos comunes se guardan una sola vez",
+  "av.log.trie_search": "Buscar «{word}» desde la raíz",
+  "av.log.trie_miss": "«{parent}» no tiene un hijo «{char}»: la palabra «{word}» no está en el trie",
+  "av.log.trie_miss_root": "La raíz no tiene un hijo «{char}»: la palabra «{word}» no está en el trie",
+  "av.log.trie_prefix": "Se encontraron todas las letras, pero «{word}» no está marcada como palabra: es solo un prefijo",
+  "av.log.trie_found": "Se encontraron todas las letras y «{word}» está marcada como palabra: encontrada",
+
   "trie.name": "Trie",
+  "trie.modes.insert.label": "Inserción",
+  "trie.modes.insert.desc": "Inserción en un trie: una palabra baja desde la raíz letra a letra. Si ya existe el hijo de la letra siguiente, se reutiliza; si no, se crea un nodo nuevo. El último nodo se marca como fin de palabra. Las palabras con un prefijo común comparten sus nodos.",
+
+  "trie.details.insert.principles": [
+    "Empezar en la raíz, que representa el prefijo vacío",
+    "Para cada letra de la palabra, buscar el hijo que lleva esa letra",
+    "Si existe, bajar a él: ese prefijo ya está guardado",
+    "Si no existe, crearlo y bajar a él",
+    "Marcar el último nodo como fin de palabra"
+  ],
+  "trie.details.insert.concepts": [
+    { "term": "Árbol de prefijos", "definition": "Otro nombre del trie. El camino de la raíz a un nodo deletrea un prefijo, y todas las palabras que empiezan por él están debajo de ese nodo." },
+    { "term": "Marca de fin de palabra", "definition": "Un indicador en un nodo. Sin él no se podría saber si «car» se guardó o es solo el comienzo de «card»." },
+    { "term": "Prefijos compartidos", "definition": "Las palabras que empiezan igual comparten los nodos de la parte común. Cuanto más comparten, más memoria se ahorra." },
+    { "term": "Hijos de un nodo", "definition": "Se guardan en un arreglo con un sitio para cada letra del alfabeto (rápido, pero derrochador) o en una tabla hash (compacta, algo más lenta)." },
+    { "term": "Árbol radix", "definition": "Un trie comprimido: una cadena de nodos con un solo hijo se funde en un único nodo que contiene varias letras." }
+  ],
+  "trie.details.insert.tradeoffs.pros": [
+    "El tiempo depende solo de la longitud de la palabra, no de cuántas palabras hay guardadas",
+    "Los prefijos comunes se guardan una sola vez",
+    "No hay función hash ni colisiones",
+    "Las palabras salen en orden alfabético"
+  ],
+  "trie.details.insert.tradeoffs.cons": [
+    "Un nodo por letra: los enlaces a los hijos pueden ocupar más memoria que las propias palabras",
+    "Los nodos están dispersos por la memoria, así que la caché del procesador ayuda poco",
+    "Las palabras con pocos prefijos comunes no ganan nada",
+    "Solo para la búsqueda exacta, una tabla hash suele ser más rápida y más pequeña"
+  ],
+  "trie.details.insert.tradeoffs.whenToUse": "Use un trie cuando importen los prefijos: autocompletado, corrección ortográfica, enrutamiento IP (prefijo coincidente más largo), juegos de palabras. Solo para la búsqueda exacta, use una tabla hash.",
+
+  "trie.modes.search.label": "Búsqueda",
+  "trie.modes.search.desc": "Búsqueda en un trie: seguir las letras de la palabra desde la raíz hacia abajo. Si falta un hijo, la palabra no está. Si se encuentran todas las letras, la marca del último nodo distingue una palabra guardada de un simple prefijo.",
+
+  "trie.details.search.principles": [
+    "Empezar en la raíz y tomar las letras de la palabra una a una",
+    "Bajar al hijo que lleva la letra siguiente",
+    "Si no hay tal hijo, la palabra no está en el trie: parar de inmediato",
+    "Cuando se acaben las letras, mirar la marca del último nodo",
+    "Si está marcado, la palabra se ha encontrado; si no, es solo un prefijo de otras palabras"
+  ],
+  "trie.details.search.concepts": [
+    { "term": "Salida temprana", "definition": "La búsqueda se detiene en la primera letra que falta, así que una palabra ausente suele descartarse en uno o dos pasos." },
+    { "term": "Consulta por prefijo", "definition": "El mismo descenso, sin mirar la marca al final, responde a otra pregunta: ¿hay alguna palabra que empiece así?" },
+    { "term": "Autocompletado", "definition": "Bajar al nodo del prefijo escrito y reunir todos los nodos marcados que hay debajo." },
+    { "term": "Prefijo coincidente más largo", "definition": "Recordar al bajar el último nodo marcado: es la palabra guardada más larga por la que empieza el texto. Así eligen los routers una ruta para una dirección IP." }
+  ],
+  "trie.details.search.tradeoffs.pros": [
+    "O(L) en el peor caso, y a menudo menos gracias a la salida temprana",
+    "Distingue una palabra guardada de un prefijo",
+    "La misma estructura responde a las consultas por prefijo y al autocompletado",
+    "No hace falta calcular un hash de la palabra"
+  ],
+  "trie.details.search.tradeoffs.cons": [
+    "Cada letra es un salto a otro lugar de la memoria",
+    "Una tabla hash suele ser más rápida para la búsqueda exacta",
+    "Buscar por el final o la mitad de una palabra necesita otras estructuras, por ejemplo un árbol de sufijos"
+  ],
+  "trie.details.search.tradeoffs.whenToUse": "Use la búsqueda en un trie para autocompletado, diccionarios y tablas de enrutamiento: en todas partes donde importe el comienzo de una clave. Para encontrar una palabra en cualquier lugar de un texto, use KMP, Boyer-Moore o una estructura de sufijos.",
+
+  "trie.depRules": [
+    { "name": "Tiempo", "role": "O(L) — L es la longitud de la palabra; el número de palabras guardadas no importa" },
+    { "name": "Espacio", "role": "O(número total de letras) nodos, cada uno con enlaces a sus hijos" },
+    { "name": "Búsqueda por prefijo", "role": "Sí — cada nodo es un prefijo y todas sus palabras están debajo" },
+    { "name": "Colisiones", "role": "Ninguna — a diferencia de una tabla hash" },
+    { "name": "Salida ordenada", "role": "Sí — en profundidad, con los hijos en orden alfabético" },
+    { "name": "Estructura de datos", "role": "Un árbol con una letra por nodo" }
+  ],
+
+  "av.knapsack.item": "peso {weight}, valor {value}",
+  "av.knapsack.table": "Filas: objetos, columnas: capacidad de 0 a {capacity}",
+  "av.knapsack.capacity": "Capacidad:",
+
+  "av.legend.knap_best": "Mejor valor",
+  "av.legend.knap_taken": "Objeto tomado",
+  "av.legend.knap_left": "Objeto no tomado",
+
+  "av.log.knap_heavy": "El objeto {i} pesa {weight} y no cabe en {j}: solo queda dp[{above}][{j}] = {skip}",
+  "av.log.knap_read": "Sin el objeto {i}: dp[{above}][{j}] = {skip}. Con él: {gain} + dp[{above}][{rest}] = {take}",
+  "av.log.knap_take": "dp[{i}][{j}] = {value}: vale la pena tomar el objeto {i}",
+  "av.log.knap_skip": "dp[{i}][{j}] = {value}: lo mismo que sin el objeto {i}",
+  "av.log.knap_result": "El mejor valor para la capacidad {j} es {value}",
+  "av.log.knap_taken": "dp[{i}][{j}] ≠ dp[{above}][{j}]: el objeto {i} se toma, queda una capacidad de {rest}",
+  "av.log.knap_left": "dp[{i}][{j}] = dp[{above}][{j}]: el objeto {i} no se toma",
+  "av.log.knap_items": "Objetos que hay que tomar: {items}. Peso total {weight}, valor total {value}",
+  "av.log.knap_nothing": "Ningún objeto cabe en la mochila",
+  "av.log.knap_zero": "La fila 0 y la columna 0 son ceros: sin objetos o sin capacidad no hay valor",
+
   "knapsack.name": "Mochila",
+  "knapsack.modes.tabulation.label": "Tabulación",
+  "knapsack.modes.tabulation.desc": "Mochila 0/1, ascendente: dp[i][w] es el mejor valor que dan los primeros i objetos en una mochila de capacidad w. Cada objeto se toma una vez o no se toma, y a la tabla va la mejor de las dos opciones. Un retroceso desde la última celda muestra qué objetos tomar.",
+
+  "knapsack.details.tabulation.principles": [
+    "Casos base: sin objetos o sin capacidad, el valor es 0",
+    "Sin el objeto i, el valor es el de arriba, dp[i−1][w]",
+    "Con el objeto i, si cabe: su valor más dp[i−1][w − peso], el mejor uso de la capacidad restante",
+    "dp[i][w] es el mayor de los dos",
+    "La respuesta está en la última celda, dp[n][W]",
+    "Retroceso: donde una celda difiere de la de arriba, el objeto se tomó"
+  ],
+  "knapsack.details.tabulation.concepts": [
+    { "term": "Elección 0/1", "definition": "Un objeto se toma entero o no se toma; no se puede dividir ni tomar dos veces. Si se puede dividir, basta un algoritmo voraz; si se puede tomar varias veces, es la mochila no acotada." },
+    { "term": "Subestructura óptima", "definition": "Si el objeto i está en la mejor selección para la capacidad w, el resto de la selección es la mejor para los primeros i−1 objetos y la capacidad w − peso." },
+    { "term": "Por qué no voraz", "definition": "El objeto con el mejor valor por unidad de peso puede dejar un hueco que nada llena. La tabla compara las dos opciones en cada paso y nunca comete ese error." },
+    { "term": "Tiempo pseudopolinómico", "definition": "El trabajo crece con el propio número W. Una cifra más en W hace la tabla diez veces más ancha, así que las capacidades enormes quedan fuera de alcance." },
+    { "term": "Aplicaciones", "definition": "Elegir proyectos dentro de un presupuesto, cargar un camión, cortar material, repartir recursos, seleccionar anuncios para un espacio limitado." }
+  ],
+  "knapsack.details.tabulation.tradeoffs.pros": [
+    "Siempre encuentra el mejor valor",
+    "Simple: dos bucles anidados y una elección entre dos números",
+    "La tabla da también las respuestas para todas las capacidades menores",
+    "El retroceso recupera los objetos elegidos"
+  ],
+  "knapsack.details.tabulation.tradeoffs.cons": [
+    "Poco práctico con capacidades muy grandes",
+    "Los pesos tienen que ser números enteros",
+    "La tabla completa ocupa O(n · W) de memoria si hay que recuperar los objetos",
+    "Con muchos objetos y una capacidad enorme hace falta ramificación y poda o una aproximación"
+  ],
+  "knapsack.details.tabulation.tradeoffs.whenToUse": "Use la tabla cuando la capacidad sea moderada y los pesos sean enteros. Si los objetos se pueden dividir, basta un algoritmo voraz; si la capacidad es enorme y los valores son pequeños, construya la tabla sobre los valores.",
+
+  "knapsack.depRules": [
+    { "name": "Tiempo", "role": "O(n · W) — n objetos, capacidad W, cada celda se calcula una vez" },
+    { "name": "Espacio", "role": "O(n · W) — tabla completa; para el valor solo basta una fila, O(W)" },
+    { "name": "Optimalidad", "role": "Sí — a diferencia de la elección voraz por valor por unidad de peso" },
+    { "name": "Clase de complejidad", "role": "Pseudopolinómica — W es un número, no el tamaño de la entrada" },
+    { "name": "Pesos", "role": "Números enteros positivos" },
+    { "name": "Retroceso", "role": "O(n) — recupera los objetos elegidos" }
+  ],
+
+  "av.lcs.label": "LCS:",
+
+  "av.legend.lcs_length": "Longitud de la LCS",
+  "av.legend.lcs_char": "Carácter de la LCS",
+  "av.legend.way_back": "Camino de vuelta",
+
+  "av.log.lcs_fill_match": "dp[{i}][{j}] = ↖ {diag} + 1 = {value}",
+  "av.log.lcs_fill_max": "dp[{i}][{j}] = max(↑ {up}, ← {left}) = {value}",
+  "av.log.lcs_result": "La longitud de la subsecuencia común más larga es {value}",
+  "av.log.lcs_trace_match": "({i},{j}) ↖ «{c1}» está en las dos cadenas: tomarlo",
+  "av.log.lcs_trace_up": "({i},{j}) ↑ descartar «{c1}» de la primera cadena",
+  "av.log.lcs_trace_left": "({i},{j}) ← descartar «{c2}» de la segunda cadena",
+  "av.log.lcs_string": "Una de las subsecuencias comunes más largas: «{lcs}»",
+  "av.log.lcs_empty": "Las cadenas no tienen ningún carácter en común",
+  "av.log.lcs_zero": "La fila 0 y la columna 0 son ceros: una cadena vacía no tiene nada en común con ninguna otra",
+
   "lcs.name": "LCS",
+  "lcs.modes.tabulation.label": "Tabulación",
+  "lcs.modes.tabulation.desc": "Subsecuencia común más larga (LCS), ascendente: dp[i][j] es la longitud de la secuencia de caracteres más larga que tienen en común los primeros i caracteres de s1 y los primeros j de s2, en el mismo orden pero no necesariamente seguidos. Un retroceso desde la última celda lee la propia subsecuencia.",
+
+  "lcs.details.tabulation.principles": [
+    "Casos base: una cadena vacía no tiene nada en común con ninguna otra, así que la fila 0 y la columna 0 son ceros",
+    "Si s1[i−1] == s2[j−1], el carácter entra en la subsecuencia: dp[i][j] = dp[i−1][j−1] + 1",
+    "Si no, se descarta uno de los dos caracteres: dp[i][j] = max(dp[i−1][j], dp[i][j−1])",
+    "La longitud de la respuesta está en la última celda, dp[m][n]",
+    "Retroceso desde dp[m][n]: cada paso en diagonal ↖ da un carácter de la subsecuencia, el último primero"
+  ],
+  "lcs.details.tabulation.concepts": [
+    { "term": "Subsecuencia", "definition": "Lo que queda de una cadena al quitar algunos caracteres: el orden se mantiene y se permiten huecos. «ACE» es una subsecuencia de «ABCDE». Una subcadena, en cambio, no tiene huecos." },
+    { "term": "Subestructura óptima", "definition": "La respuesta para dos cadenas se construye con las respuestas para las mismas cadenas sin sus últimos caracteres, así que cada celda solo necesita sus tres vecinas." },
+    { "term": "Coincidencia", "definition": "Cuando los últimos caracteres son iguales, tomar los dos nunca es peor que descartar uno. Por eso el valor en diagonal más uno siempre es correcto." },
+    { "term": "Varias respuestas", "definition": "Cuando los valores de arriba y de la izquierda son iguales, los dos caminos llevan a una respuesta de la misma longitud. Aquí, en ese caso, el retroceso sube." },
+    { "term": "LCS y distancia de edición", "definition": "Si solo se permiten inserciones y eliminaciones, la distancia de edición es m + n − 2 · LCS. Así encuentra diff el conjunto más pequeño de líneas cambiadas." }
+  ],
+  "lcs.details.tabulation.tradeoffs.pros": [
+    "Siempre encuentra la subsecuencia común más larga",
+    "El retroceso da la propia subsecuencia, no solo su longitud",
+    "Funciona con cualquier secuencia: caracteres, líneas de un archivo, bases de ADN",
+    "Tiempo predecible: solo importan las longitudes"
+  ],
+  "lcs.details.tabulation.tradeoffs.cons": [
+    "O(m · n) de tiempo y memoria es demasiado para secuencias muy largas",
+    "No hay salida temprana: se llena toda la tabla aunque las cadenas sean iguales",
+    "Encuentra una de las respuestas posibles, no todas",
+    "Dos filas ahorran memoria, pero entonces la subsecuencia ya no se puede recuperar directamente"
+  ],
+  "lcs.details.tabulation.tradeoffs.whenToUse": "Use LCS para comparar versiones de un texto (diff, git), alinear secuencias de ADN y medir cuánto se parecen dos secuencias. Con archivos largos y casi iguales, el algoritmo de Myers es mucho más rápido; para ahorrar memoria, use el algoritmo de Hirschberg.",
+
+  "lcs.depRules": [
+    { "name": "Tiempo", "role": "O(m · n) — cada celda se calcula una vez" },
+    { "name": "Espacio", "role": "O(m · n) — tabla completa; para la longitud sola bastan dos filas" },
+    { "name": "Orden de los caracteres", "role": "Se conserva — pero no tienen que estar seguidos" },
+    { "name": "Respuesta única", "role": "No — puede haber varias subsecuencias de la misma longitud" },
+    { "name": "Retroceso", "role": "O(m + n) — recupera la subsecuencia" },
+    { "name": "Mejor caso", "role": "O(m · n) — igual que el peor (sin salida temprana)" }
+  ],
+
+  "av.lis.dp": "dp[i]: longitud de la subsecuencia creciente más larga que termina en arr[i]",
+
+  "av.legend.lis_member": "En la subsecuencia",
+
+  "av.log.lis_base": "arr[{i}]={a} por sí solo es una subsecuencia de longitud 1: dp[{i}] = 1",
+  "av.log.lis_not_less": "arr[{j}]={b} ≥ arr[{i}]={a}: {a} no puede ir detrás",
+  "av.log.lis_better": "arr[{j}]={b} < arr[{i}]={a}: dp[{j}] + 1 = {length} > {known} — más larga",
+  "av.log.lis_no_better": "arr[{j}]={b} < arr[{i}]={a}: dp[{j}] + 1 = {length} ≤ {known} — no más larga que la conocida",
+  "av.log.lis_extend": "dp[{i}] = {length}: arr[{i}]={a} va detrás de arr[{j}]={b}",
+  "av.log.lis_result": "La mayor longitud es dp[{i}] = {length}: la subsecuencia termina en arr[{i}]={a}",
+  "av.log.lis_first": "arr[{i}]={a} es el primer elemento de la subsecuencia",
+  "av.log.lis_trace": "arr[{i}]={a} está en la subsecuencia, justo antes va arr[{j}]={b}",
+  "av.log.lis_list": "Una de las subsecuencias crecientes más largas: {list}",
+
   "lis.name": "LIS",
-  "coin-change.name": "Cambio de monedas"
+  "lis.modes.tabulation.label": "Tabulación",
+  "lis.modes.tabulation.desc": "Subsecuencia creciente más larga (LIS), ascendente: dp[i] es la longitud de la subsecuencia creciente más larga que termina en arr[i]. Cada elemento mira todos los elementos menores que tiene delante y prolonga la más larga de sus subsecuencias.",
+
+  "lis.details.tabulation.principles": [
+    "Un elemento por sí solo es una subsecuencia de longitud 1: empezar con dp[i] = 1",
+    "Mirar cada elemento arr[j] que está antes de arr[i]",
+    "Si arr[j] < arr[i], arr[i] puede ir detrás: dp[i] = max(dp[i], dp[j] + 1)",
+    "Recordar el j que dio la mejor longitud: es el elemento anterior de la subsecuencia",
+    "La respuesta es el mayor dp[i], que no siempre es el último",
+    "Seguir los elementos anteriores hacia atrás para leer la subsecuencia"
+  ],
+  "lis.details.tabulation.concepts": [
+    { "term": "Subsecuencia creciente", "definition": "Elementos tomados de izquierda a derecha, cada uno mayor que el anterior. Se permiten huecos: 2, 5, 9 es una subsecuencia creciente de 2, 8, 5, 3, 9." },
+    { "term": "Termina en i", "definition": "La clave de la solución. No basta con conocer la mejor longitud hasta el momento: para prolongar una subsecuencia hay que conocer su último elemento." },
+    { "term": "Elemento anterior", "definition": "Para cada i, el j que dio su valor a dp[i]. Estos enlaces llevan del final de la subsecuencia a su comienzo." },
+    { "term": "La versión O(n log n)", "definition": "Para cada longitud se guarda el menor último elemento posible. Esa lista siempre está ordenada, así que la búsqueda binaria encuentra el sitio de cada elemento nuevo. La idea se conoce como patience sorting." },
+    { "term": "LIS y LCS", "definition": "La subsecuencia creciente más larga es la subsecuencia común más larga del arreglo y de su copia ordenada sin repeticiones." }
+  ],
+  "lis.details.tabulation.tradeoffs.pros": [
+    "Simple: dos bucles anidados sobre el arreglo",
+    "Recupera la propia subsecuencia, no solo su longitud",
+    "Fácil de adaptar: orden no decreciente, mayor suma, pares de números (sobres que encajan uno en otro)",
+    "Necesita poca memoria"
+  ],
+  "lis.details.tabulation.tradeoffs.cons": [
+    "O(n²) es lento para arreglos de más de unos diez mil elementos",
+    "La versión O(n log n) es más rápida, pero más difícil de adaptar a otras condiciones",
+    "Encuentra una de las respuestas posibles, no todas",
+    "Compara todos los pares aunque el arreglo ya esté ordenado"
+  ],
+  "lis.details.tabulation.tradeoffs.whenToUse": "Use la versión O(n²) para arreglos cortos y para variantes del problema con condiciones adicionales. Para arreglos largos, use la versión O(n log n) con búsqueda binaria. Aplicaciones típicas: comparar listas con pocos cambios de sitio, analizar tendencias, cajas que encajan una dentro de otra.",
+
+  "lis.depRules": [
+    { "name": "Tiempo", "role": "O(n²) — cada elemento se compara con todos los anteriores" },
+    { "name": "Versión más rápida", "role": "O(n log n) — búsqueda binaria entre los menores últimos elementos" },
+    { "name": "Espacio", "role": "O(n) — una longitud y el elemento anterior para cada elemento" },
+    { "name": "Orden de los elementos", "role": "Se conserva — pero no tienen que estar seguidos" },
+    { "name": "Elementos iguales", "role": "No pueden ir uno detrás de otro: la subsecuencia es estrictamente creciente" },
+    { "name": "Respuesta única", "role": "No — puede haber varias subsecuencias de la misma longitud" }
+  ],
+
+  "av.coin.set": "Monedas:",
+  "av.coin.amount": "Importe:",
+  "av.coin.taken": "Tomadas:",
+  "av.coin.dp": "dp[a]: menor número de monedas para el importe a",
+  "av.coin.last": "last[a]: última moneda para el importe a",
+
+  "av.log.coin_base": "dp[0] = 0: el importe 0 no necesita monedas",
+  "av.log.coin_unreachable": "Importe {amount}, moneda {coin}: el resto {rest} no se puede formar",
+  "av.log.coin_better": "Importe {amount}, moneda {coin}: dp[{rest}] + 1 = {sum} < {best} — mejor",
+  "av.log.coin_worse": "Importe {amount}, moneda {coin}: dp[{rest}] + 1 = {sum} ≥ {best} — no es mejor",
+  "av.log.coin_none": "dp[{amount}] = ∞: el importe {amount} no se puede formar",
+  "av.log.coin_fill": "dp[{amount}] = {value}, la última moneda es {coin}",
+  "av.log.coin_result": "El menor número de monedas para el importe {amount}: {value}",
+  "av.log.coin_impossible": "No se puede formar el importe {amount} con las monedas {coins}",
+  "av.log.coin_trace": "La última moneda para {amount} es {coin}: tomarla, quedan {rest}",
+  "av.log.coin_sum": "{amount} = {sum}",
+
+  "coin-change.name": "Cambio de monedas",
+  "coin-change.modes.tabulation.label": "Tabulación",
+  "coin-change.modes.tabulation.desc": "Cambio de monedas, ascendente: dp[a] es el menor número de monedas que forman el importe a, y cada moneda se puede usar todas las veces que haga falta. Para cada importe se prueba cada moneda como la última: hace falta una moneda más que para el importe sin ella. Un importe que no se puede formar se queda en ∞.",
+
+  "coin-change.details.tabulation.principles": [
+    "Caso base: el importe 0 no necesita monedas, dp[0] = 0",
+    "Recorrer los importes desde 1 hasta el pedido",
+    "Probar como última cada moneda c que no supere el importe: dp[a − c] + 1",
+    "Quedarse con el menor número y con la moneda que lo dio",
+    "Si ninguna moneda lleva al importe, no se puede formar: dp[a] = ∞",
+    "Retroceso: tomar la última moneda del importe, restarla y repetir hasta 0"
+  ],
+  "coin-change.details.tabulation.concepts": [
+    { "term": "Última moneda", "definition": "Sea cual sea la mejor selección de monedas, una de ellas se pone la última. Sin ella, el resto tiene que ser la mejor selección para un importe menor, y esa ya está en la tabla." },
+    { "term": "Por qué no voraz", "definition": "Tomar primero la moneda más grande funciona con euros y dólares, pero no con cualquier juego de monedas. Para el importe 6 y las monedas 1, 3, 4 da 4 + 1 + 1 en vez de 3 + 3." },
+    { "term": "Importe inalcanzable", "definition": "Con las monedas 3 y 5 no se pueden formar los importes 1, 2, 4 y 7. Esas celdas contienen ∞, y añadir una moneda a ∞ vuelve a dar ∞." },
+    { "term": "Mochila no acotada", "definition": "Un problema emparentado: cada moneda se puede usar muchas veces, así que se lee y se llena la misma fila." },
+    { "term": "Número de formas", "definition": "Un problema hermano: ¿de cuántas formas se puede reunir el importe? La tabla es la misma, pero los valores se suman en vez de tomar el menor, y el bucle exterior recorre las monedas." }
+  ],
+  "coin-change.details.tabulation.tradeoffs.pros": [
+    "Encuentra el menor número de monedas para cualquier juego de monedas",
+    "Una sola pasada da también las respuestas para todos los importes menores",
+    "Necesita solo una fila de memoria",
+    "Indica cuándo un importe no se puede formar"
+  ],
+  "coin-change.details.tabulation.tradeoffs.cons": [
+    "Poco práctico con importes muy grandes",
+    "Más lento que la elección voraz, que basta para el dinero corriente",
+    "Los importes tienen que ser números enteros",
+    "Supone una cantidad ilimitada de cada moneda"
+  ],
+  "coin-change.details.tabulation.tradeoffs.whenToUse": "Use programación dinámica cuando el juego de monedas sea arbitrario: máquinas expendedoras con monedas poco habituales, empaquetado de mercancías en cantidades fijas, división de una tarea en bloques de tamaños dados. Con los sistemas monetarios corrientes, la elección voraz da el mismo resultado más rápido.",
+
+  "coin-change.depRules": [
+    { "name": "Tiempo", "role": "O(A · k) — importe A, k tipos de monedas" },
+    { "name": "Espacio", "role": "O(A) — una fila" },
+    { "name": "Optimalidad", "role": "Sí — para cualquier juego de monedas" },
+    { "name": "Elección voraz", "role": "Falla con algunos juegos: 6 con 1, 3, 4 es 3 + 3, no 4 + 1 + 1" },
+    { "name": "Importes imposibles", "role": "Se detectan — la celda se queda en ∞" },
+    { "name": "Clase de complejidad", "role": "Pseudopolinómica — A es un número, no el tamaño de la entrada" }
+  ]
 }

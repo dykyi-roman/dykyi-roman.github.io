@@ -42,6 +42,10 @@
     --av-edge-relaxed: #F43F5E;
     --av-edge-weight: #9CA3AF;
     --av-path: #A855F7;
+    --av-node-broken: #DC2626;
+    --av-node-red: #C81E1E;
+    --av-node-black: #05070B;
+    --av-node-colored: #9CA3AF;
 
     --av-str-default: #374151;
     --av-str-comparing: #FBBF24;
@@ -62,13 +66,14 @@
     --av-hash-examined: #6B7280;
     --av-hash-found: #14B8A6;
 
-    --av-lev-empty: #1f2a3a;
-    --av-lev-base: #4B5563;
-    --av-lev-reading: #A78BFA;
-    --av-lev-computing: #FBBF24;
-    --av-lev-computed: #10B981;
-    --av-lev-result: #EC4899;
-    --av-lev-path: #3B82F6;
+    --av-dp-empty: #1f2a3a;
+    --av-dp-base: #4B5563;
+    --av-dp-reading: #A78BFA;
+    --av-dp-computing: #FBBF24;
+    --av-dp-computed: #10B981;
+    --av-dp-result: #EC4899;
+    --av-dp-path: #3B82F6;
+    --av-dp-match: #F97316;
 }
 
 /* ===== Accent Colours ===== */
@@ -89,8 +94,18 @@
 :root[data-algorithm="dfs"] { --av-accent: #A855F7; --av-accent-bg: #1a0d2e; --av-accent-light: #25154a; }
 :root[data-algorithm="dijkstra"] { --av-accent: #F43F5E; --av-accent-bg: #1a0d12; --av-accent-light: #2d1520; }
 :root[data-algorithm="a-star"] { --av-accent: #10B981; --av-accent-bg: #0d1a15; --av-accent-light: #15251d; }
+:root[data-algorithm="bellman-ford"] { --av-accent: #F59E0B; --av-accent-bg: #1a1508; --av-accent-light: #2d2210; }
+:root[data-algorithm="kruskal"] { --av-accent: #3B82F6; --av-accent-bg: #0d1630; --av-accent-light: #152048; }
+:root[data-algorithm="prim"] { --av-accent: #84CC16; --av-accent-bg: #131a08; --av-accent-light: #212d10; }
 :root[data-algorithm="bst-operations"] { --av-accent: #F59E0B; --av-accent-bg: #1a1508; --av-accent-light: #2d2210; }
+:root[data-algorithm="avl-tree"] { --av-accent: #0EA5E9; --av-accent-bg: #0c1a2e; --av-accent-light: #142d4a; }
+:root[data-algorithm="red-black-tree"] { --av-accent: #F87171; --av-accent-bg: #1a0d0d; --av-accent-light: #2d1515; }
+:root[data-algorithm="trie"] { --av-accent: #A78BFA; --av-accent-bg: #1a0f2e; --av-accent-light: #2a1944; }
 :root[data-algorithm="fibonacci"] { --av-accent: #EC4899; --av-accent-bg: #1a0d18; --av-accent-light: #2d1528; }
+:root[data-algorithm="knapsack"] { --av-accent: #F97316; --av-accent-bg: #1a1208; --av-accent-light: #2d1f10; }
+:root[data-algorithm="lcs"] { --av-accent: #8B5CF6; --av-accent-bg: #1a0d30; --av-accent-light: #221548; }
+:root[data-algorithm="lis"] { --av-accent: #10B981; --av-accent-bg: #0d1a18; --av-accent-light: #152a25; }
+:root[data-algorithm="coin-change"] { --av-accent: #EAB308; --av-accent-bg: #1a1808; --av-accent-light: #2d2a10; }
 :root[data-algorithm="kmp"] { --av-accent: #14B8A6; --av-accent-bg: #0d1a1a; --av-accent-light: #15282a; }
 :root[data-algorithm="rabin-karp"] { --av-accent: #FB923C; --av-accent-bg: #1a1208; --av-accent-light: #2d1f10; }
 :root[data-algorithm="boyer-moore"] { --av-accent: #C084FC; --av-accent-bg: #1a0d22; --av-accent-light: #2a1a30; }
@@ -187,7 +202,7 @@
     text-align: center;
 }
 
-.av-category:hover:not(.disabled) {
+.av-category:hover {
     background: var(--av-bg);
     color: var(--av-text);
 }
@@ -196,12 +211,6 @@
     background: var(--av-accent-bg);
     border-color: var(--av-accent);
     color: var(--av-accent);
-}
-
-.av-category.disabled {
-    opacity: 0.35;
-    cursor: not-allowed;
-    pointer-events: none;
 }
 
 /* ===== Algorithm Navigation Tabs ===== */
@@ -234,7 +243,7 @@
     white-space: nowrap;
 }
 
-.av-tab:hover:not(.disabled) {
+.av-tab:hover {
     background: var(--av-bg);
     color: var(--av-text);
 }
@@ -243,12 +252,6 @@
     background: var(--av-accent-bg);
     border-color: var(--av-accent);
     color: var(--av-accent);
-}
-
-.av-tab.disabled {
-    opacity: 0.35;
-    cursor: not-allowed;
-    pointer-events: none;
 }
 
 /* ===== Mode Tabs ===== */
@@ -852,6 +855,8 @@
 .av-cell-comparing { background: var(--av-bar-comparing); border-color: var(--av-bar-comparing); color: var(--av-on-light); }
 .av-cell-writing { background: var(--av-bar-swapping); border-color: var(--av-bar-swapping); color: var(--av-on-dark); }
 .av-cell-reading { background: var(--av-bar-reading); border-color: var(--av-bar-reading); color: var(--av-on-light); }
+.av-cell-result { background: var(--av-bar-result); border-color: var(--av-bar-result); color: var(--av-on-light); }
+.av-cell-path { background: var(--av-path); border-color: var(--av-path); color: var(--av-on-dark); }
 .av-cell-used { opacity: 0.35; }
 
 /* ===== Buckets (Radix Sort) ===== */
@@ -946,6 +951,7 @@
 .av-legend-base { background: var(--av-bar-base); }
 .av-legend-computing { background: var(--av-bar-comparing); }
 .av-legend-result { background: var(--av-bar-result); }
+.av-legend-path { background: var(--av-path); }
 .av-legend-bucket-active { box-shadow: 0 0 0 2px var(--av-accent) inset; }
 
 /* ===== Trade-offs Section ===== */
@@ -1190,12 +1196,14 @@
 .log-type.ENQUEUE,
 .log-type.PLACE,
 .log-type.FILL,
-.log-type.JUMP { color: var(--av-bar-comparing); }
+.log-type.JUMP,
+.log-type.BALANCE { color: var(--av-bar-comparing); }
 .log-type.SWAP,
 .log-type.WRITE,
 .log-type.MISMATCH,
 .log-type.COLLISION,
-.log-type.ELIMINATE { color: var(--av-bar-swapping); }
+.log-type.ELIMINATE,
+.log-type.RECOLOR { color: var(--av-bar-swapping); }
 .log-type.SORTED,
 .log-type.FOUND,
 .log-type.MATCH,
@@ -1205,7 +1213,9 @@
 .log-type.INSERT,
 .log-type.BASE,
 .log-type.RETURN,
-.log-type.COLLECT { color: var(--av-bar-sorted); }
+.log-type.COLLECT,
+.log-type.ADD,
+.log-type.CREATE { color: var(--av-bar-sorted); }
 .log-type.PASS,
 .log-type.MERGE,
 .log-type.SCAN,
@@ -1230,12 +1240,15 @@
 .log-type.COMPLETE,
 .log-type.MEMO { color: var(--av-bar-base); }
 .log-type.RESULT,
+.log-type.ROTATE,
 .log-type.GS { color: var(--av-bar-result); }
 .log-type.RELAX { color: var(--av-edge-relaxed); }
-.log-type.PATH { color: var(--av-path); }
+.log-type.PATH,
+.log-type.CYCLE { color: var(--av-path); }
 .log-type.HASH { color: var(--av-str-hashed); }
 .log-type.SPURIOUS { color: var(--av-str-spurious); }
-.log-type.NOT_FOUND { color: var(--av-text-light); }
+.log-type.NOT_FOUND,
+.log-type.SKIP { color: var(--av-text-light); }
 
 /* ===== Graph (SVG) ===== */
 .av-graph-svg {
@@ -1314,6 +1327,34 @@
 .av-node-duplicate .av-node-body { fill: var(--av-node-duplicate); stroke: #F87171; stroke-width: 2; }
 .av-node-duplicate .av-node-text { fill: #FEE2E2; }
 
+/* A rule of the tree is broken here, or the search ends with nothing */
+.av-node-broken .av-node-body {
+    fill: var(--av-node-broken);
+    stroke: #FCA5A5;
+    stroke-width: 3;
+    filter: drop-shadow(0 0 8px rgba(239, 68, 68, 0.6));
+}
+
+/* The end of a word in a trie */
+.av-node-word .av-node-body { fill: var(--av-accent); stroke: var(--av-text); stroke-width: 2.5; }
+.av-node-word .av-node-text { fill: var(--av-on-light); }
+
+/* A node of a red-black tree is filled with its own color, the state is told by its border */
+.av-node-red .av-node-body { fill: var(--av-node-red); }
+.av-node-black .av-node-body { fill: var(--av-node-black); }
+.av-node-red .av-node-text,
+.av-node-black .av-node-text { fill: var(--av-on-dark); }
+.av-node-inserted.av-node-red .av-node-body,
+.av-node-inserted.av-node-black .av-node-body { stroke: var(--av-node-colored); stroke-width: 1.5; filter: none; }
+.av-node-visited.av-node-red .av-node-body,
+.av-node-visited.av-node-black .av-node-body { stroke-width: 3; }
+.av-node-broken.av-node-red .av-node-body,
+.av-node-broken.av-node-black .av-node-body {
+    stroke: var(--av-amber);
+    stroke-width: 4;
+    filter: drop-shadow(0 0 8px rgba(245, 158, 11, 0.7));
+}
+
 /* ===== Texts beside a Node and an Edge ===== */
 /* The outline in the colour of the background keeps them legible over an edge */
 .av-node-label,
@@ -1348,17 +1389,28 @@
     display: none;
 }
 
-.av-visit-order circle {
+.av-visit-order circle,
+.av-tree-badge circle {
     fill: var(--av-accent);
     stroke: var(--av-bg);
     stroke-width: 1.5;
 }
 
-.av-visit-order text {
+.av-visit-order text,
+.av-tree-badge text {
     font-size: 10px;
     font-weight: 700;
     text-anchor: middle;
     fill: var(--av-on-light);
+}
+
+/* A new node of a moving tree; the others stay as they are */
+.av-tree-svg .av-node {
+    animation: av-fade-in 0.25s ease;
+}
+
+@keyframes av-fade-in {
+    from { opacity: 0; }
 }
 
 /* ===== Edges ===== */
@@ -1388,6 +1440,32 @@
 .av-edge-inserted {
     stroke: var(--av-amber);
     opacity: 0.6;
+}
+
+/* An edge of a spanning tree or of the shortest paths */
+.av-edge-tree {
+    stroke: var(--av-node-visited);
+    stroke-width: 4;
+}
+
+/* It waits in the priority queue */
+.av-edge-queued {
+    stroke: var(--av-amber);
+    stroke-width: 2.5;
+    stroke-dasharray: 2 6;
+    stroke-linecap: round;
+}
+
+.av-edge-rejected {
+    stroke-dasharray: 4 5;
+    opacity: 0.7;
+}
+
+/* The head of a directed edge: it has the stroke of the edge */
+.av-edge-head {
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
 }
 
 .av-edge-active {
@@ -1503,6 +1581,30 @@
     color: var(--av-text-light);
 }
 
+/* ===== Chips: the edges in a row, the coins ===== */
+.av-chip {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-width: 32px;
+    height: 28px;
+    padding: 0 7px;
+    background: var(--av-bg);
+    border: 1px solid var(--av-border);
+    border-radius: 4px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--av-text);
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.av-chip-tree { border-color: var(--av-node-visited); color: var(--av-node-visited); }
+.av-chip-rejected { opacity: 0.45; text-decoration: line-through; }
+.av-chip-active { background: var(--av-edge-active); border-color: var(--av-edge-active); color: var(--av-on-light); }
+.av-chip-relaxed { background: var(--av-edge-relaxed); border-color: var(--av-edge-relaxed); color: var(--av-on-light); }
+.av-chip-path { background: var(--av-path); border-color: var(--av-path); color: var(--av-on-dark); }
+
 /* ===== Graph Legend ===== */
 [class*="av-legend-node-"] {
     width: 14px;
@@ -1526,14 +1628,26 @@
 .av-legend-node-computing { background: var(--av-node-computing); }
 .av-legend-node-cached { background: var(--av-node-cached); }
 .av-legend-node-duplicate { background: var(--av-node-duplicate); }
+.av-legend-node-broken { background: var(--av-node-broken); }
+.av-legend-node-word { background: var(--av-accent); border: 1.5px solid var(--av-text); }
+.av-legend-node-red { background: var(--av-node-red); border: 1.5px solid var(--av-node-colored); }
+.av-legend-node-black { background: var(--av-node-black); border: 1.5px solid var(--av-node-colored); }
+.av-legend-node-ring-visiting { border: 3px solid var(--av-node-visiting); }
+.av-legend-node-ring-visited { border: 3px solid var(--av-node-visited); }
+.av-legend-node-ring-broken { border: 3px solid var(--av-amber); }
 .av-legend-edge-active { background: var(--av-edge-active); }
 .av-legend-edge-relaxed { background: var(--av-edge-relaxed); }
 .av-legend-edge-path { height: 4px; background: var(--av-path); }
+.av-legend-edge-tree { height: 4px; background: var(--av-node-visited); }
+.av-legend-edge-queued { background: repeating-linear-gradient(90deg, #F59E0B 0 3px, transparent 3px 6px); }
+.av-legend-edge-rejected { background: repeating-linear-gradient(90deg, #6B7280 0 4px, transparent 4px 7px); }
 
 /* The swatches that show a number, as the picture does */
 .av-legend-visit-order,
+.av-legend-balance,
 .av-legend-edge-weight,
-.av-legend-dist-label {
+.av-legend-dist-label,
+.av-legend-set-label {
     height: 16px;
     font-size: 11px;
     font-weight: 700;
@@ -1541,20 +1655,24 @@
     text-align: center;
 }
 
-.av-legend-visit-order { border-radius: 50%; font-size: 9px; background: var(--av-accent); color: var(--av-on-light); }
+.av-legend-visit-order,
+.av-legend-balance { border-radius: 50%; font-size: 9px; background: var(--av-accent); color: var(--av-on-light); }
 .av-legend-visit-order::before { content: '1'; }
+.av-legend-balance::before { content: '+1'; }
 .av-legend-edge-weight { color: var(--av-edge-weight); }
 .av-legend-edge-weight::before { content: '5'; }
-.av-legend-dist-label { color: var(--av-accent); }
+.av-legend-dist-label,
+.av-legend-set-label { color: var(--av-accent); }
 .av-legend-dist-label::before { content: '5'; }
+.av-legend-set-label::before { content: 'A'; }
 
 /* ===== Strings: Text, Pattern, Tables of the Pattern ===== */
 /* The fields stay at the top, the rest stands in the middle of what is left */
-#av-canvas > .av-input + * {
+#av-canvas > :is(.av-input, .av-row:has(> .av-input)) + * {
     margin-top: auto;
 }
 
-#av-canvas > .av-input ~ :last-child {
+#av-canvas > :is(.av-input, .av-row:has(> .av-input)) ~ :last-child {
     margin-bottom: auto;
 }
 
@@ -1812,16 +1930,16 @@
     border: 1px dashed var(--av-accent);
 }
 
-/* ===== Levenshtein: the DP Table ===== */
+/* ===== The Table of Dynamic Programming ===== */
 /* The cells shrink so that the whole table is seen; one that is still too wide scrolls */
-.av-lev {
+.av-dp {
     position: relative;
     container-type: inline-size;
     overflow-x: auto;
     padding: 12px 0;
 }
 
-.av-lev-table {
+.av-dp-table {
     --av-gap: 4px;
     --av-cell: clamp(20px, (100cqi - 3 * var(--av-gap) - 2px) / var(--av-columns) - var(--av-gap), 44px);
     display: grid;
@@ -1835,8 +1953,8 @@
     border-radius: 8px;
 }
 
-.av-lev-head,
-.av-lev-cell {
+.av-dp-head,
+.av-dp-cell {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1848,66 +1966,78 @@
     transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
 }
 
-.av-lev-head {
+.av-dp-head {
     background: var(--av-border);
     color: var(--av-text);
 }
 
 /* The empty string before the first char, and the corner */
-.av-lev-head.is-empty {
+.av-dp-head.is-empty {
     background: var(--av-card-bg);
     color: var(--av-text-light);
     font-style: italic;
 }
 
 /* The chars before the rows stay in place when the table scrolls, the cells pass under them */
-.av-lev-head:first-child,
-.av-lev-head:has(+ .av-lev-cell) {
+.av-dp-head:first-child,
+.av-dp-head:has(+ .av-dp-cell) {
     position: sticky;
     left: 0;
     z-index: 1;
     box-shadow: 0 0 0 var(--av-gap) var(--av-card-bg);
 }
 
-.av-lev-head.is-active {
-    background: var(--av-lev-computing);
+.av-dp-head.is-active {
+    background: var(--av-dp-computing);
     color: var(--av-on-light);
 }
 
-.av-lev-cell {
+/* The char or the item belongs to the answer */
+.av-dp-head.is-kept:not(.is-active) {
+    background: var(--av-dp-match);
+    color: var(--av-on-light);
+}
+
+.av-dp-cell {
     position: relative;
-    background: var(--av-lev-empty);
+    background: var(--av-dp-empty);
     color: var(--av-on-dark);
 }
 
-.av-lev-cell.av-lev-base { background: var(--av-lev-base); }
-.av-lev-cell.av-lev-computed { background: var(--av-lev-computed); }
+.av-dp-cell.av-dp-base { background: var(--av-dp-base); }
+.av-dp-cell.av-dp-computed { background: var(--av-dp-computed); }
 
-.av-lev-cell.av-lev-reading {
-    background: var(--av-lev-reading);
+.av-dp-cell.av-dp-reading {
+    background: var(--av-dp-reading);
     box-shadow: 0 0 12px rgba(167, 139, 250, 0.55);
 }
 
-.av-lev-cell.av-lev-computing {
-    background: var(--av-lev-computing);
+.av-dp-cell.av-dp-computing {
+    background: var(--av-dp-computing);
     color: var(--av-on-light);
     transform: scale(1.08);
     box-shadow: 0 0 14px rgba(251, 191, 36, 0.6);
 }
 
-.av-lev-cell.av-lev-result {
-    background: var(--av-lev-result);
+.av-dp-cell.av-dp-result {
+    background: var(--av-dp-result);
     transform: scale(1.1);
     box-shadow: 0 0 16px rgba(236, 72, 153, 0.65);
 }
 
-.av-lev-cell.av-lev-path {
-    background: var(--av-lev-path);
+.av-dp-cell.av-dp-path {
+    background: var(--av-dp-path);
     box-shadow: 0 0 10px rgba(59, 130, 246, 0.5);
 }
 
+.av-dp-cell.av-dp-match {
+    background: var(--av-dp-match);
+    color: var(--av-on-light);
+    box-shadow: 0 0 10px rgba(249, 115, 22, 0.5);
+}
+
 /* Where the value came from: the traceback writes it into the corner */
-.av-lev-cell::before {
+.av-dp-cell::before {
     content: attr(data-arrow);
     position: absolute;
     top: 0;
@@ -1916,12 +2046,49 @@
     line-height: 1.2;
 }
 
-.av-legend-lev-base { background: var(--av-lev-base); }
-.av-legend-lev-reading { background: var(--av-lev-reading); }
-.av-legend-lev-computing { background: var(--av-lev-computing); }
-.av-legend-lev-computed { background: var(--av-lev-computed); }
-.av-legend-lev-result { background: var(--av-lev-result); }
-.av-legend-lev-path { background: var(--av-lev-path); }
+.av-legend-dp-base { background: var(--av-dp-base); }
+.av-legend-dp-reading { background: var(--av-dp-reading); }
+.av-legend-dp-computing { background: var(--av-dp-computing); }
+.av-legend-dp-computed { background: var(--av-dp-computed); }
+.av-legend-dp-result { background: var(--av-dp-result); }
+.av-legend-dp-path { background: var(--av-dp-path); }
+.av-legend-dp-match { background: var(--av-dp-match); }
+
+/* ===== Items of the Knapsack ===== */
+.av-items {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+}
+
+.av-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 10px 4px 4px;
+    background: var(--av-bg);
+    border: 1px solid var(--av-border);
+    border-radius: 6px;
+    font-size: 12px;
+    transition: border-color 0.2s ease;
+}
+
+/* The number of the item, as before its row in the table */
+.av-item b {
+    min-width: 22px;
+    line-height: 22px;
+    background: var(--av-border);
+    border-radius: 4px;
+    font-family: var(--av-mono);
+    text-align: center;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.av-item.is-current { border-color: var(--av-dp-computing); }
+.av-item.is-current b { background: var(--av-dp-computing); color: var(--av-on-light); }
+.av-item.is-taken { border-color: var(--av-dp-match); }
+.av-item.is-taken b { background: var(--av-dp-match); color: var(--av-on-light); }
 
 /* ===== Hash Table ===== */
 .av-hash {
@@ -2106,6 +2273,10 @@
         min-height: 78px;
     }
 
+    .av-queue-panel.av-coins {
+        min-height: 0;
+    }
+
     .av-queue-label {
         flex-basis: 100%;
     }
@@ -2160,7 +2331,7 @@
         flex-basis: 100%;
     }
 
-    .av-lev-table {
+    .av-dp-table {
         --av-gap: 2px;
     }
 }
@@ -2221,6 +2392,16 @@
         min-width: 84px;
     }
 
+    /* The term stands over its definition: beside a long one there is no room for the text */
+    .av-concept {
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    .av-concept-term {
+        white-space: normal;
+    }
+
     /* Two rows of its long entries */
     [data-algorithm="a-star"] .av-queue-panel {
         min-height: 112px;
@@ -2234,5 +2415,11 @@
 
     .log-text {
         flex-basis: 100%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .av-tree-svg .av-node {
+        animation: none;
     }
 }
