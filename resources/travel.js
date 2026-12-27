@@ -1622,6 +1622,22 @@ const countriesData = {
             notes: 'Where mountains meet the Adriatic',
             instagram: [],
             facebook: []
+        },
+        {
+            flag: '🇸🇰',
+            name: 'Slovakia',
+            visitDate: '2026-12',
+            duration: '9 days',
+            rating: '⭐⭐⭐⭐',
+            highlights: {
+                'Bratislava': {
+                    instagram: [],
+                    facebook: []
+                }
+            },
+            notes: 'New Year on the Danube',
+            instagram: [],
+            facebook: []
         }
     ],
     northAmerica: [],
@@ -2395,6 +2411,9 @@ function initMap() {
             {lat: 42.4531, lng: 18.5375, title: "Herceg Novi"},
             {lat: 42.4247, lng: 18.7712, title: "Kotor"},
         ],
+        "Slovakia": [
+            {lat: 48.1485965, lng: 17.1077478, title: "Bratislava"},
+        ],
         "Jordan": [
             {lat: 30.3285, lng: 35.4444, title: "Petra (Wishlist)", wishlist: true},
         ],
@@ -2449,6 +2468,7 @@ function initMap() {
         "Albania": "europe",
         "Portugal": "europe",
         "Montenegro": "europe",
+        "Slovakia": "europe",
         "UAE": "asia",
         "Nepal": "asia",
         "India": "asia",

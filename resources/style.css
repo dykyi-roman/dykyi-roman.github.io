@@ -912,6 +912,84 @@ a.about-card-link {
     }
 }
 
+/* Featured plugin - the block at the top of Open Source on index.html */
+.featured-plugin {
+    display: grid;
+    grid-template-columns: 3fr 2fr;
+    gap: var(--spacing-md);
+    align-items: center;
+    margin: 12px 0 var(--spacing-md);
+    padding: var(--spacing-md);
+    background: linear-gradient(135deg, rgba(220, 118, 3, 0.16), rgba(220, 118, 3, 0.03));
+    border: 1px solid var(--color-primary);
+    border-radius: 10px;
+}
+.featured-plugin p {
+    margin: 0 0 var(--spacing-sm);
+}
+.featured-plugin-label {
+    font-size: 0.78em;
+    font-weight: 600;
+    color: var(--color-primary);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+.section .featured-plugin-name {
+    margin: 2px 0 var(--spacing-xs);
+    font-size: 1.6em;
+    text-transform: none; /* the name is spelled LayerFence */
+}
+.featured-plugin .featured-plugin-facts {
+    font-size: 0.88em;
+    color: var(--color-text-light);
+}
+.featured-plugin-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-sm);
+    margin-top: 14px;
+}
+.featured-plugin-btn,
+.featured-plugin-btn:visited {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 16px;
+    border: 1px solid var(--color-primary);
+    border-radius: 8px;
+    font-size: 0.92em;
+    font-weight: 600;
+    color: var(--color-primary);
+    text-decoration: none;
+    transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+.featured-plugin-btn::after {
+    content: none; /* a button, not a text link: no hover underline */
+}
+.featured-plugin-btn:hover {
+    background-color: rgba(220, 118, 3, 0.15);
+}
+.featured-plugin-btn.is-primary,
+.featured-plugin-btn.is-primary:visited {
+    background-color: var(--color-primary);
+    color: var(--color-background);
+}
+.featured-plugin-btn.is-primary:hover {
+    background-color: var(--color-primary-hover);
+}
+.featured-plugin-img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 8px;
+}
+@media (max-width: 768px) {
+    .featured-plugin {
+        grid-template-columns: 1fr;
+    }
+}
+
 /* Articles Row - 3 columns on index.html */
 .articles-row {
     display: grid;
