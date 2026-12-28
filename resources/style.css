@@ -492,6 +492,15 @@ html, body {
     font-size: 1em;
     color: var(--color-primary);
 }
+.header-links-new {
+    padding: 1px 6px;
+    border-radius: 999px;
+    background-color: var(--color-primary);
+    color: var(--color-background);
+    font-size: 0.68em;
+    font-weight: 700;
+    vertical-align: 0.15em;
+}
 .header-left img {
     border-radius: 50%;
     width: 80px;
@@ -912,7 +921,7 @@ a.about-card-link {
     }
 }
 
-/* Featured plugin - the block at the top of Open Source on index.html */
+/* Featured block on index.html: AI Wiki. Its buttons are shared with .published-card.is-featured */
 .featured-plugin {
     display: grid;
     grid-template-columns: 3fr 2fr;
@@ -937,7 +946,7 @@ a.about-card-link {
 .section .featured-plugin-name {
     margin: 2px 0 var(--spacing-xs);
     font-size: 1.6em;
-    text-transform: none; /* the name is spelled LayerFence */
+    text-transform: none; /* the name is spelled AI Wiki */
 }
 .featured-plugin .featured-plugin-facts {
     font-size: 0.88em;
@@ -1072,7 +1081,28 @@ a.about-card-link {
     color: var(--color-text);
     line-height: 1.4;
 }
+/* A card that stands out in its row and has buttons of its own, so it is a div and not a link */
+.published-card.is-featured {
+    background: linear-gradient(135deg, rgba(220, 118, 3, 0.16), rgba(220, 118, 3, 0.03));
+    border-color: var(--color-primary);
+    font-weight: 500; /* the other cards are links and take it from there */
+}
+.published-card.is-featured .featured-plugin-links {
+    justify-content: center;
+    gap: 6px;
+    margin: auto -8px 0; /* a little of the card's padding, so the row does not break in a wider font */
+    padding-top: 12px;
+}
+.published-card.is-featured .featured-plugin-btn {
+    min-height: 32px;
+    padding: 5px 8px; /* both buttons fit in one line of the card */
+    font-size: 0.76em;
+    line-height: 1.35;
+}
 @media (max-width: 768px) {
+    .published-card.is-featured .featured-plugin-btn {
+        min-height: 44px;
+    }
     .published-row {
         grid-template-columns: repeat(2, 1fr);
     }
